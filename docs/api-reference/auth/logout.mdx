@@ -1,0 +1,25 @@
+---
+title: Logout
+description: Invalidate current session and tokens
+openapi: "POST /auth/logout"
+---
+
+Invalidates current session and blacklists access token.
+
+<RequestExample>
+  ```bash
+  curl -X POST https://api.worker.com/api/v1/auth/logout \
+    -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json
+  {
+    "success": true,
+    "statusCode": 200,
+    "message": "Logged out successfully",
+    "data": null
+  }
+  ```
+</ResponseExample>

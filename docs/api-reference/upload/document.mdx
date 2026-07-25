@@ -1,0 +1,31 @@
+---
+title: Upload Document
+description: Upload PDF or image document
+openapi: "POST /upload/document"
+---
+
+Upload a document file. Accepted formats: PDF, JPEG, PNG. Max size: 10MB.
+
+<RequestExample>
+  ```bash
+  curl -X POST https://api.worker.com/api/v1/upload/document \
+    -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+    -F "file=@document.pdf"
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json
+  {
+    "success": true,
+    "statusCode": 200,
+    "message": "Document uploaded successfully",
+    "data": {
+      "url": "https://res.cloudinary.com/...",
+      "publicId": "documents/abc123",
+      "format": "pdf",
+      "size": 1024000
+    }
+  }
+  ```
+</ResponseExample>

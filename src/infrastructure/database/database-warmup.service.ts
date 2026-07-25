@@ -1,0 +1,48 @@
+import { Injectable, OnModuleInit } from "@nestjs/common";
+import { InjectDataSource } from "@nestjs/typeorm";
+import { DataSource } from "typeorm";
+import { StructuredLogger } from "../../common/logging/structured-logger";
+
+/**
+ * Database Warmup Service
+ *
+ * Ensures database connection is ready and warmed up at application startup.
+ * This prevents cold start delays on first API requests.
+ */
+@Injectable()
+export class DatabaseWarmupService implements OnModuleInit {
+  private readonly logger = new StructuredLogger(DatabaseWarmupService.name);
+
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  async onModuleInit() {
+    try {
+      this.logger.info("Starting database connection warmup...");
+      const startTime = Date.now();
+
+      // Test connection
+      await this.dataSource.query("SELECT 1");
+
+      // Warm up common queries
+      await Promise.all([
+        this.dataSource.query(
+          "SELECT COUNT(*) FROM service_definitions WHERE is_active = true",
+        ),
+        this.dataSource.query(
+          "SELECT COUNT(*) FROM service_addons WHERE is_active = true",
+        ),
+      ]);
+
+      const duration = Date.now() - startTime;
+      this.logger.info("Database connection warmup completed", {
+        duration_ms: duration,
+      });
+    } catch (error) {
+      this.logger.error(
+        "Database warmup failed",
+        error instanceof Error ? error : new Error(String(error)),
+      );
+      // Don't throw - let app start even if warmup fails
+    }
+  }
+}

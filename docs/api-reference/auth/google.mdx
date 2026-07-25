@@ -1,0 +1,45 @@
+---
+title: Google Auth
+description: Login or register with Google
+openapi: "POST /auth/google"
+---
+
+Authenticate or register user via Google OAuth.
+
+<RequestExample>
+  ```bash
+  curl -X POST https://api.worker.com/api/v1/auth/google \
+    -H "Content-Type: application/json" \
+    -d '{
+      "sub": "google-user-id",
+      "email": "user@gmail.com",
+      "name": "John Doe",
+      "email_verified": true
+    }'
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json
+  {
+    "success": true,
+    "statusCode": 200,
+    "message": "Google authentication successful",
+    "data": {
+      "user": {
+        "id": "uuid",
+        "email": "user@gmail.com",
+        "full_name": "John Doe",
+        "status": "active",
+        "provider": "google"
+      },
+      "tokens": {
+        "access_token": "eyJ...",
+        "refresh_token": "eyJ...",
+        "expires_in": 86400
+      },
+      "session_id": "sess_..."
+    }
+  }
+  ```
+</ResponseExample>

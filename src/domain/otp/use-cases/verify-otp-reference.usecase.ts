@@ -1,0 +1,80 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { StructuredLogger } from "@/common/logging/structured-logger";
+import { IOtpRepository } from "../interface/otp.repository.interface";
+import {
+  ResponseBuilder,
+  createNotFoundError,
+  createBadRequestError,
+} from "@/common/responses";
+import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
+import { VerifyOtpReferenceInput } from "../interface";
+
+@Injectable()
+export class VerifyOtpReferenceUseCase {
+  private readonly logger = new StructuredLogger(VerifyOtpReferenceUseCase.name);
+
+  constructor(
+    @Inject(OTP_REPOSITORY)
+    private readonly otpRepo: IOtpRepository,
+  ) {}
+
+  async execute(input: VerifyOtpReferenceInput) {
+    try {
+      const { reference, code } = input;
+
+      const otpEntity = await this.otpRepo.findByReference(reference);
+
+      if (!otpEntity) {
+        return ResponseBuilder.error(
+          createNotFoundError("OTP", "reference", "OTP not found"),
+        );
+      }
+
+      if (otpEntity.status !== "pending") {
+        return ResponseBuilder.error(
+          createBadRequestError(`OTP has already been ${otpEntity.status}`),
+        );
+      }
+
+      if (otpEntity.isExpired()) {
+        await this.otpRepo.markExpired(otpEntity);
+        return ResponseBuilder.error(
+          createBadRequestError("OTP has expired"),
+        );
+      }
+
+      if (!otpEntity.canAttempt()) {
+        await this.otpRepo.markFailed(otpEntity);
+        return ResponseBuilder.error(
+          createBadRequestError("Maximum OTP attempts exceeded"),
+        );
+      }
+
+      if (otpEntity.otp !== code) {
+        const updated = otpEntity.incrementAttempts();
+        await this.otpRepo.save(updated);
+        return ResponseBuilder.error(
+          createBadRequestError(
+            `Invalid OTP. ${otpEntity.maxAttempts - otpEntity.attempts} attempts remaining`,
+          ),
+        );
+      }
+
+      const verified = otpEntity.markVerified();
+      await this.otpRepo.markVerified(verified);
+
+      this.logger.info("OTP reference verified successfully", {
+        userId: otpEntity.userId,
+        type: otpEntity.type,
+      });
+
+      return ResponseBuilder.success(
+        { verified: true, userId: otpEntity.userId, type: otpEntity.type },
+        "OTP verified successfully",
+      );
+    } catch (error) {
+      this.logger.error("Verify OTP reference failed", error instanceof Error ? error : new Error(String(error)));
+      return ResponseBuilder.internalError("Failed to verify OTP");
+    }
+  }
+}

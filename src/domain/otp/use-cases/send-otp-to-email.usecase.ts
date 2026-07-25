@@ -1,0 +1,86 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { OtpType } from "@/common";
+import { StructuredLogger } from "@/common/logging/structured-logger";
+import { OtpUtil } from "@/common/utils/otp.util";
+import { IOtpRepository } from "../interface/otp.repository.interface";
+import { Otp } from "../entities/otp.entity";
+import { ResponseBuilder } from "@/common/responses";
+import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
+import { QueueService } from "@/infrastructure/queue/queue.service";
+import { EmailTemplateName } from "@/common";
+import { SendOtpInput } from "../interface";
+
+@Injectable()
+export class SendOtpToEmailUseCase {
+  private readonly logger = new StructuredLogger(SendOtpToEmailUseCase.name);
+
+  private readonly otpTemplateMap: Record<OtpType, EmailTemplateName> = {
+    [OtpType.EMAIL_VERIFICATION]: EmailTemplateName.EMAIL_VERIFICATION,
+    [OtpType.PASSWORD_RESET]: EmailTemplateName.PASSWORD_RESET,
+    [OtpType.LOGIN]: EmailTemplateName.EMAIL_VERIFICATION,
+  };
+
+  constructor(
+    @Inject(OTP_REPOSITORY)
+    private readonly otpRepo: IOtpRepository,
+    private readonly otpUtil: OtpUtil,
+    private readonly queueService: QueueService,
+  ) {}
+
+  async execute(input: SendOtpInput) {
+    try {
+      const { userId, email, type } = input;
+
+      await this.otpRepo.invalidatePendingOtps(userId, type);
+
+      const code = this.otpUtil.generate6DigitOtp();
+      const reference = this.otpUtil.generateOtpReference(
+        email,
+        type.toUpperCase() as any,
+      );
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+      const otpEntity = Otp.create({
+        reference,
+        otp: code,
+        userId,
+        email,
+        type,
+        expiresAt,
+      });
+
+      const saved = await this.otpRepo.create(otpEntity);
+
+      const template =
+        this.otpTemplateMap[type] || EmailTemplateName.EMAIL_VERIFICATION;
+
+      await this.queueService.addEmailJob({
+        to: email,
+        template,
+        templateData: { code, name: email.split("@")[0] },
+      });
+
+      this.logger.info("OTP email queued", {
+        userId,
+        email,
+        type,
+        reference: saved.reference,
+      });
+
+      return ResponseBuilder.success(
+        {
+          reference: saved.reference,
+          expiresAt: saved.expiresAt,
+        },
+        "OTP sent to email successfully",
+        201,
+      );
+    } catch (error) {
+      this.logger.error(
+        "Send OTP to email failed",
+        error instanceof Error ? error : new Error(String(error)),
+      );
+      return ResponseBuilder.internalError("Failed to send OTP to email");
+    }
+  }
+}

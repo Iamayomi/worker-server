@@ -1,0 +1,34 @@
+---
+title: Get Current User
+description: Get authenticated user's profile
+openapi: "GET /users/me"
+---
+
+Returns the authenticated user's profile.
+
+<RequestExample>
+  ```bash
+  curl -X GET https://api.worker.com/api/v1/users/me \
+    -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json
+  {
+    "success": true,
+    "statusCode": 200,
+    "message": "User retrieved successfully",
+    "data": {
+      "user": {
+        "id": "uuid",
+        "email": "user@example.com",
+        "full_name": "John Doe",
+        "status": "active",
+        "is_email_verified": true,
+        "avatar_url": "https://res.cloudinary.com/..."
+      }
+    }
+  }
+  ```
+</ResponseExample>

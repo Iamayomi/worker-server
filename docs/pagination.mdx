@@ -1,0 +1,122 @@
+---
+title: Pagination
+description: How to paginate API responses
+---
+
+## Pagination
+
+The Worker API uses cursor-based pagination for list endpoints.
+
+### Query Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `cursor` | string | - | Cursor for next page |
+| `limit` | number | 20 | Items per page (max 100) |
+
+### Response Format
+
+```json
+{
+  "success": true,
+  "statusCode": 200,
+  "data": {
+    "items": [...],
+    "pagination": {
+      "nextCursor": "eyJpZCI6MTIzfQ==",
+      "hasMore": true
+    }
+  }
+}
+```
+
+### Pagination Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `items` | array | Array of items |
+| `nextCursor` | string \| null | Cursor for next page (null if no more) |
+| `hasMore` | boolean | Whether more pages exist |
+
+### Example Usage
+
+<CodeGroup>
+  <CodeGroupItem title="JavaScript">
+  ```javascript
+  async function fetchAllConversations() {
+    let conversations = [];
+    let cursor = null;
+    
+    do {
+      const params = new URLSearchParams({ limit: '50' });
+      if (cursor) params.set('cursor', cursor);
+      
+      const response = await fetch(
+        `https://api.worker.com/api/v1/conversations?${params}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      const { data } = await response.json();
+      conversations = [...conversations, ...data.items];
+      cursor = data.pagination.nextCursor;
+    } while (cursor);
+    
+    return conversations;
+  }
+  ```
+  </CodeGroupItem>
+  <CodeGroupItem title="Python">
+  ```python
+  import requests
+
+  def fetch_all_conversations(token):
+      conversations = []
+      cursor = None
+      
+      while True:
+          params = {'limit': 50}
+          if cursor:
+              params['cursor'] = cursor
+          
+          response = requests.get(
+              'https://api.worker.com/api/v1/conversations',
+              headers={'Authorization': f'Bearer {token}'},
+              params=params
+          )
+          
+          data = response.json()['data']
+          conversations.extend(data['items'])
+          cursor = data['pagination']['nextCursor']
+          
+          if not cursor:
+              break
+      
+      return conversations
+  ```
+  </CodeGroupItem>
+</CodeGroup>
+
+### Infinite Scroll Example
+
+```javascript
+function useInfiniteScroll(fetchFn) {
+  const [items, setItems] = useState([]);
+  const [cursor, setCursor] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+
+  const loadMore = useCallback(async () => {
+    if (loading || !hasMore) return;
+    
+    setLoading(true);
+    const { items: newItems, pagination } = await fetchFn(cursor);
+    
+    setItems(prev => [...prev, ...newItems]);
+    setCursor(pagination.nextCursor);
+    setHasMore(pagination.hasMore);
+    setLoading(false);
+  }, [cursor, loading, hasMore]);
+
+  return { items, loading, hasMore, loadMore };
+}
+```

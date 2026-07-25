@@ -1,0 +1,243 @@
+---
+title: Events
+description: WebSocket events and payloads
+---
+
+## Events
+
+### Client → Server Events
+
+#### `chat:send`
+
+Send a message to a conversation.
+
+<ParamField body="conversationId" type="string" required>
+  The conversation ID
+</ParamField>
+
+<ParamField body="content" type="string" required>
+  Message content (max 5000 characters)
+</ParamField>
+
+<RequestExample>
+```javascript
+socket.emit('chat:send', {
+  conversationId: 'conv_123',
+  content: 'Hello, World!'
+}, (response) => {
+  if (response.event === 'chat:sent') {
+    console.log('Message sent:', response.data.messageId);
+  } else {
+    console.error('Error:', response.data.message);
+  }
+});
+```
+</RequestExample>
+
+<ResponseExample>
+```json
+{
+  "event": "chat:sent",
+  "data": {
+    "messageId": "msg_abc123"
+  }
+}
+```
+</ResponseExample>
+
+---
+
+#### `chat:typing`
+
+Send typing indicator to a conversation.
+
+<ParamField body="conversationId" type="string" required>
+  The conversation ID
+</ParamField>
+
+<RequestExample>
+```javascript
+socket.emit('chat:typing', {
+  conversationId: 'conv_123'
+});
+```
+</RequestExample>
+
+---
+
+#### `chat:stop_typing`
+
+Stop typing indicator.
+
+<ParamField body="conversationId" type="string" required>
+  The conversation ID
+</ParamField>
+
+<RequestExample>
+```javascript
+socket.emit('chat:stop_typing', {
+  conversationId: 'conv_123'
+});
+```
+</RequestExample>
+
+---
+
+#### `chat:read`
+
+Mark messages as read.
+
+<ParamField body="conversationId" type="string" required>
+  The conversation ID
+</ParamField>
+
+<RequestExample>
+```javascript
+socket.emit('chat:read', {
+  conversationId: 'conv_123'
+}, (response) => {
+  console.log('Read receipt:', response.data.count);
+});
+```
+</RequestExample>
+
+---
+
+#### `chat:online_status`
+
+Check online status of users.
+
+<ParamField body="userIds" type="string[]" required>
+  Array of user IDs to check
+</ParamField>
+
+<RequestExample>
+```javascript
+socket.emit('chat:online_status', {
+  userIds: ['user_1', 'user_2', 'user_3']
+}, (response) => {
+  response.data.forEach(({ userId, online }) => {
+    console.log(`${userId}: ${online ? 'online' : 'offline'}`);
+  });
+});
+```
+</RequestExample>
+
+<ResponseExample>
+```json
+{
+  "event": "chat:online_status",
+  "data": [
+    { "userId": "user_1", "online": true },
+    { "userId": "user_2", "online": false },
+    { "userId": "user_3", "online": true }
+  ]
+}
+```
+</ResponseExample>
+
+---
+
+### Server → Client Events
+
+#### `chat:message`
+
+Receive a new message.
+
+<ParamField body="id" type="string">
+  Message ID
+</ParamField>
+
+<ParamField body="conversationId" type="string">
+  Conversation ID
+</ParamField>
+
+<ParamField body="senderId" type="string">
+  Sender's user ID
+</ParamField>
+
+<ParamField body="content" type="string">
+  Message content
+</ParamField>
+
+<ParamField body="createdAt" type="string">
+  ISO timestamp
+</ParamField>
+
+<ParamField body="isOwn" type="boolean">
+  Whether this message is from the current user
+</ParamField>
+
+```javascript
+socket.on('chat:message', (message) => {
+  console.log('New message:', message);
+  // {
+  //   id: 'msg_abc123',
+  //   conversationId: 'conv_123',
+  //   senderId: 'user_456',
+  //   content: 'Hello!',
+  //   createdAt: '2026-07-24T12:00:00Z',
+  //   isOwn: false
+  // }
+});
+```
+
+---
+
+#### `chat:typing`
+
+Receive typing indicator.
+
+```javascript
+socket.on('chat:typing', (data) => {
+  showTypingIndicator(data.userId);
+});
+```
+
+---
+
+#### `chat:stop_typing`
+
+Receive stop typing indicator.
+
+```javascript
+socket.on('chat:stop_typing', (data) => {
+  hideTypingIndicator(data.userId);
+});
+```
+
+---
+
+#### `chat:read_receipt`
+
+Receive read receipt.
+
+```javascript
+socket.on('chat:read_receipt', (data) => {
+  console.log(`Messages read by ${data.readBy}: ${data.count}`);
+});
+```
+
+---
+
+#### `user:online`
+
+User came online.
+
+```javascript
+socket.on('user:online', (data) => {
+  updateUserStatus(data.userId, 'online');
+});
+```
+
+---
+
+#### `user:offline`
+
+User went offline.
+
+```javascript
+socket.on('user:offline', (data) => {
+  updateUserStatus(data.userId, 'offline');
+});
+```

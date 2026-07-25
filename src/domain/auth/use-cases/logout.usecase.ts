@@ -1,0 +1,53 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { StructuredLogger } from "@/common/logging/structured-logger";
+import { JwtValidationService } from "@/infrastructure/auth/jwt/jwt-validation.service";
+import { SessionService } from "@/infrastructure/auth/session/session.service";
+import { RedisCacheService } from "@/infrastructure/cache/redis-cache.service";
+import { ResponseBuilder } from "@/common/responses";
+import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
+
+@Injectable()
+export class LogoutUseCase {
+  private readonly logger = new StructuredLogger(LogoutUseCase.name);
+
+  constructor(
+    private readonly jwtValidation: JwtValidationService,
+    private readonly sessionService: SessionService,
+    private readonly redis: RedisCacheService,
+    private readonly authPublisher: AuthEventPublisher,
+  ) {}
+
+  async execute(accessToken: string) {
+    try {
+      const payload = await this.jwtValidation.validateToken(accessToken);
+
+      // Blacklist access token
+      if (payload.jti) {
+        const ttl = payload.exp
+          ? payload.exp - Math.floor(Date.now() / 1000)
+          : 86400;
+        await this.redis.blacklistToken(payload.jti as string, new Date(Date.now() + Math.max(ttl, 0) * 1000));
+      }
+
+      // Invalidate session
+      const session = await this.sessionService.getSessionByJti(
+        payload.jti as string,
+      );
+      if (session) {
+        await this.sessionService.invalidateSession(session.session_id);
+      }
+
+      // Emit event
+      await this.authPublisher.userLogout(payload.sub as string, session?.session_id);
+
+      this.logger.info("User logged out successfully", {
+        userId: payload.sub,
+      });
+
+      return ResponseBuilder.success(null, "Logged out successfully");
+    } catch (error) {
+      this.logger.error("Logout failed", error instanceof Error ? error : new Error(String(error)));
+      return ResponseBuilder.success(null, "Logged out successfully");
+    }
+  }
+}
