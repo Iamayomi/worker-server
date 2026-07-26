@@ -19,7 +19,7 @@ export const createTypeOrmOptions = (
   const appConfig = configService.get<AppConfig>("app");
 
   const nodeEnv = appConfig?.node_env?.toLowerCase() || "production";
-  const isLocalDevelopment = nodeEnv === "development" || nodeEnv === "local";
+  const isLocalDevelopment = nodeEnv === "development";
 
   if (!dbConfig) {
     throw new Error("Database configuration not found");

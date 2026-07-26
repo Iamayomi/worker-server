@@ -58,6 +58,12 @@ export class ResetPasswordUseCase {
         );
       }
 
+      if (otpEntity.attempts >= otpEntity.maxAttempts) {
+        return ResponseBuilder.error(
+          createBadRequestError("Too many attempts. Please request a new OTP."),
+        );
+      }
+
       if (otpEntity.otp !== otp) {
         const updated = otpEntity.incrementAttempts();
         await this.otpRepo.save(updated);

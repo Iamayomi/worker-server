@@ -45,7 +45,11 @@ export class NotificationProcessor extends WorkerHost {
       });
 
       // Send email if type is email
-      if (job.data.type === "email" && job.data.email && job.data.templateName) {
+      if (
+        job.data.type === "email" &&
+        job.data.email &&
+        job.data.templateName
+      ) {
         const result = await this.resendService.sendEmail({
           to: job.data.email,
           template: job.data.templateName,

@@ -1,4 +1,4 @@
-import { UseFilters, UseGuards } from "@nestjs/common";
+import { UseFilters, UseGuards, UsePipes, ValidationPipe } from "@nestjs/common";
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -8,22 +8,33 @@ import {
   OnGatewayDisconnect,
   MessageBody,
   ConnectedSocket,
+  WsException,
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 import { WsExceptionFilter } from "@/common/filters";
 import { WsJwtGuard } from "@/infrastructure/auth/guards/ws-jwt.guard";
+import { WsRateLimitGuard } from "@/infrastructure/auth/guards/ws-rate-limit.guard";
+import { JwtValidationService } from "@/infrastructure/auth/jwt/jwt-validation.service";
 import { OnlineUserService } from "@/infrastructure/cache/online-user.service";
 import { GetParticipantsUseCase } from "@/domain/chat/use-cases";
 import { SendMessageUseCase, MarkAsReadUseCase } from "@/domain/chat/use-cases";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { SendMessageDto, TypingDto, ReadDto } from "./dto/chat.dto";
 
+const MAX_ONLINE_STATUS_USERIDS = 100;
+
 @UseFilters(new WsExceptionFilter())
+@UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
 @WebSocketGateway({
-  cors: { origin: "*", credentials: true },
+  cors: {
+    origin: process.env.CORS_ORIGINS?.split(",") || ["http://localhost:3000"],
+    credentials: true,
+  },
   namespace: "/chat",
 })
-export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+{
   private readonly logger = new StructuredLogger(ChatGateway.name);
 
   @WebSocketServer()
@@ -34,6 +45,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     private readonly markAsReadUseCase: MarkAsReadUseCase,
     private readonly getParticipantsUseCase: GetParticipantsUseCase,
     private readonly onlineUserService: OnlineUserService,
+    private readonly jwtValidation: JwtValidationService,
   ) {}
 
   afterInit(): void {
@@ -52,70 +64,103 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         return;
       }
 
-      // Token validation happens in @UseGuards, but for handleConnection
-      // we need to manually validate since guards don't run here
-      const userId = client.handshake?.auth?.userId;
+      const payload = await this.jwtValidation.validateToken(token);
+      const userId = typeof payload.sub === "string" ? payload.sub : undefined;
+
       if (!userId) {
+        this.logger.warn("Connection rejected: Invalid token payload");
         client.disconnect();
         return;
       }
 
       client.data.userId = userId;
       await this.onlineUserService.addOnlineUser(userId, client.id);
-      this.server.emit("user:online", { userId });
+
+      try {
+        this.server.emit("user:online", { userId });
+      } catch (emitError) {
+        // Clean up Redis if emit fails
+        await this.onlineUserService.removeOnlineUser(userId, client.id);
+        throw emitError;
+      }
     } catch (error) {
-      this.logger.error("Connection error", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error(
+        "Connection error",
+        error instanceof Error ? error : new Error(String(error)),
+      );
       client.disconnect();
     }
   }
 
   async handleDisconnect(client: Socket): Promise<void> {
-    const userId = client.data?.userId;
-    if (userId) {
-      await this.onlineUserService.removeOnlineUser(userId, client.id);
-      const isStillOnline = await this.onlineUserService.isUserOnline(userId);
-      if (!isStillOnline) {
-        this.server.emit("user:offline", { userId });
+    try {
+      const userId = client.data?.userId;
+      if (userId) {
+        await this.onlineUserService.removeOnlineUser(userId, client.id);
+        const isStillOnline = await this.onlineUserService.isUserOnline(userId);
+        if (!isStillOnline) {
+          this.server.emit("user:offline", { userId });
+        }
       }
+    } catch (error) {
+      this.logger.error(
+        "Disconnect error",
+        error instanceof Error ? error : new Error(String(error)),
+      );
     }
   }
 
-  @UseGuards(WsJwtGuard)
+  @UseGuards(WsJwtGuard, WsRateLimitGuard)
   @SubscribeMessage("chat:send")
   async handleSendMessage(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: SendMessageDto,
   ) {
-    const senderId = client.data.userId;
-    if (!senderId) {
-      return { event: "error", data: { message: "Unauthorized" } };
+    try {
+      const senderId = client.data.userId;
+      if (!senderId) {
+        return { event: "error", data: { message: "Unauthorized" } };
+      }
+
+      const result = await this.sendMessageUseCase.execute({
+        conversationId: data.conversationId,
+        senderId,
+        content: data.content,
+      });
+
+      if (result.error) {
+        return { event: "error", data: result };
+      }
+
+      const message = result.data?.message;
+      if (!message) {
+        return { event: "error", data: { message: "Failed to create message" } };
+      }
+
+      const participantResult = await this.getParticipantsUseCase.execute(
+        data.conversationId,
+        senderId,
+      );
+
+      const otherUserId = participantResult.data?.otherUserId;
+
+      client.emit("chat:message", { ...message, isOwn: true });
+
+      if (otherUserId) {
+        this.emitToUser(otherUserId, "chat:message", {
+          ...message,
+          isOwn: false,
+        });
+      }
+
+      return { event: "chat:sent", data: { messageId: message.id } };
+    } catch (error) {
+      this.logger.error(
+        "handleSendMessage error",
+        error instanceof Error ? error : new Error(String(error)),
+      );
+      return { event: "error", data: { message: "Failed to send message" } };
     }
-
-    const result = await this.sendMessageUseCase.execute({
-      conversationId: data.conversationId,
-      senderId,
-      content: data.content,
-    });
-
-    if (result.error) {
-      return { event: "error", data: result };
-    }
-
-    const message = (result.data as any)?.message;
-    const participantResult = await this.getParticipantsUseCase.execute(
-      data.conversationId,
-      senderId,
-    );
-
-    const otherUserId = (participantResult.data as any)?.otherUserId;
-
-    client.emit("chat:message", { ...message, isOwn: true });
-
-    if (otherUserId) {
-      this.emitToUser(otherUserId, "chat:message", { ...message, isOwn: false });
-    }
-
-    return { event: "chat:sent", data: { messageId: message?.id } };
   }
 
   @UseGuards(WsJwtGuard)
@@ -124,20 +169,27 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @ConnectedSocket() client: Socket,
     @MessageBody() data: TypingDto,
   ) {
-    const userId = client.data.userId;
-    if (!userId) return;
+    try {
+      const userId = client.data.userId;
+      if (!userId) return;
 
-    const participantResult = await this.getParticipantsUseCase.execute(
-      data.conversationId,
-      userId,
-    );
-    const otherUserId = (participantResult.data as any)?.otherUserId;
-
-    if (otherUserId) {
-      this.emitToUser(otherUserId, "chat:typing", {
-        conversationId: data.conversationId,
+      const participantResult = await this.getParticipantsUseCase.execute(
+        data.conversationId,
         userId,
-      });
+      );
+      const otherUserId = participantResult.data?.otherUserId;
+
+      if (otherUserId) {
+        this.emitToUser(otherUserId, "chat:typing", {
+          conversationId: data.conversationId,
+          userId,
+        });
+      }
+    } catch (error) {
+      this.logger.error(
+        "handleTyping error",
+        error instanceof Error ? error : new Error(String(error)),
+      );
     }
   }
 
@@ -147,20 +199,27 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @ConnectedSocket() client: Socket,
     @MessageBody() data: TypingDto,
   ) {
-    const userId = client.data.userId;
-    if (!userId) return;
+    try {
+      const userId = client.data.userId;
+      if (!userId) return;
 
-    const participantResult = await this.getParticipantsUseCase.execute(
-      data.conversationId,
-      userId,
-    );
-    const otherUserId = (participantResult.data as any)?.otherUserId;
-
-    if (otherUserId) {
-      this.emitToUser(otherUserId, "chat:stop_typing", {
-        conversationId: data.conversationId,
+      const participantResult = await this.getParticipantsUseCase.execute(
+        data.conversationId,
         userId,
-      });
+      );
+      const otherUserId = participantResult.data?.otherUserId;
+
+      if (otherUserId) {
+        this.emitToUser(otherUserId, "chat:stop_typing", {
+          conversationId: data.conversationId,
+          userId,
+        });
+      }
+    } catch (error) {
+      this.logger.error(
+        "handleStopTyping error",
+        error instanceof Error ? error : new Error(String(error)),
+      );
     }
   }
 
@@ -170,32 +229,50 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ReadDto,
   ) {
-    const userId = client.data.userId;
-    if (!userId) {
-      return { event: "error", data: { message: "Unauthorized" } };
-    }
+    try {
+      const userId = client.data.userId;
+      if (!userId) {
+        return { event: "error", data: { message: "Unauthorized" } };
+      }
 
-    const result = await this.markAsReadUseCase.execute({
-      conversationId: data.conversationId,
-      userId,
-    });
-
-    const count = (result.data as any)?.count || 0;
-    const participantResult = await this.getParticipantsUseCase.execute(
-      data.conversationId,
-      userId,
-    );
-    const otherUserId = (participantResult.data as any)?.otherUserId;
-
-    if (otherUserId) {
-      this.emitToUser(otherUserId, "chat:read_receipt", {
+      const result = await this.markAsReadUseCase.execute({
         conversationId: data.conversationId,
-        readBy: userId,
-        count,
+        userId,
       });
-    }
 
-    return { event: "chat:read_confirmed", data: { count } };
+      const count = result.data?.count || 0;
+      const participantResult = await this.getParticipantsUseCase.execute(
+        data.conversationId,
+        userId,
+      );
+      const otherUserId = participantResult.data?.otherUserId;
+
+      if (otherUserId) {
+        this.emitToUser(otherUserId, "chat:read_receipt", {
+          conversationId: data.conversationId,
+          readBy: userId,
+          count,
+        });
+      }
+
+      return { event: "chat:read_confirmed", data: { count } };
+    } catch (error) {
+      this.logger.error(
+        "handleRead error",
+        error instanceof Error ? error : new Error(String(error)),
+      );
+      return { event: "error", data: { message: "Failed to mark as read" } };
+    }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage("chat:heartbeat")
+  async handleHeartbeat(@ConnectedSocket() client: Socket) {
+    const userId = client.data?.userId;
+    if (userId) {
+      await this.onlineUserService.refreshTtl(userId);
+    }
+    return { event: "chat:heartbeat_ack" };
   }
 
   @UseGuards(WsJwtGuard)
@@ -204,10 +281,17 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @ConnectedSocket() _client: Socket,
     @MessageBody() data: { userIds: string[] },
   ) {
+    if (!Array.isArray(data.userIds) || data.userIds.length > MAX_ONLINE_STATUS_USERIDS) {
+      return { event: "error", data: { message: "userIds must be an array with max 100 entries" } };
+    }
+
     const status = await this.onlineUserService.getOnlineUsers(data.userIds);
     return {
       event: "chat:online_status",
-      data: Array.from(status.entries()).map(([userId, online]) => ({ userId, online })),
+      data: Array.from(status.entries()).map(([userId, online]) => ({
+        userId,
+        online,
+      })),
     };
   }
 
@@ -216,6 +300,12 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       socketIds.forEach(socketId => {
         this.server.to(socketId).emit(event, data);
       });
+    }).catch(error => {
+      this.logger.error(
+        "Failed to emit to user",
+        error instanceof Error ? error : new Error(String(error)),
+        { userId, event },
+      );
     });
   }
 }

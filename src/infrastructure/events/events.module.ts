@@ -1,4 +1,5 @@
 import { Module, Global } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { EVENT_BUS } from "@/common";
 import { EventBus } from "./event-bus";
@@ -15,7 +16,12 @@ import { QueueModule } from "../queue/queue.module";
 
 @Global()
 @Module({
-  imports: [EventEmitterModule.forRoot(), ResendModule, QueueModule],
+  imports: [
+    EventEmitterModule.forRoot(),
+    ConfigModule,
+    ResendModule,
+    QueueModule,
+  ],
   providers: [
     {
       provide: EVENT_BUS,

@@ -12,9 +12,11 @@ async function bootstrap() {
   const logger = new Logger("Main");
 
   try {
-    // Create NestJS application
+    // Create NestJS application — use env-configured log levels
     const app = await NestFactory.create(AppModule, {
-      logger: ["log", "error", "warn", "debug", "verbose"],
+      logger: process.env.NODE_ENV === "production"
+        ? ["log", "error", "warn"]
+        : ["log", "error", "warn", "debug", "verbose"],
     });
 
     // Get the application bootstrap service from DI container

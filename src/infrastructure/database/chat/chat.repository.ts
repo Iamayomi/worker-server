@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Repository, DataSource } from "typeorm";
 import { Conversation as ConversationEntity } from "./conversation.entity";
 import { ConversationParticipant as ParticipantEntity } from "./conversationParticipant.entity";
 import { Message as MessageEntity } from "./message.entity";
@@ -20,6 +20,7 @@ export class ConversationRepository implements IConversationRepository {
     private readonly repo: Repository<ConversationEntity>,
     @InjectRepository(ParticipantEntity)
     private readonly participantRepo: Repository<ParticipantEntity>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async findById(id: string): Promise<Conversation | null> {
@@ -68,25 +69,24 @@ export class ConversationRepository implements IConversationRepository {
     userId1: string,
     userId2: string,
   ): Promise<Conversation> {
-    const entity = this.repo.create({ type: ConversationType.DIRECT });
-    const saved = await this.repo.save(entity);
+    return this.dataSource.transaction(async manager => {
+      const convRepo = manager.getRepository(ConversationEntity);
+      const partRepo = manager.getRepository(ParticipantEntity);
 
-    await this.participantRepo.save([
-      this.participantRepo.create({
-        conversationId: saved.id,
-        userId: userId1,
-      }),
-      this.participantRepo.create({
-        conversationId: saved.id,
-        userId: userId2,
-      }),
-    ]);
+      const entity = convRepo.create({ type: ConversationType.DIRECT });
+      const saved = await convRepo.save(entity);
 
-    return Conversation.fromPersistence({
-      id: saved.id,
-      type: saved.type,
-      created_at: saved.createdAt,
-      updated_at: saved.updatedAt,
+      await partRepo.save([
+        partRepo.create({ conversationId: saved.id, userId: userId1 }),
+        partRepo.create({ conversationId: saved.id, userId: userId2 }),
+      ]);
+
+      return Conversation.fromPersistence({
+        id: saved.id,
+        type: saved.type,
+        created_at: saved.createdAt,
+        updated_at: saved.updatedAt,
+      });
     });
   }
 
@@ -96,7 +96,15 @@ export class ConversationRepository implements IConversationRepository {
   ): Promise<Conversation> {
     const existing = await this.findBetweenUsers(userId1, userId2);
     if (existing) return existing;
-    return this.createBetweenUsers(userId1, userId2);
+
+    try {
+      return await this.createBetweenUsers(userId1, userId2);
+    } catch (error) {
+      // Handle race condition: another request may have created it
+      const retry = await this.findBetweenUsers(userId1, userId2);
+      if (retry) return retry;
+      throw error;
+    }
   }
 
   async getConversationsForUser(userId: string): Promise<Conversation[]> {
@@ -138,6 +146,13 @@ export class ConversationRepository implements IConversationRepository {
       }),
     );
   }
+
+  async isParticipant(conversationId: string, userId: string): Promise<boolean> {
+    const count = await this.participantRepo.count({
+      where: { conversationId, userId },
+    });
+    return count > 0;
+  }
 }
 
 @Injectable()
@@ -145,6 +160,8 @@ export class MessageRepository implements IMessageRepository {
   constructor(
     @InjectRepository(MessageEntity)
     private readonly repo: Repository<MessageEntity>,
+    @InjectRepository(ParticipantEntity)
+    private readonly participantRepo: Repository<ParticipantEntity>,
   ) {}
 
   private toDomain(entity: MessageEntity): Message {
@@ -207,6 +224,15 @@ export class MessageRepository implements IMessageRepository {
       .where("conversationId = :conversationId", { conversationId })
       .andWhere("senderId != :userId", { userId })
       .andWhere("status != :status", { status: MessageStatus.READ })
+      .execute();
+
+    // Update participant's lastReadAt timestamp
+    await this.participantRepo
+      .createQueryBuilder()
+      .update(ParticipantEntity)
+      .set({ lastReadAt: () => "NOW()" })
+      .where("conversationId = :conversationId", { conversationId })
+      .andWhere("userId = :userId", { userId })
       .execute();
 
     return result.affected || 0;

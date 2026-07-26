@@ -3,7 +3,10 @@ import { ConfigService } from "@nestjs/config";
 import { Resend } from "resend";
 import { EnvironmentConfig } from "@/config";
 import { EmailTemplateName, StructuredLogger } from "@/common";
-import { emailTemplates, TemplateData } from "@/common/templates/email.templates";
+import {
+  emailTemplates,
+  TemplateData,
+} from "@/common/templates/email.templates";
 
 export interface SendEmailOptions {
   to: string | string[];
@@ -20,7 +23,9 @@ export class ResendService {
   private readonly fromEmail: string;
   private readonly fromName: string;
 
-  constructor(private readonly configService: ConfigService<EnvironmentConfig>) {
+  constructor(
+    private readonly configService: ConfigService<EnvironmentConfig>,
+  ) {
     const resendConfig = this.configService.get("resend", { infer: true });
     this.resend = new Resend(resendConfig?.api_key || "");
     this.fromEmail = resendConfig?.from_email || "noreply@worker.com";
@@ -32,13 +37,17 @@ export class ResendService {
     });
   }
 
-  async sendEmail(options: SendEmailOptions): Promise<{ id: string; success: boolean }> {
+  async sendEmail(
+    options: SendEmailOptions,
+  ): Promise<{ id: string; success: boolean }> {
     try {
       let html: string;
       let subject: string;
 
       if (options.template && emailTemplates[options.template]) {
-        const rendered = emailTemplates[options.template](options.templateData || {});
+        const rendered = emailTemplates[options.template](
+          options.templateData || {},
+        );
         html = rendered.html;
         subject = options.subject || rendered.subject;
       } else if (options.html) {
@@ -74,10 +83,14 @@ export class ResendService {
 
       return { id: result.data?.id || "", success: true };
     } catch (error) {
-      this.logger.error("Failed to send email", error instanceof Error ? error : new Error(String(error)), {
-        to: options.to,
-        template: options.template,
-      });
+      this.logger.error(
+        "Failed to send email",
+        error instanceof Error ? error : new Error(String(error)),
+        {
+          to: options.to,
+          template: options.template,
+        },
+      );
       return { id: "", success: false };
     }
   }

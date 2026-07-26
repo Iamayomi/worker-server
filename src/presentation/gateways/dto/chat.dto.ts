@@ -44,10 +44,6 @@ export class SendMessageDto {
   @IsNotEmpty()
   conversationId: string;
 
-  @IsUUID()
-  @IsNotEmpty()
-  senderId: string;
-
   @IsString()
   @IsNotEmpty()
   @MaxLength(5000)

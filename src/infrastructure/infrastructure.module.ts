@@ -7,6 +7,8 @@ import {
   JwtValidationService,
   SessionService,
 } from "./auth";
+import { WsJwtGuard } from "./auth/guards/ws-jwt.guard";
+import { WsRateLimitGuard } from "./auth/guards/ws-rate-limit.guard";
 import { CacheModule } from "./cache";
 import { CloudinaryModule } from "./cloudinary/cloudinary.module";
 import { DatabaseModule } from "./database";
@@ -37,6 +39,8 @@ import { QueueModule } from "./queue/queue.module";
     JwtGenerationService,
     SessionService,
     BearerTokenGuard,
+    WsJwtGuard,
+    WsRateLimitGuard,
   ],
   exports: [
     DatabaseModule,
@@ -44,6 +48,8 @@ import { QueueModule } from "./queue/queue.module";
     JwtGenerationService,
     SessionService,
     BearerTokenGuard,
+    WsJwtGuard,
+    WsRateLimitGuard,
     JwtModule,
     CacheModule,
     CloudinaryModule,

@@ -68,10 +68,7 @@ export class WsExceptionFilter implements ExceptionFilter {
       return { ...base, message: "WebSocket error" };
     }
 
-    if (exception instanceof Error) {
-      return { ...base, message: exception.message };
-    }
-
+    // Don't leak internal error details to clients
     return { ...base, message: "Internal server error" };
   }
 

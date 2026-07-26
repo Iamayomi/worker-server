@@ -1,15 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IMessageRepository } from "../interface/chat.repository.interface";
+import { IMessageRepository, IConversationRepository } from "../interface/chat.repository.interface";
 import {
   createInternalError,
   createRequiredError,
   ResponseBuilder,
 } from "@/common/responses";
 import { MarkAsReadDto } from "@/presentation/gateways/dto/chat.dto";
-import { MESSAGE_REPOSITORY } from "@/infrastructure/database/database.module";
-import { IEventBus, EVENT_BUS } from "@/common";
-import { ChatMessagesReadEvent } from "@/infrastructure/events/event.interface";
+import { MESSAGE_REPOSITORY, CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
+import { ChatEventPublisher } from "@/infrastructure/events/publishers/chat.publisher";
 
 export type MarkAsReadResponse = any;
 
@@ -20,8 +19,9 @@ export class MarkAsReadUseCase {
   constructor(
     @Inject(MESSAGE_REPOSITORY)
     private readonly messageRepo: IMessageRepository,
-    @Inject(EVENT_BUS)
-    private readonly eventBus: IEventBus,
+    @Inject(CONVERSATION_REPOSITORY)
+    private readonly conversationRepo: IConversationRepository,
+    private readonly chatPublisher: ChatEventPublisher,
   ) {}
 
   async execute(payload: MarkAsReadDto): Promise<MarkAsReadResponse> {
@@ -37,18 +37,25 @@ export class MarkAsReadUseCase {
         );
       }
 
+      const isParticipant = await this.conversationRepo.isParticipant(
+        payload.conversationId,
+        payload.userId,
+      );
+      if (!isParticipant) {
+        return ResponseBuilder.error(
+          createInternalError("Not a participant of this conversation"),
+        );
+      }
+
       const count = await this.messageRepo.markAsRead(
         payload.conversationId,
         payload.userId,
       );
 
-      // Emit event
-      await this.eventBus.publish(
-        new ChatMessagesReadEvent(
-          payload.conversationId,
-          payload.userId,
-          count,
-        ),
+      await this.chatPublisher.messagesRead(
+        payload.conversationId,
+        payload.userId,
+        count,
       );
 
       this.logger.info("Messages marked as read", {

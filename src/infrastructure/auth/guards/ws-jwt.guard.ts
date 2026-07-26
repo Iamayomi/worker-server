@@ -27,8 +27,7 @@ export class WsJwtGuard implements CanActivate {
         throw new WsException("Invalid token: no user ID");
       }
 
-      // Attach user to socket
-      client.userId = userId;
+      // Attach user to socket data namespace
       client.data = { ...client.data, userId };
 
       return true;

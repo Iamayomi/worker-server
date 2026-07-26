@@ -5,6 +5,7 @@ import * as jwt from "jsonwebtoken";
 import { JwtPayload } from "../types/jwt-payload.interface";
 import { RedisCacheService } from "../../cache/redis-cache.service";
 import { EnvironmentConfig } from "@/config";
+import { TokenUtils } from "@/common/utils/token.utils";
 
 /**
  * JWT Validation Service - Auth Service
@@ -45,11 +46,13 @@ export class JwtValidationService {
 
       // Enforce token revocation via Redis blacklist (by jti)
       const jti = typeof decoded.jti === "string" ? decoded.jti : undefined;
-      if (jti) {
-        const blacklisted = await this.redis.isTokenBlacklisted(jti);
-        if (blacklisted) {
-          throw new UnauthorizedException("Token has been revoked");
-        }
+      if (!jti) {
+        throw new UnauthorizedException("Token missing required jti claim");
+      }
+
+      const blacklisted = await this.redis.isTokenBlacklisted(jti);
+      if (blacklisted) {
+        throw new UnauthorizedException("Token has been revoked");
       }
 
       this.logger.debug("JWT token validated successfully in auth service", {
@@ -63,7 +66,7 @@ export class JwtValidationService {
     } catch (error) {
       this.logger.error("JWT token validation failed in auth service", {
         error: error instanceof Error ? error.message : "Unknown error",
-        tokenPrefix: `${token.substring(0, 20)}...`,
+        tokenPrefix: TokenUtils.sanitizeTokenForLogging(token),
       });
 
       if (error instanceof jwt.TokenExpiredError) {

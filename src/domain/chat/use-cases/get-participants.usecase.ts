@@ -20,7 +20,18 @@ export class GetParticipantsUseCase {
         userId,
       });
 
-      const participants = await this.conversationRepo.getParticipants(conversationId);
+      const isParticipant = await this.conversationRepo.isParticipant(
+        conversationId,
+        userId,
+      );
+      if (!isParticipant) {
+        return ResponseBuilder.error(
+          createInternalError("Not a participant of this conversation"),
+        );
+      }
+
+      const participants =
+        await this.conversationRepo.getParticipants(conversationId);
       const other = participants.find(p => p.userId !== userId);
 
       return ResponseBuilder.success({
@@ -28,7 +39,10 @@ export class GetParticipantsUseCase {
         otherUserId: other?.userId || null,
       });
     } catch (error) {
-      this.logger.error("Failed to get participants", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error(
+        "Failed to get participants",
+        error instanceof Error ? error : new Error(String(error)),
+      );
       return ResponseBuilder.internalError("Failed to get participants");
     }
   }

@@ -1,8 +1,8 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Logger, Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
-import { ThrottlerModule } from "@nestjs/throttler";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { BootstrapModule } from "./bootstrap/bootstrap.module";
 import { MainBootstrapModule } from "./bootstrap/main.bootstrap";
 import { configurationFactory } from "./config";
@@ -57,6 +57,12 @@ import { EventsModule } from "./infrastructure/events/events.module";
     // SeedingModule,
   ],
   providers: [
+    // Global rate limiting
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+
     // Global request logging
     {
       provide: APP_INTERCEPTOR,

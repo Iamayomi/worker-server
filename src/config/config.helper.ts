@@ -48,7 +48,7 @@ export class ConfigHelper {
    * Get Database Configuration
    */
   get database(): DatabaseConfig {
-    return this.configService.get<DatabaseConfig>("otp");
+    return this.configService.get<DatabaseConfig>("database");
   }
 
   /**

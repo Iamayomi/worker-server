@@ -1,4 +1,6 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { OAuth2Client } from "google-auth-library";
 import { UserRole } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { IUserRepository } from "@/domain/user/interface/user.repository.interface";
@@ -8,6 +10,7 @@ import { ResponseBuilder, createInternalError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { GoogleAuthDto } from "@/presentation/auth/dto";
+import { EnvironmentConfig } from "@/config";
 
 export interface GoogleAuthMetadata {
   ip_address?: string;
@@ -17,6 +20,8 @@ export interface GoogleAuthMetadata {
 @Injectable()
 export class GoogleAuthUseCase {
   private readonly logger = new StructuredLogger(GoogleAuthUseCase.name);
+  private readonly googleClient: OAuth2Client;
+  private readonly googleClientId: string;
 
   constructor(
     @Inject(USER_REPOSITORY)
@@ -24,11 +29,35 @@ export class GoogleAuthUseCase {
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
-  ) {}
+    private readonly configService: ConfigService<EnvironmentConfig>,
+  ) {
+    this.googleClientId = this.configService.get("google.client_id", { infer: true }) || "";
+    this.googleClient = new OAuth2Client(this.googleClientId);
+  }
 
   async execute(input: GoogleAuthDto, metadata?: GoogleAuthMetadata) {
     try {
-      const { sub: providerId, email, name, picture, email_verified } = input;
+      // Verify the Google ID token server-side instead of trusting client data
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken: input.id_token,
+        audience: this.googleClientId,
+      });
+
+      const payload = ticket.getPayload();
+      if (!payload) {
+        throw new UnauthorizedException("Invalid Google token");
+      }
+
+      const providerId = payload.sub;
+      const email = payload.email;
+      const name = payload.name || "";
+      const picture = payload.picture || "";
+      const emailVerified = payload.email_verified || false;
+
+      if (!email) {
+        throw new UnauthorizedException("Google token missing email");
+      }
+
       const ip_address = metadata?.ip_address;
       const device_info = metadata?.device_info;
 
@@ -36,7 +65,6 @@ export class GoogleAuthUseCase {
       let isNewUser = false;
 
       if (user) {
-        // User exists — check if they registered with Google before
         if (user.provider !== "google" && user.provider !== null) {
           return ResponseBuilder.error(
             createInternalError(
@@ -44,8 +72,7 @@ export class GoogleAuthUseCase {
             ),
           );
         }
-        // Update Google profile info if needed
-        if (!user.is_email_verified && email_verified) {
+        if (!user.is_email_verified && emailVerified) {
           await this.userRepo.save(
             user.update({
               is_email_verified: true,
@@ -55,7 +82,6 @@ export class GoogleAuthUseCase {
         }
       } else {
         isNewUser = true;
-        // Create new user from Google data
         user = await this.userRepo.create(
           {
             email,
@@ -65,11 +91,10 @@ export class GoogleAuthUseCase {
             provider_id: providerId,
             roles: [UserRole.USER],
           },
-          undefined, // No password for Google users
+          undefined,
         );
 
-        // Mark email as verified since Google verifies it
-        if (email_verified) {
+        if (emailVerified) {
           await this.userRepo.save(
             user.update({
               is_email_verified: true,
@@ -79,7 +104,6 @@ export class GoogleAuthUseCase {
         }
       }
 
-      // Generate tokens
       const tokens = await this.jwtService.generateTokens({
         id: user.id!,
         email: user.email,
@@ -88,7 +112,6 @@ export class GoogleAuthUseCase {
         username: user.username,
       });
 
-      // Create session
       const session = await this.sessionService.createSession({
         user_id: user.id!,
         device_info: device_info || "google-oauth",
@@ -102,7 +125,6 @@ export class GoogleAuthUseCase {
         tokens.expires_in,
       );
 
-      // Emit events
       if (isNewUser) {
         await this.authPublisher.userRegistered(user.id!, user.email, user.full_name);
       }
@@ -111,7 +133,7 @@ export class GoogleAuthUseCase {
       this.logger.info("Google auth successful", {
         userId: user.id,
         email: user.email,
-        isNewUser: !user.is_email_verified,
+        isNewUser,
       });
 
       return ResponseBuilder.success(
@@ -132,6 +154,11 @@ export class GoogleAuthUseCase {
         "Google auth failed",
         error instanceof Error ? error : new Error(String(error)),
       );
+
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+
       return ResponseBuilder.internalError("Google authentication failed");
     }
   }

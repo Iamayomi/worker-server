@@ -41,9 +41,10 @@ export class UserController {
     return this.updateUserUseCase.execute(req.user!.userId, dto);
   }
 
-  @Public()
   @Get(":id")
-  @ApiOperation({ summary: "Get user by ID (public profile)" })
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Get user by ID" })
   async getUser(@Param("id") id: string) {
     return this.getUserUseCase.execute(id);
   }

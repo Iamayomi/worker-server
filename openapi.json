@@ -1364,7 +1364,12 @@
             }
           }
         },
-        "summary": "Get user by ID (public profile)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get user by ID",
         "tags": [
           "Users"
         ]
@@ -2671,37 +2676,14 @@
       "GoogleAuthDto": {
         "type": "object",
         "properties": {
-          "sub": {
+          "id_token": {
             "type": "string",
-            "description": "Google user ID (sub claim from ID token)",
-            "example": "110248495921234567890"
-          },
-          "email": {
-            "type": "string",
-            "description": "Google-verified email address",
-            "example": "user@gmail.com",
-            "format": "email"
-          },
-          "name": {
-            "type": "string",
-            "description": "User's full name from Google profile",
-            "example": "John Doe"
-          },
-          "picture": {
-            "type": "string",
-            "description": "Google profile picture URL",
-            "example": "https://lh3.googleusercontent.com/..."
-          },
-          "email_verified": {
-            "type": "boolean",
-            "description": "Whether Google has verified the email",
-            "example": true,
-            "default": false
+            "description": "Google ID token obtained from Google Sign-In client-side flow",
+            "example": "eyJhbGciOiJSUzI1NiIs..."
           }
         },
         "required": [
-          "sub",
-          "email"
+          "id_token"
         ]
       },
       "RefreshTokenDto": {

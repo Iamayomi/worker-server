@@ -1,15 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IMessageRepository } from "../interface/chat.repository.interface";
+import { IMessageRepository, IConversationRepository } from "../interface/chat.repository.interface";
 import {
   createInternalError,
   createRequiredError,
   ResponseBuilder,
 } from "@/common/responses";
 import { SendMessageDto } from "@/presentation/gateways/dto/chat.dto";
-import { MESSAGE_REPOSITORY } from "@/infrastructure/database/database.module";
-import { IEventBus, EVENT_BUS } from "@/common";
-import { ChatMessageSentEvent } from "@/infrastructure/events/event.interface";
+import { MESSAGE_REPOSITORY, CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
+import { ChatEventPublisher } from "@/infrastructure/events/publishers/chat.publisher";
 
 export type SendMessageResponse = any;
 
@@ -20,11 +19,14 @@ export class SendMessageUseCase {
   constructor(
     @Inject(MESSAGE_REPOSITORY)
     private readonly messageRepo: IMessageRepository,
-    @Inject(EVENT_BUS)
-    private readonly eventBus: IEventBus,
+    @Inject(CONVERSATION_REPOSITORY)
+    private readonly conversationRepo: IConversationRepository,
+    private readonly chatPublisher: ChatEventPublisher,
   ) {}
 
-  async execute(payload: SendMessageDto): Promise<SendMessageResponse> {
+  async execute(
+    payload: SendMessageDto & { senderId: string },
+  ): Promise<SendMessageResponse> {
     try {
       this.logger.info("Processing send message", {
         conversationId: payload.conversationId,
@@ -37,20 +39,39 @@ export class SendMessageUseCase {
         );
       }
 
+      const isParticipant = await this.conversationRepo.isParticipant(
+        payload.conversationId,
+        payload.senderId,
+      );
+      if (!isParticipant) {
+        return ResponseBuilder.error(
+          createInternalError("Not a participant of this conversation"),
+        );
+      }
+
+      // Sanitize content: strip HTML tags and limit length
+      const sanitizedContent = payload.content
+        .replace(/<[^>]*>/g, "")
+        .trim()
+        .slice(0, 5000);
+
+      if (!sanitizedContent) {
+        return ResponseBuilder.error(
+          createRequiredError("content must not be empty after sanitization"),
+        );
+      }
+
       const message = await this.messageRepo.createMessage(
         payload.conversationId,
         payload.senderId,
-        payload.content,
+        sanitizedContent,
       );
 
-      // Emit event
-      await this.eventBus.publish(
-        new ChatMessageSentEvent(
-          message.id!,
-          payload.conversationId,
-          payload.senderId,
-          payload.content,
-        ),
+      await this.chatPublisher.messageSent(
+        message.id!,
+        payload.conversationId,
+        payload.senderId,
+        sanitizedContent,
       );
 
       this.logger.info("Message sent successfully", {

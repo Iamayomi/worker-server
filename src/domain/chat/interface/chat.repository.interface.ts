@@ -11,6 +11,7 @@ export interface IConversationRepository {
   ): Promise<Conversation>;
   getConversationsForUser(userId: string): Promise<Conversation[]>;
   getParticipants(conversationId: string): Promise<ConversationParticipant[]>;
+  isParticipant(conversationId: string, userId: string): Promise<boolean>;
 }
 
 export interface IMessageRepository {

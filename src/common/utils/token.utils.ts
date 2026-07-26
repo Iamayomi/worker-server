@@ -1,3 +1,5 @@
+import { randomUUID } from "crypto";
+
 /**
  * Token Utility Functions
  */
@@ -29,8 +31,8 @@ export class TokenUtils {
   }
 
   /**
-   * Extract user ID from JWT payload (without verification)
-   * Note: This is for logging/tracing purposes only, not for security
+   * WARNING: UNSAFE — decodes JWT without signature verification.
+   * Use ONLY for logging/tracing. NEVER use for authorization decisions.
    */
   static extractUserIdFromToken(token: string): string | null {
     try {
@@ -47,7 +49,7 @@ export class TokenUtils {
    * Generate correlation ID for request tracing
    */
   static generateCorrelationId(): string {
-    return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+    return `${Date.now()}-${randomUUID().substring(0, 8)}`;
   }
 
   /**

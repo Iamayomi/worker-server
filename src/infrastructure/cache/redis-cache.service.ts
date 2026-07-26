@@ -69,6 +69,12 @@ export class RedisCacheService implements OnModuleDestroy {
       const ttl = ttlSeconds || defaultTtl;
 
       await this.redis.setex(key, ttl, JSON.stringify(sessionData));
+
+      // Track session ID in user's session set
+      const userSessionsKey = `user_sessions:${sessionData.user_id}`;
+      await this.redis.sadd(userSessionsKey, sessionId);
+      await this.redis.expire(userSessionsKey, ttl);
+
       this.logger.debug(`Session cached: ${sessionId}`);
     } catch (error) {
       this.logger.error(`Failed to cache session ${sessionId}:`, error);
@@ -96,8 +102,15 @@ export class RedisCacheService implements OnModuleDestroy {
 
   async deleteSession(sessionId: string): Promise<boolean> {
     try {
+      // Get session data first to know the userId for set cleanup
+      const sessionData = await this.getSession(sessionId);
       const key = `session:${sessionId}`;
       const result = await this.redis.del(key);
+
+      // Remove from user's session set
+      if (sessionData?.user_id) {
+        await this.redis.srem(`user_sessions:${sessionData.user_id}`, sessionId);
+      }
 
       this.logger.debug(`Session deleted: ${sessionId}`);
       return result > 0;
@@ -109,20 +122,17 @@ export class RedisCacheService implements OnModuleDestroy {
 
   async deleteUserSessions(userId: string): Promise<number> {
     try {
-      const pattern = `session:*`;
-      const keys = await this.redis.keys(pattern);
+      const userSessionsKey = `user_sessions:${userId}`;
+      const sessionIds = await this.redis.smembers(userSessionsKey);
 
       let deletedCount = 0;
-      for (const key of keys) {
-        const sessionData = await this.redis.get(key);
-        if (sessionData) {
-          const session: SessionData = JSON.parse(sessionData);
-          if (session.user_id === userId) {
-            await this.redis.del(key);
-            deletedCount++;
-          }
-        }
+      for (const sessionId of sessionIds) {
+        const result = await this.redis.del(`session:${sessionId}`);
+        if (result > 0) deletedCount++;
       }
+
+      // Clear the user's session set
+      await this.redis.del(userSessionsKey);
 
       this.logger.info(`Deleted ${deletedCount} sessions for user: ${userId}`);
       return deletedCount;
@@ -155,17 +165,12 @@ export class RedisCacheService implements OnModuleDestroy {
   }
 
   async isTokenBlacklisted(tokenId: string): Promise<boolean> {
-    try {
-      const key = `blacklist:${tokenId}`;
-      const result = await this.redis.exists(key);
+    const key = `blacklist:${tokenId}`;
+    const result = await this.redis.exists(key);
 
-      const isBlacklisted = result === 1;
-      this.logger.debug(`Token ${tokenId} blacklisted: ${isBlacklisted}`);
-      return isBlacklisted;
-    } catch (error) {
-      this.logger.error(`Failed to check token blacklist ${tokenId}:`, error);
-      return false;
-    }
+    const isBlacklisted = result === 1;
+    this.logger.debug(`Token ${tokenId} blacklisted: ${isBlacklisted}`);
+    return isBlacklisted;
   }
 
   // =====================================
@@ -173,17 +178,19 @@ export class RedisCacheService implements OnModuleDestroy {
   // =====================================
   async listUserSessions(userId: string): Promise<SessionData[]> {
     try {
-      const pattern = `session:*`;
-      const keys = await this.redis.keys(pattern);
+      const userSessionsKey = `user_sessions:${userId}`;
+      const sessionIds = await this.redis.smembers(userSessionsKey);
       const sessions: SessionData[] = [];
 
-      for (const key of keys) {
-        const data = await this.redis.get(key);
-        if (!data) continue;
-        const session: SessionData = JSON.parse(data);
-        if (session.user_id === userId) {
-          sessions.push(session);
+      for (const sessionId of sessionIds) {
+        const data = await this.redis.get(`session:${sessionId}`);
+        if (!data) {
+          // Clean up stale reference
+          await this.redis.srem(userSessionsKey, sessionId);
+          continue;
         }
+        const session: SessionData = JSON.parse(data);
+        sessions.push(session);
       }
 
       return sessions;
@@ -485,6 +492,60 @@ export class RedisCacheService implements OnModuleDestroy {
       this.logger.error(`Failed to get counter for key ${key}:`, error);
       return 0;
     }
+  }
+
+  // =====================================
+  // SET OPERATIONS (for multi-value keys)
+  // =====================================
+
+  async sadd(key: string, ...members: string[]): Promise<number> {
+    try {
+      return await this.redis.sadd(key, ...members);
+    } catch (error) {
+      this.logger.error(`Failed to sadd ${key}:`, error);
+      throw error;
+    }
+  }
+
+  async srem(key: string, ...members: string[]): Promise<number> {
+    try {
+      return await this.redis.srem(key, ...members);
+    } catch (error) {
+      this.logger.error(`Failed to srem ${key}:`, error);
+      throw error;
+    }
+  }
+
+  async smembers(key: string): Promise<string[]> {
+    try {
+      return await this.redis.smembers(key);
+    } catch (error) {
+      this.logger.error(`Failed to smembers ${key}:`, error);
+      return [];
+    }
+  }
+
+  async scard(key: string): Promise<number> {
+    try {
+      return await this.redis.scard(key);
+    } catch (error) {
+      this.logger.error(`Failed to scard ${key}:`, error);
+      return 0;
+    }
+  }
+
+  async expire(key: string, seconds: number): Promise<boolean> {
+    try {
+      const result = await this.redis.expire(key, seconds);
+      return result === 1;
+    } catch (error) {
+      this.logger.error(`Failed to expire ${key}:`, error);
+      return false;
+    }
+  }
+
+  pipeline() {
+    return this.redis.pipeline();
   }
 
   async flushAll(): Promise<void> {

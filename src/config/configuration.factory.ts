@@ -71,9 +71,12 @@ export const configurationFactory = (): EnvironmentConfig => {
     app_version: process.env.APP_VERSION || "1.0.0",
   };
 
-  // JWT Configuration
+  // JWT Configuration — secret is required, no default fallback
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET environment variable is required");
+  }
   const jwt: JwtConfig = {
-    secret: process.env.JWT_SECRET || "default-secret-change-in-production",
+    secret: process.env.JWT_SECRET,
     expires_in: process.env.JWT_EXPIRES_IN || "24h",
     refresh_expires_in: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
   };
@@ -151,9 +154,9 @@ export const configurationFactory = (): EnvironmentConfig => {
     },
   };
 
-  // Swagger Configuration
+  // Swagger Configuration — disabled by default in production
   const swagger: SwaggerConfig = {
-    enabled: parseBoolean(process.env.SWAGGER_ENABLED, true),
+    enabled: parseBoolean(process.env.SWAGGER_ENABLED, app.node_env !== "production"),
     title: process.env.SWAGGER_TITLE || "Worker API",
     description: process.env.SWAGGER_DESCRIPTION || "Worker API Documentation",
     version: process.env.SWAGGER_VERSION || "1.0.0",
@@ -311,13 +314,8 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
   }
 
   // Validate JWT settings
-  if (
-    !config.jwt.secret ||
-    config.jwt.secret === "default-secret-change-in-production"
-  ) {
-    if (config.app.node_env === "production") {
-      errors.push("JWT_SECRET must be set to a secure value in production");
-    }
+  if (!config.jwt.secret) {
+    errors.push("JWT_SECRET is required");
   }
 
   if (config.jwt.secret.length < 32) {
@@ -368,13 +366,6 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
 
   // Production-specific validations
   if (config.app.node_env === "production") {
-    if (
-      config.jwt.secret ===
-      "your-super-secret-jwt-key-change-in-production-min-32-chars"
-    ) {
-      errors.push("Default JWT secret detected in production");
-    }
-
     if (
       config.security.session.secret ===
       "your-session-secret-key-change-in-production"
@@ -442,8 +433,6 @@ export const getConfigurationSummary = (
   },
   cloudinary: {
     cloud_name: config.cloudinary.cloud_name,
-    api_key: config.cloudinary.api_key,
-    api_secret: config.cloudinary.api_secret,
   },
 
   otp: {

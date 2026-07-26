@@ -5,10 +5,14 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  Unique,
+  Index,
 } from "typeorm";
 import { Collections } from "@/common";
 
 @Entity(Collections.USERS)
+@Unique(["email"])
+@Index(["email"])
 export class User {
   @PrimaryGeneratedColumn("uuid")
   id: string;

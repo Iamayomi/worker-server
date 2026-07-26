@@ -1,6 +1,7 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { randomUUID, createHash } from "crypto";
 import { EnvironmentConfig } from "@/config";
 import { RedisCacheService } from "../../cache/redis-cache.service";
 
@@ -220,36 +221,17 @@ export class SessionService {
   }
 
   /**
-   * Generate unique session ID
+   * Generate unique session ID using crypto.randomUUID
    */
-  private generateSessionId(userId: string): string {
-    const timestamp = Date.now().toString(36);
-    const random = Math.random().toString(36).substring(2);
-    const userHash = this.simpleHash(userId).toString(36);
-
-    return `sess_${timestamp}_${userHash}_${random}`;
+  private generateSessionId(_userId: string): string {
+    return `sess_${randomUUID()}`;
   }
 
   /**
-   * Hash token for secure storage
+   * Hash token for secure storage using SHA-256
    */
   private async hashToken(token: string): Promise<string> {
-    // TODO: Use bcrypt or similar for proper hashing
-    // For now, simple hash (replace with proper crypto)
-    return Buffer.from(token).toString("base64");
-  }
-
-  /**
-   * Simple hash function for session ID generation
-   */
-  private simpleHash(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return Math.abs(hash);
+    return createHash("sha256").update(token).digest("hex");
   }
 
   /**

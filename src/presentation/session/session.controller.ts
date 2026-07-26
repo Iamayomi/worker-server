@@ -89,6 +89,12 @@ export class SessionController {
     @Req() req: Request,
     @Param("sessionId") sessionId: string,
   ) {
+    // Verify session belongs to the requesting user
+    const session = await this.sessionService.validateSession(sessionId);
+    if (!session || session.user_id !== req.user!.userId) {
+      return ResponseBuilder.error({ message: "Session not found" });
+    }
+
     await this.sessionService.invalidateSession(sessionId);
     return ResponseBuilder.success(null, "Session revoked successfully");
   }
@@ -117,7 +123,16 @@ export class SessionController {
     description: "All other sessions revoked",
   })
   async revokeAllSessions(@Req() req: Request) {
-    await this.sessionService.invalidateAllUserSessions(req.user!.userId);
+    const currentSessionId = req.user?.sessionId;
+
+    // Get all sessions, invalidate all except current
+    const sessions = await this.sessionService.getUserSessions(req.user!.userId);
+    for (const session of sessions) {
+      if (session.session_id !== currentSessionId) {
+        await this.sessionService.invalidateSession(session.session_id);
+      }
+    }
+
     return ResponseBuilder.success(
       null,
       "All other sessions revoked successfully",

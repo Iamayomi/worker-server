@@ -1,5 +1,6 @@
 import { hash, compare, genSalt } from "bcryptjs";
 import { Injectable } from "@nestjs/common";
+import { randomInt } from "crypto";
 import { StructuredLogger } from "../logging/structured-logger";
 
 /**
@@ -73,7 +74,7 @@ export class PasswordUtils {
     const startTime = Date.now();
 
     try {
-      // this.validatePasswordStrength(plainPassword);
+      this.validatePasswordStrength(plainPassword);
       const salt = await genSalt(this.config.saltRounds);
       const hashedPassword = await hash(plainPassword, salt);
 
@@ -262,16 +263,16 @@ export class PasswordUtils {
    * Get a random character from a string
    */
   private getRandomChar(chars: string): string {
-    return chars.charAt(Math.floor(Math.random() * chars.length));
+    return chars.charAt(randomInt(0, chars.length));
   }
 
   /**
-   * Shuffle a string using Fisher-Yates algorithm
+   * Shuffle a string using Fisher-Yates algorithm with crypto random
    */
   private shuffleString(str: string): string {
     const arr = str.split("");
     for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = randomInt(0, i + 1);
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
     return arr.join("");

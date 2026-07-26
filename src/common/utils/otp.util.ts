@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { randomInt } from "crypto";
 import { StructuredLogger } from "../logging/structured-logger";
 
 /**
@@ -25,8 +26,8 @@ export class OtpUtil {
       return code;
     }
 
-    // Production: generate random 6-digit OTP
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    // Production: generate cryptographically secure random 6-digit OTP
+    return randomInt(100000, 999999).toString();
   }
 
   /**
@@ -35,7 +36,7 @@ export class OtpUtil {
   generateOtp(length: number = 6): string {
     const min = Math.pow(10, length - 1);
     const max = Math.pow(10, length) - 1;
-    return Math.floor(min + Math.random() * (max - min + 1)).toString();
+    return randomInt(min, max + 1).toString();
   }
 
   /**
@@ -47,14 +48,10 @@ export class OtpUtil {
       "EMAIL_VERIFICATION" | "LOGIN" | "PASSWORD_RESET" = "EMAIL_VERIFICATION",
   ): string {
     const timestamp = Date.now().toString(36);
-    const random = Math.random().toString(36).substring(2, 8);
-    const emailHash = email.substring(0, 3);
+    const random = randomInt(0, 0xFFFFFF).toString(36).padStart(6, "0");
 
-    this.logger.info(`Generated OTP reference for ${email} of type ${type}`, {
-      email,
-      type,
-    });
-    return `otp_${type.toLowerCase()}_${emailHash}_${timestamp}_${random}`;
+    this.logger.debug(`Generated OTP reference of type ${type}`, { type });
+    return `otp_${type.toLowerCase()}_${timestamp}_${random}`;
   }
 
   /**
@@ -64,7 +61,7 @@ export class OtpUtil {
     const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     let result = "";
     for (let i = 0; i < length; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length));
+      result += chars.charAt(randomInt(0, chars.length));
     }
     return result;
   }
