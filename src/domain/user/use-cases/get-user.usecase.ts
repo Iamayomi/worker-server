@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IUserRepository } from "../interface/user.repository.interface";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
+import { GetUserResponse } from "../interface/user.interface";
 
 @Injectable()
 export class GetUserUseCase {
@@ -10,12 +11,12 @@ export class GetUserUseCase {
 
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly userRepo: IUserRepository,
+    private readonly userRepo: UserRepository,
   ) {}
 
-  async execute(id: string) {
+  async execute(id: string): Promise<GetUserResponse> {
     try {
-      const user = await this.userRepo.findById(id);
+      const user = await this.userRepo.findByIdDomain(id);
       if (!user) {
         return ResponseBuilder.error(createNotFoundError("User", "id"));
       }
@@ -24,7 +25,7 @@ export class GetUserUseCase {
         "User retrieved successfully",
       );
     } catch (error) {
-      this.logger.error("Get user failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error("Get user failed", error);
       return ResponseBuilder.internalError("Failed to retrieve user");
     }
   }

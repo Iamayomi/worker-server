@@ -1,4 +1,3 @@
-export * from "./register.usecase";
 export * from "./login.usecase";
 export * from "./refresh-token.usecase";
 export * from "./logout.usecase";
@@ -6,3 +5,10 @@ export * from "./forgot-password.usecase";
 export * from "./reset-password.usecase";
 export * from "./verify-email.usecase";
 export * from "./google-auth.usecase";
+export * from "./register-talent.usecase";
+export * from "./register-client.usecase";
+export * from "./register-partner.usecase";
+export * from "./complete-talent-profile.usecase";
+export * from "./complete-client-profile.usecase";
+export * from "./invite-user.usecase";
+export * from "./accept-invite.usecase";

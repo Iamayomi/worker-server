@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Role, UserRole } from "@/common";
+import { UserRole } from "@/common";
 
 /**
  * Admin Privileges Utilities
@@ -8,22 +8,15 @@ import { Role, UserRole } from "@/common";
 @Injectable()
 export class AdminPrivilegesUtils {
   /**
-   * Check if a user has admin privileges based on roles.
+   * Check if a user has admin privileges based on role.
    */
   static hasAdminPrivileges(user: any): boolean {
-    const elevatedRoles = [
-      Role.SYSTEM_ADMIN,
-      Role.ADMIN_PORTAL_ADMIN,
-      Role.ADMIN_PORTAL_SUPPORT,
+    const adminRoles = [
+      UserRole.SUPER_ADMIN,
+      UserRole.SUPPORT,
+      UserRole.MODERATOR,
     ];
-    const assignedRoles: Role[] = Array.isArray(user.roles) ? user.roles : [];
-
-    if (assignedRoles.some(role => elevatedRoles.includes(role))) {
-      return true;
-    }
-
-    // Legacy fallback: ensure classic ADMIN role can still access
-    return user.role === UserRole.ADMIN;
+    return user.roles?.some(role => adminRoles.includes(role));
   }
 
   /**

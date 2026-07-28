@@ -49,9 +49,7 @@ export class SessionController {
     description: "Sessions retrieved successfully",
   })
   async getSessions(@Req() req: Request) {
-    const sessions = await this.sessionService.getUserSessions(
-      req.user!.userId,
-    );
+    const sessions = await this.sessionService.getUserSessions(req.user.userId);
     return ResponseBuilder.success(
       { sessions },
       "Sessions retrieved successfully",
@@ -91,7 +89,7 @@ export class SessionController {
   ) {
     // Verify session belongs to the requesting user
     const session = await this.sessionService.validateSession(sessionId);
-    if (!session || session.user_id !== req.user!.userId) {
+    if (!session || session.user_id !== req.user.userId) {
       return ResponseBuilder.error({ message: "Session not found" });
     }
 
@@ -126,7 +124,7 @@ export class SessionController {
     const currentSessionId = req.user?.sessionId;
 
     // Get all sessions, invalidate all except current
-    const sessions = await this.sessionService.getUserSessions(req.user!.userId);
+    const sessions = await this.sessionService.getUserSessions(req.user.userId);
     for (const session of sessions) {
       if (session.session_id !== currentSessionId) {
         await this.sessionService.invalidateSession(session.session_id);

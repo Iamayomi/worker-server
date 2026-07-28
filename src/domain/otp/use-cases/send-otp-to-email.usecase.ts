@@ -2,13 +2,13 @@ import { Inject, Injectable } from "@nestjs/common";
 import { OtpType } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { OtpUtil } from "@/common/utils/otp.util";
-import { IOtpRepository } from "../interface/otp.repository.interface";
+import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { QueueService } from "@/infrastructure/queue/queue.service";
 import { EmailTemplateName } from "@/common";
-import { SendOtpInput } from "../interface";
+import { SendOtpToEmailResponse } from "../interface/otp.interface";
 
 @Injectable()
 export class SendOtpToEmailUseCase {
@@ -18,16 +18,17 @@ export class SendOtpToEmailUseCase {
     [OtpType.EMAIL_VERIFICATION]: EmailTemplateName.EMAIL_VERIFICATION,
     [OtpType.PASSWORD_RESET]: EmailTemplateName.PASSWORD_RESET,
     [OtpType.LOGIN]: EmailTemplateName.EMAIL_VERIFICATION,
+    [OtpType.INVITATION]: EmailTemplateName.TEAM_INVITATION,
   };
 
   constructor(
     @Inject(OTP_REPOSITORY)
-    private readonly otpRepo: IOtpRepository,
+    private readonly otpRepo: OtpRepository,
     private readonly otpUtil: OtpUtil,
     private readonly queueService: QueueService,
   ) {}
 
-  async execute(input: SendOtpInput) {
+  async execute(input: { userId: string; email: string; type: OtpType }): Promise<SendOtpToEmailResponse> {
     try {
       const { userId, email, type } = input;
 
@@ -49,7 +50,19 @@ export class SendOtpToEmailUseCase {
         expiresAt,
       });
 
-      const saved = await this.otpRepo.create(otpEntity);
+      const otpProps = otpEntity.snapshot();
+      const savedEntity = await this.otpRepo.create({
+        reference: otpProps.reference,
+        otp: otpProps.otp,
+        userId: otpProps.userId,
+        email: otpProps.email,
+        type: otpProps.type,
+        status: otpProps.status,
+        attempts: otpProps.attempts,
+        maxAttempts: otpProps.maxAttempts,
+        expiresAt: otpProps.expiresAt,
+      });
+      const saved = this.otpRepo.toDomain(savedEntity);
 
       const template =
         this.otpTemplateMap[type] || EmailTemplateName.EMAIL_VERIFICATION;
@@ -76,10 +89,7 @@ export class SendOtpToEmailUseCase {
         201,
       );
     } catch (error) {
-      this.logger.error(
-        "Send OTP to email failed",
-        error instanceof Error ? error : new Error(String(error)),
-      );
+      this.logger.error("Send OTP to email failed", error);
       return ResponseBuilder.internalError("Failed to send OTP to email");
     }
   }

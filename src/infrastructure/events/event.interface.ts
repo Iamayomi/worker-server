@@ -29,6 +29,8 @@ export class UserLoginEvent extends DomainEvent {
     public readonly email: string,
     public readonly provider: string,
     public readonly ipAddress?: string,
+    public readonly deviceInfo?: string,
+    public readonly isNewDevice: boolean = false,
     correlationId?: string,
   ) {
     super(correlationId);

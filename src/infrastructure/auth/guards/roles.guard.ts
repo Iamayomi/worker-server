@@ -1,5 +1,5 @@
 import { Request } from "express";
-import { ROLES_KEY, UserRole } from "@/common";
+import { ROLES_KEY } from "@/common";
 import {
   CanActivate,
   ExecutionContext,
@@ -14,7 +14,7 @@ export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
   canActivate(ctx: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.get<UserRole[]>(
+    const requiredRoles = this.reflector.get<string[]>(
       ROLES_KEY,
       ctx.getHandler(),
     );
@@ -29,7 +29,9 @@ export class RolesGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    const allowed = requiredRoles.some(role => user.roles?.includes(role));
+    // Array-based role check
+    const userRoles: string[] = user.roles || [];
+    const allowed = userRoles.some((role) => requiredRoles.includes(role));
 
     if (!allowed) {
       throw new ForbiddenException("Insufficient role");

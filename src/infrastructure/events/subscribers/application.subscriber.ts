@@ -49,7 +49,8 @@ export class ApplicationSubscriber {
       rejected: "was not successful",
     };
 
-    const statusText = statusMessages[event.newStatus] || `updated to ${event.newStatus}`;
+    const statusText =
+      statusMessages[event.newStatus] || `updated to ${event.newStatus}`;
 
     await this.notificationHandler.createInAppNotification({
       userId: event.userId,

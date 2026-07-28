@@ -1,4 +1,9 @@
-import { UseFilters, UseGuards, UsePipes, ValidationPipe } from "@nestjs/common";
+import {
+  UseFilters,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common";
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -8,7 +13,6 @@ import {
   OnGatewayDisconnect,
   MessageBody,
   ConnectedSocket,
-  WsException,
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 import { WsExceptionFilter } from "@/common/filters";
@@ -86,7 +90,13 @@ export class ChatGateway
     } catch (error) {
       this.logger.error(
         "Connection error",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
       client.disconnect();
     }
@@ -105,7 +115,13 @@ export class ChatGateway
     } catch (error) {
       this.logger.error(
         "Disconnect error",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
     }
   }
@@ -134,7 +150,10 @@ export class ChatGateway
 
       const message = result.data?.message;
       if (!message) {
-        return { event: "error", data: { message: "Failed to create message" } };
+        return {
+          event: "error",
+          data: { message: "Failed to create message" },
+        };
       }
 
       const participantResult = await this.getParticipantsUseCase.execute(
@@ -157,7 +176,13 @@ export class ChatGateway
     } catch (error) {
       this.logger.error(
         "handleSendMessage error",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
       return { event: "error", data: { message: "Failed to send message" } };
     }
@@ -188,7 +213,13 @@ export class ChatGateway
     } catch (error) {
       this.logger.error(
         "handleTyping error",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
     }
   }
@@ -218,7 +249,13 @@ export class ChatGateway
     } catch (error) {
       this.logger.error(
         "handleStopTyping error",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
     }
   }
@@ -259,7 +296,13 @@ export class ChatGateway
     } catch (error) {
       this.logger.error(
         "handleRead error",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
       return { event: "error", data: { message: "Failed to mark as read" } };
     }
@@ -281,8 +324,14 @@ export class ChatGateway
     @ConnectedSocket() _client: Socket,
     @MessageBody() data: { userIds: string[] },
   ) {
-    if (!Array.isArray(data.userIds) || data.userIds.length > MAX_ONLINE_STATUS_USERIDS) {
-      return { event: "error", data: { message: "userIds must be an array with max 100 entries" } };
+    if (
+      !Array.isArray(data.userIds) ||
+      data.userIds.length > MAX_ONLINE_STATUS_USERIDS
+    ) {
+      return {
+        event: "error",
+        data: { message: "userIds must be an array with max 100 entries" },
+      };
     }
 
     const status = await this.onlineUserService.getOnlineUsers(data.userIds);
@@ -296,16 +345,25 @@ export class ChatGateway
   }
 
   private emitToUser(userId: string, event: string, data: unknown): void {
-    this.onlineUserService.getUserSockets(userId).then(socketIds => {
-      socketIds.forEach(socketId => {
-        this.server.to(socketId).emit(event, data);
+    this.onlineUserService
+      .getUserSockets(userId)
+      .then(socketIds => {
+        socketIds.forEach(socketId => {
+          this.server.to(socketId).emit(event, data);
+        });
+      })
+      .catch(error => {
+        this.logger.error(
+          "Failed to emit to user",
+          error instanceof Error
+            ? error
+            : new Error(
+                typeof error === "string"
+                  ? error
+                  : (JSON.stringify(error) ?? "Unknown error"),
+              ),
+          { userId, event },
+        );
       });
-    }).catch(error => {
-      this.logger.error(
-        "Failed to emit to user",
-        error instanceof Error ? error : new Error(String(error)),
-        { userId, event },
-      );
-    });
   }
 }

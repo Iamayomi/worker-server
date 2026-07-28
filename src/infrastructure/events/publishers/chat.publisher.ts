@@ -17,7 +17,12 @@ export class ChatEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new ChatConversationCreatedEvent(conversationId, userId1, userId2, correlationId),
+      new ChatConversationCreatedEvent(
+        conversationId,
+        userId1,
+        userId2,
+        correlationId,
+      ),
     );
   }
 
@@ -29,7 +34,13 @@ export class ChatEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new ChatMessageSentEvent(messageId, conversationId, senderId, content, correlationId),
+      new ChatMessageSentEvent(
+        messageId,
+        conversationId,
+        senderId,
+        content,
+        correlationId,
+      ),
     );
   }
 

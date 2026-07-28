@@ -55,7 +55,11 @@ export class Notification {
   @Column({ type: "text" })
   message: string;
 
-  @Column({ type: "enum", enum: NotificationStatus, default: NotificationStatus.PENDING })
+  @Column({
+    type: "enum",
+    enum: NotificationStatus,
+    default: NotificationStatus.PENDING,
+  })
   status: NotificationStatus;
 
   @Column({ type: "varchar", length: 255, nullable: true })

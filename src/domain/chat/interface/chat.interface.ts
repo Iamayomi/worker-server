@@ -1,8 +1,10 @@
 import { ConversationType, MessageStatus } from "@/common";
+import { IApiResponse } from "@/common/interface/response.interface";
 
-/**
- * Conversation Properties (persistence shape)
- */
+// ============================================
+// ENTITIES
+// ============================================
+
 export interface ConversationProps {
   id?: string;
   type: ConversationType;
@@ -10,19 +12,13 @@ export interface ConversationProps {
   updated_at: Date;
 }
 
-/**
- * Conversation Response (API output)
- */
-export interface ConversationResponse {
+export interface ConversationData {
   id: string;
   type: ConversationType;
   created_at: Date;
   updated_at: Date;
 }
 
-/**
- * Message Properties (persistence shape)
- */
 export interface MessageProps {
   id?: string;
   conversationId: string;
@@ -33,10 +29,7 @@ export interface MessageProps {
   updated_at: Date;
 }
 
-/**
- * Message Response (API output)
- */
-export interface MessageResponse {
+export interface MessageData {
   id: string;
   conversationId: string;
   senderId: string;
@@ -46,9 +39,6 @@ export interface MessageResponse {
   updated_at: Date;
 }
 
-/**
- * Conversation Participant Properties
- */
 export interface ConversationParticipantProps {
   id?: string;
   conversationId: string;
@@ -57,13 +47,62 @@ export interface ConversationParticipantProps {
   created_at: Date;
 }
 
-/**
- * Conversation Participant Response
- */
-export interface ConversationParticipantResponse {
+export interface ConversationParticipantData {
   id: string;
   conversationId: string;
   userId: string;
   lastReadAt: Date | null;
   created_at: Date;
 }
+
+// ============================================
+// USE CASE RESPONSES
+// ============================================
+
+export interface SendMessageResponseData {
+  message: MessageData;
+}
+
+export type SendMessageResponse = IApiResponse<SendMessageResponseData>;
+
+export interface MarkAsReadResponseData {
+  count: number;
+}
+
+export type MarkAsReadResponse = IApiResponse<MarkAsReadResponseData>;
+
+export interface CreateConversationResponseData {
+  conversation: ConversationData;
+}
+
+export type CreateConversationResponse = IApiResponse<CreateConversationResponseData>;
+
+export interface GetConversationsResponseData {
+  conversations: ConversationData[];
+}
+
+export type GetConversationsResponse = IApiResponse<GetConversationsResponseData>;
+
+export interface GetMessagesResponseData {
+  messages: MessageData[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export type GetMessagesResponse = IApiResponse<GetMessagesResponseData>;
+
+export interface ParticipantItem {
+  id: string;
+  conversationId: string;
+  userId: string;
+  lastReadAt: Date | null;
+  createdAt: Date;
+}
+
+export interface GetParticipantsResponseData {
+  participants: ParticipantItem[];
+  otherUserId: string | null;
+}
+
+export type GetParticipantsResponse = IApiResponse<GetParticipantsResponseData>;

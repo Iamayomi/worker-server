@@ -39,7 +39,7 @@ export class BearerTokenGuard implements CanActivate {
     request.user = {
       userId: payload.sub,
       email: payload.email,
-      scope: payload.scope,
+      accountType: payload.accountType,
       roles: payload.roles,
       sub: payload.sub,
       iss: payload.iss,
@@ -57,8 +57,8 @@ export class BearerTokenGuard implements CanActivate {
 export interface UserContext {
   userId: string;
   email?: string;
-  scope?: string[];
-  roles: string[];
+  accountType?: string;
+  roles?: string[];
   // JWT claims
   sub: string;
   iss?: string;

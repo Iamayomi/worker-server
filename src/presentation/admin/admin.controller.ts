@@ -15,7 +15,7 @@ import { SuspendUserUseCase } from "@/domain/user/use-cases/suspend-user.usecase
 import { ActivateUserUseCase } from "@/domain/user/use-cases/activate-user.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
-import { RequireRoles } from "@/common/decorators/roles.decorator";
+import { Roles } from "@/common/decorators/roles.decorator";
 import { UserRole } from "@/common";
 import { GetUsersQueryDto, SuspendUserDto } from "./dto/admin.dto";
 
@@ -23,7 +23,7 @@ import { GetUsersQueryDto, SuspendUserDto } from "./dto/admin.dto";
 @Controller("admin")
 @UseGuards(BearerTokenGuard, RolesGuard)
 @ApiBearerAuth()
-@RequireRoles(UserRole.ADMIN)
+@Roles(UserRole.SUPER_ADMIN)
 export class AdminController {
   constructor(
     private readonly getAllUsersUseCase: GetAllUsersUseCase,
@@ -40,10 +40,7 @@ export class AdminController {
   @Patch("users/:id/suspend")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Suspend a user" })
-  async suspendUser(
-    @Param("id") id: string,
-    @Body() dto: SuspendUserDto,
-  ) {
+  async suspendUser(@Param("id") id: string, @Body() dto: SuspendUserDto) {
     return this.suspendUserUseCase.execute(id, dto.reason);
   }
 

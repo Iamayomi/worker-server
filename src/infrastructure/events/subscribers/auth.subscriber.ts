@@ -7,6 +7,7 @@ import { EmailHandler } from "../handlers/email.handler";
 import { NotificationHandler } from "../handlers/notification.handler";
 import {
   UserRegisteredEvent,
+  UserLoginEvent,
   UserSuspendedEvent,
   UserActivatedEvent,
   EmailVerifiedEvent,
@@ -22,17 +23,40 @@ export class AuthSubscriber {
     private readonly notificationHandler: NotificationHandler,
   ) {}
 
+  @OnEvent(EventName.USER_LOGIN)
+  async handleUserLogin(event: UserLoginEvent) {
+    this.logger.info("Handling user.login", {
+      user_id: event.userId,
+      is_new_device: event.isNewDevice,
+    });
+
+    if (event.isNewDevice) {
+      await this.notificationHandler.createInAppNotification({
+        userId: event.userId,
+        category: NotificationCategory.AUTH,
+        title: "New Device Login",
+        message: `A login was detected from a new device (${event.deviceInfo || "Unknown"}). If this wasn't you, please change your password immediately.`,
+      });
+
+      await this.emailHandler.sendNewDeviceLoginEmail(
+        event.email,
+        "",
+        event.deviceInfo || "Unknown device",
+        event.ipAddress || "Unknown",
+      );
+    }
+  }
+
   @OnEvent(EventName.USER_REGISTERED)
   async handleUserRegistered(event: UserRegisteredEvent) {
     this.logger.info("Handling user.registered", { user_id: event.userId });
-
-    await this.emailHandler.sendWelcomeEmail(event.email, event.fullName);
 
     await this.notificationHandler.createInAppNotification({
       userId: event.userId,
       category: NotificationCategory.AUTH,
       title: "Welcome to Worker!",
-      message: "Your account has been created. Complete your profile to get started.",
+      message:
+        "Your account has been created. Complete your profile to get started.",
     });
   }
 
@@ -65,6 +89,8 @@ export class AuthSubscriber {
   @OnEvent(EventName.AUTH_EMAIL_VERIFIED)
   async handleEmailVerified(event: EmailVerifiedEvent) {
     this.logger.info("Handling auth.email.verified", { user_id: event.userId });
+
+    await this.emailHandler.sendWelcomeEmail(event.email);
 
     await this.notificationHandler.createInAppNotification({
       userId: event.userId,

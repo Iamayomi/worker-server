@@ -1,16 +1,21 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IMessageRepository, IConversationRepository } from "../interface/chat.repository.interface";
+import {
+  ConversationRepository,
+  MessageRepository,
+} from "@/infrastructure/database/chat/chat.repository";
 import {
   createInternalError,
   createRequiredError,
   ResponseBuilder,
 } from "@/common/responses";
 import { SendMessageDto } from "@/presentation/gateways/dto/chat.dto";
-import { MESSAGE_REPOSITORY, CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
+import {
+  MESSAGE_REPOSITORY,
+  CONVERSATION_REPOSITORY,
+} from "@/infrastructure/database/database.module";
 import { ChatEventPublisher } from "@/infrastructure/events/publishers/chat.publisher";
-
-export type SendMessageResponse = any;
+import { SendMessageResponse } from "../interface/chat.interface";
 
 @Injectable()
 export class SendMessageUseCase {
@@ -18,9 +23,9 @@ export class SendMessageUseCase {
 
   constructor(
     @Inject(MESSAGE_REPOSITORY)
-    private readonly messageRepo: IMessageRepository,
+    private readonly messageRepo: MessageRepository,
     @Inject(CONVERSATION_REPOSITORY)
-    private readonly conversationRepo: IConversationRepository,
+    private readonly conversationRepo: ConversationRepository,
     private readonly chatPublisher: ChatEventPublisher,
   ) {}
 
@@ -66,14 +71,12 @@ export class SendMessageUseCase {
         payload.senderId,
         sanitizedContent,
       );
-
       await this.chatPublisher.messageSent(
-        message.id!,
+        message.id,
         payload.conversationId,
         payload.senderId,
         sanitizedContent,
       );
-
       this.logger.info("Message sent successfully", {
         messageId: message.id,
         conversationId: payload.conversationId,
@@ -85,8 +88,7 @@ export class SendMessageUseCase {
         201,
       );
     } catch (error) {
-      this.logger.error("Error processing send message", error instanceof Error ? error : new Error(String(error)));
-
+      this.logger.error("Error processing send message", error);
       return ResponseBuilder.error(
         createInternalError("Failed to send message"),
       );

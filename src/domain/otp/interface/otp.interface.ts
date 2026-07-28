@@ -1,4 +1,5 @@
 import { OtpType, OtpStatus } from "@/common";
+import { IApiResponse } from "@/common/interface/response.interface";
 
 export interface OtpProps {
   id?: string;
@@ -16,7 +17,7 @@ export interface OtpProps {
   updated_at: Date;
 }
 
-export interface OtpResponse {
+export interface OtpData {
   id: string;
   reference: string;
   userId: string;
@@ -31,24 +32,38 @@ export interface OtpResponse {
   updated_at: Date;
 }
 
-export interface SendOtpInput {
-  userId: string;
-  email: string;
-  type: OtpType;
-}
+// ============================================
+// USE CASE RESPONSES
+// ============================================
 
-export interface VerifyOtpInput {
-  email: string;
-  code: string;
-}
-
-export interface VerifyOtpReferenceInput {
+export interface StoreOtpResponseData {
+  id: string;
   reference: string;
-  code: string;
+  otp: string;
+  expiresAt: Date;
 }
 
-export interface StoreOtpInput {
+export type StoreOtpResponse = IApiResponse<StoreOtpResponseData>;
+
+export interface VerifyOtpResponseData {
+  verified: boolean;
   userId: string;
-  email: string;
-  type: OtpType;
+  type: string;
 }
+
+export type VerifyOtpResponse = IApiResponse<VerifyOtpResponseData>;
+
+export interface VerifyOtpReferenceResponseData {
+  verified: boolean;
+  userId: string;
+  type: string;
+}
+
+export type VerifyOtpReferenceResponse = IApiResponse<VerifyOtpReferenceResponseData>;
+
+export interface SendOtpToEmailResponseData {
+  reference: string;
+  expiresAt: Date;
+}
+
+export type SendOtpToEmailResponse = IApiResponse<SendOtpToEmailResponseData>;

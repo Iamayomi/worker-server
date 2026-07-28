@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "../../../common/logging/structured-logger";
-import { IMessageRepository } from "../interface/chat.repository.interface";
+import { MessageRepository } from "@/infrastructure/database/chat/chat.repository";
 import {
   createInternalError,
   createRequiredError,
@@ -8,8 +8,7 @@ import {
 } from "@/common/responses";
 import { GetMessagesDto } from "@/presentation/gateways/dto/chat.dto";
 import { MESSAGE_REPOSITORY } from "@/infrastructure/database/database.module";
-
-export type GetMessagesResponse = any;
+import { GetMessagesResponse } from "../interface/chat.interface";
 
 @Injectable()
 export class GetMessagesUseCase {
@@ -17,7 +16,7 @@ export class GetMessagesUseCase {
 
   constructor(
     @Inject(MESSAGE_REPOSITORY)
-    private readonly messageRepo: IMessageRepository,
+    private readonly messageRepo: MessageRepository,
   ) {}
 
   async execute(payload: GetMessagesDto): Promise<GetMessagesResponse> {
@@ -38,7 +37,6 @@ export class GetMessagesUseCase {
         page,
         limit,
       );
-
       this.logger.info("Messages retrieved successfully", {
         conversationId: payload.conversationId,
         count: messages.length,
@@ -56,8 +54,7 @@ export class GetMessagesUseCase {
         200,
       );
     } catch (error) {
-      this.logger.error("Error processing get messages", error instanceof Error ? error : new Error(String(error)));
-
+      this.logger.error("Error processing get messages", error);
       return ResponseBuilder.error(
         createInternalError("Failed to get messages"),
       );

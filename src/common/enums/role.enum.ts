@@ -1,23 +1,18 @@
 export enum UserRole {
-  USER = "user",
-  STUDENT = "student",
-  EMPLOYER = "employer",
-  RECRUITER = "recruiter",
-  ADMIN = "admin",
-}
+  USER = "USER",
 
-export enum Role {
-  USER = "user",
-  STUDENT = "student",
-  EMPLOYER = "employer",
-  RECRUITER = "recruiter",
-  ADMIN = "admin",
-  SYSTEM_ADMIN = "system_admin",
-  ADMIN_PORTAL_ADMIN = "admin_portal_admin",
-  ADMIN_PORTAL_SUPPORT = "admin_portal_support",
-}
+  TALENT = "TALENT",
 
-export enum AdminPortalRole {
-  ADMIN = "admin",
-  SUPPORT = "support",
+  CLIENT_OWNER = "CLIENT_OWNER",
+  CLIENT_ADMIN = "CLIENT_ADMIN",
+  CLIENT_RECRUITER = "CLIENT_RECRUITER",
+
+  PARTNER_OWNER = "PARTNER_OWNER",
+  PARTNER_ADMIN = "PARTNER_ADMIN",
+  PARTNER_MEMBER = "PARTNER_MEMBER",
+
+  SUPER_ADMIN = "SUPER_ADMIN",
+  ADMIN = "ADMIN",
+  SUPPORT = "SUPPORT",
+  MODERATOR = "MODERATOR",
 }

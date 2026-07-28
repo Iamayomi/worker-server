@@ -1,12 +1,17 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import {
   NotificationType,
   NotificationCategory,
 } from "../database/notification/notification.entity";
-import { UploadedFileData, QueueName, JobName, EmailTemplateName } from "@/common";
+import {
+  UploadedFileData,
+  QueueName,
+  JobName,
+  EmailTemplateName,
+} from "@/common";
 import { FileUploadJobData } from "./file-upload.processor";
 
 @Injectable()
@@ -15,7 +20,8 @@ export class QueueService {
 
   constructor(
     @InjectQueue(QueueName.EMAIL) private readonly emailQueue: Queue,
-    @InjectQueue(QueueName.NOTIFICATION) private readonly notificationQueue: Queue,
+    @InjectQueue(QueueName.NOTIFICATION)
+    private readonly notificationQueue: Queue,
     @InjectQueue(QueueName.FILE_UPLOAD) private readonly fileUploadQueue: Queue,
   ) {}
 
@@ -23,14 +29,18 @@ export class QueueService {
   // EMAIL QUEUE
   // =====================================
 
-  async addEmailJob(data: {
-    to: string | string[];
-    template: EmailTemplateName;
-    templateData: Record<string, any>;
-    notificationId?: string;
-  }) {
+  async addEmailJob(
+    data: {
+      to: string | string[];
+      template: EmailTemplateName;
+      templateData: Record<string, any>;
+      notificationId?: string;
+    },
+    opts?: { jobId?: string },
+  ) {
     const job = await this.emailQueue.add(JobName.SEND_EMAIL, data, {
       priority: 1,
+      ...(opts?.jobId ? { jobId: opts.jobId } : {}),
     });
 
     this.logger.info("Email job added", {
@@ -72,9 +82,13 @@ export class QueueService {
     email?: string;
     metadata?: Record<string, any>;
   }) {
-    const job = await this.notificationQueue.add(JobName.CREATE_NOTIFICATION, data, {
-      priority: data.type === NotificationType.EMAIL ? 1 : 2,
-    });
+    const job = await this.notificationQueue.add(
+      JobName.CREATE_NOTIFICATION,
+      data,
+      {
+        priority: data.type === NotificationType.EMAIL ? 1 : 2,
+      },
+    );
 
     this.logger.info("Notification job added", {
       jobId: job.id,
@@ -117,7 +131,7 @@ export class QueueService {
       folder: data.folder,
     });
 
-    return { jobId: job.id! };
+    return { jobId: job.id };
   }
 
   // =====================================

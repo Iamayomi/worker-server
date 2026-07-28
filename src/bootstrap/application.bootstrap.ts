@@ -113,7 +113,8 @@ export class ApplicationBootstrap
   }
 
   private configureBodyParsers(app: INestApplication): void {
-    const performanceConfig = this.configService.get<PerformanceConfig>("performance");
+    const performanceConfig =
+      this.configService.get<PerformanceConfig>("performance");
     const limit = performanceConfig?.max_request_size || "10mb";
 
     app.use(
@@ -137,7 +138,9 @@ export class ApplicationBootstrap
       }),
     );
 
-    this.logger.log(`Body parsers configured with ${limit} limit and raw payload capture`);
+    this.logger.log(
+      `Body parsers configured with ${limit} limit and raw payload capture`,
+    );
   }
 
   /**
@@ -210,8 +213,13 @@ export class ApplicationBootstrap
     const securityConfig = this.configService.get<SecurityConfig>("security");
     const appConfig = this.configService.get<AppConfig>("app");
 
-    if (securityConfig.middleware.cors_origin.includes("*") && appConfig?.node_env === "production") {
-      this.logger.warn("CORS wildcard (*) detected in production — this is insecure. Set CORS_ORIGIN to specific domains.");
+    if (
+      securityConfig.middleware.cors_origin.includes("*") &&
+      appConfig?.node_env === "production"
+    ) {
+      this.logger.warn(
+        "CORS wildcard (*) detected in production — this is insecure. Set CORS_ORIGIN to specific domains.",
+      );
     }
 
     app.enableCors({

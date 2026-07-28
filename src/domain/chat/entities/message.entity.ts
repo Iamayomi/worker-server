@@ -1,5 +1,5 @@
 import { MessageStatus } from "@/common";
-import { MessageProps, MessageResponse } from "../interface/chat.interface";
+import { MessageProps, MessageData } from "../interface/chat.interface";
 
 export class Message {
   private constructor(private readonly props: MessageProps) {}
@@ -86,7 +86,7 @@ export class Message {
     };
   }
 
-  toJSON(): MessageResponse {
+  toJSON(): MessageData {
     return {
       id: this.props.id ?? "",
       conversationId: this.props.conversationId,

@@ -3,7 +3,12 @@ import { Inject } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Job } from "bullmq";
 import { CloudinaryService } from "../cloudinary/cloudinary.service";
-import { UploadedFileData, QueueName, IVirusScanner, VIRUS_SCANNER } from "@/common";
+import {
+  UploadedFileData,
+  QueueName,
+  IVirusScanner,
+  VIRUS_SCANNER,
+} from "@/common";
 
 export interface FileUploadJobData {
   file: UploadedFileData;
@@ -101,8 +106,12 @@ export class FileUploadProcessor extends WorkerHost {
         size: uploadResult.bytes,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Upload failed";
-      this.logger.error(`File upload job ${job.id} failed`, error instanceof Error ? error : new Error(errorMessage));
+      const errorMessage =
+        error instanceof Error ? error.message : "Upload failed";
+      this.logger.error(
+        `File upload job ${job.id} failed`,
+        error instanceof Error ? error : new Error(errorMessage),
+      );
 
       return {
         success: false,

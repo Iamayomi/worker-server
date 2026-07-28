@@ -22,7 +22,14 @@ export class ApplicationEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new ApplicationSubmittedEvent(applicationId, userId, jobId, jobTitle, companyName, correlationId),
+      new ApplicationSubmittedEvent(
+        applicationId,
+        userId,
+        jobId,
+        jobTitle,
+        companyName,
+        correlationId,
+      ),
     );
   }
 
@@ -38,7 +45,14 @@ export class ApplicationEventPublisher {
   ) {
     await this.eventBus.publish(
       new ApplicationStatusChangedEvent(
-        applicationId, userId, jobId, oldStatus, newStatus, jobTitle, companyName, correlationId,
+        applicationId,
+        userId,
+        jobId,
+        oldStatus,
+        newStatus,
+        jobTitle,
+        companyName,
+        correlationId,
       ),
     );
   }
@@ -52,7 +66,14 @@ export class ApplicationEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new ApplicationShortlistedEvent(applicationId, userId, jobId, jobTitle, companyName, correlationId),
+      new ApplicationShortlistedEvent(
+        applicationId,
+        userId,
+        jobId,
+        jobTitle,
+        companyName,
+        correlationId,
+      ),
     );
   }
 
@@ -66,7 +87,15 @@ export class ApplicationEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new ApplicationRejectedEvent(applicationId, userId, jobId, jobTitle, companyName, reason, correlationId),
+      new ApplicationRejectedEvent(
+        applicationId,
+        userId,
+        jobId,
+        jobTitle,
+        companyName,
+        reason,
+        correlationId,
+      ),
     );
   }
 
@@ -81,7 +110,16 @@ export class ApplicationEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new InterviewScheduledEvent(applicationId, userId, jobTitle, companyName, date, time, interviewType, correlationId),
+      new InterviewScheduledEvent(
+        applicationId,
+        userId,
+        jobTitle,
+        companyName,
+        date,
+        time,
+        interviewType,
+        correlationId,
+      ),
     );
   }
 
@@ -93,7 +131,13 @@ export class ApplicationEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new OfferSentEvent(applicationId, userId, jobTitle, companyName, correlationId),
+      new OfferSentEvent(
+        applicationId,
+        userId,
+        jobTitle,
+        companyName,
+        correlationId,
+      ),
     );
   }
 }

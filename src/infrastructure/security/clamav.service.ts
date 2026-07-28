@@ -20,8 +20,11 @@ export class ClamAVService implements IVirusScanner {
       return this.clamav;
     }
 
-    const host = this.configService.get<string>("CLAMAV_HOST", { infer: true }) || "127.0.0.1";
-    const port = this.configService.get<number>("CLAMAV_PORT", { infer: true }) || 3310;
+    const host =
+      this.configService.get<string>("CLAMAV_HOST", { infer: true }) ||
+      "127.0.0.1";
+    const port =
+      this.configService.get<number>("CLAMAV_PORT", { infer: true }) || 3310;
 
     this.logger.info("Connecting to ClamAV", { host, port });
 
@@ -41,7 +44,13 @@ export class ClamAVService implements IVirusScanner {
     } catch (error) {
       this.logger.error(
         "Failed to connect to ClamAV",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
         { host, port },
       );
       throw error;

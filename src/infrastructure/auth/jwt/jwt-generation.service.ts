@@ -1,5 +1,5 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
 import { EnvironmentConfig } from "@/config";
@@ -25,9 +25,8 @@ export class JwtGenerationService {
   async generateTokens(user: {
     id: string;
     email: string;
+    accountType: string;
     roles: string[];
-    username?: string;
-    fullName?: string;
   }): Promise<{
     access_token: string;
     refresh_token: string;
@@ -45,10 +44,9 @@ export class JwtGenerationService {
     const accessPayload: JwtPayload = {
       sub: user.id, // Subject (User ID)
       email: user.email,
+      accountType: user.accountType,
       roles: user.roles,
       iat: now, // Issued at
-      username: user.username, // Custom claim
-      first_name: user.fullName, // Custom claim
       jti: uuidv4(), // Token ID for blacklist and traceability
     };
 
@@ -56,6 +54,7 @@ export class JwtGenerationService {
     const refreshPayload: JwtPayload = {
       sub: user.id,
       email: user.email,
+      accountType: user.accountType,
       roles: user.roles,
       iat: now,
       token_type: "refresh",

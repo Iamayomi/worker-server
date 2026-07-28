@@ -66,11 +66,19 @@ export class ResendService {
         html,
       });
 
-      if (result.error) {
-        this.logger.error("Resend API error", new Error(String(result.error)), {
-          to: recipients,
-          template: options.template,
-        });
+      if ((result as any).error) {
+        this.logger.error(
+          "Resend API error",
+          new Error(
+            typeof (result as any).error === "string"
+              ? (result as any).error
+              : (JSON.stringify((result as any).error) ?? "Unknown error"),
+          ),
+          {
+            to: recipients,
+            template: options.template,
+          },
+        );
         return { id: "", success: false };
       }
 
@@ -85,7 +93,13 @@ export class ResendService {
     } catch (error) {
       this.logger.error(
         "Failed to send email",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
         {
           to: options.to,
           template: options.template,

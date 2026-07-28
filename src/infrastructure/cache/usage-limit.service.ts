@@ -1,5 +1,5 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { RedisCacheService } from "./redis-cache.service";
 
 export interface UsageCheckResult {

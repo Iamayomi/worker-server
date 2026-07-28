@@ -1,25 +1,34 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IUserRepository } from "@/domain/user/interface/user.repository.interface";
-import { ResponseBuilder, createInternalError, createNotFoundError } from "@/common/responses";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import {
+  ResponseBuilder,
+  createInternalError,
+  createNotFoundError,
+} from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { QueueService } from "@/infrastructure/queue/queue.service";
-import { UploadAvatarInput } from "../interface";
+import { UploadAvatarResponse } from "@/domain/user/interface/user.interface";
 
 @Injectable()
 export class UploadAvatarUseCase {
   private readonly logger = new StructuredLogger(UploadAvatarUseCase.name);
 
-  private readonly ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+  private readonly ALLOWED_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+  ];
   private readonly MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly userRepo: IUserRepository,
+    private readonly userRepo: UserRepository,
     private readonly queueService: QueueService,
   ) {}
 
-  async execute(input: UploadAvatarInput) {
+  async execute(input: { userId: string; file: any }): Promise<UploadAvatarResponse> {
     const { userId, file } = input;
 
     this.logger.info("Processing avatar upload", {
@@ -41,7 +50,7 @@ export class UploadAvatarUseCase {
       );
     }
 
-    const user = await this.userRepo.findById(userId);
+    const user = await this.userRepo.findByIdDomain(userId);
     if (!user) {
       return ResponseBuilder.error(createNotFoundError("User", "id", userId));
     }

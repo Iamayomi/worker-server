@@ -10,7 +10,7 @@ import { EnvironmentConfig } from "../config";
 
 /**
  * Main Bootstrap Module
- * Lightweight bootstrap for Worker API 
+ * Lightweight bootstrap for Worker API
  */
 @Global()
 @Module({

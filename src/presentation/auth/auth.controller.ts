@@ -2,8 +2,6 @@ import {
   Controller,
   Post,
   Body,
-  Get,
-  Query,
   Req,
   UseGuards,
   HttpCode,
@@ -17,7 +15,6 @@ import {
   ApiBody,
 } from "@nestjs/swagger";
 import { Request } from "express";
-import { RegisterUseCase } from "@/domain/auth/use-cases/register.usecase";
 import { LoginUseCase } from "@/domain/auth/use-cases/login.usecase";
 import { RefreshTokenUseCase } from "@/domain/auth/use-cases/refresh-token.usecase";
 import { LogoutUseCase } from "@/domain/auth/use-cases/logout.usecase";
@@ -25,23 +22,40 @@ import { ForgotPasswordUseCase } from "@/domain/auth/use-cases/forgot-password.u
 import { ResetPasswordUseCase } from "@/domain/auth/use-cases/reset-password.usecase";
 import { VerifyEmailUseCase } from "@/domain/auth/use-cases/verify-email.usecase";
 import { GoogleAuthUseCase } from "@/domain/auth/use-cases/google-auth.usecase";
+import { InviteUserUseCase } from "@/domain/auth/use-cases/invite-user.usecase";
+import { AcceptInviteUseCase } from "@/domain/auth/use-cases/accept-invite.usecase";
+import { RegisterTalentUseCase } from "@/domain/auth/use-cases/register-talent.usecase";
+import { CompleteTalentProfileUseCase } from "@/domain/auth/use-cases/complete-talent-profile.usecase";
+import { RegisterClientUseCase } from "@/domain/auth/use-cases/register-client.usecase";
+import { CompleteClientProfileUseCase } from "@/domain/auth/use-cases/complete-client-profile.usecase";
+import { RegisterPartnerUseCase } from "@/domain/auth/use-cases/register-partner.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
+import { Roles } from "@/common/decorators/roles.decorator";
 import { Public } from "@/common/decorators/auth.decorator";
+import { HttpUser } from "@/common/decorators/auth.decorator";
+import { UserRole, UserStatus, AccountType, AuthProvider } from "@/common";
 import {
-  RegisterDto,
   LoginDto,
   RefreshTokenDto,
   ForgotPasswordDto,
   ResetPasswordDto,
   VerifyEmailDto,
   GoogleAuthDto,
+  InviteUserDto,
+  AcceptInviteDto,
+  RegisterTalentDto,
+  RegisterClientDto,
+  RegisterPartnerDto,
+  CompleteTalentProfileDto,
+  CompleteClientProfileDto,
 } from "./dto";
+import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
 
 @ApiTags("Auth")
 @Controller("auth")
 export class AuthController {
   constructor(
-    private readonly registerUseCase: RegisterUseCase,
     private readonly loginUseCase: LoginUseCase,
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
     private readonly logoutUseCase: LogoutUseCase,
@@ -49,6 +63,13 @@ export class AuthController {
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
     private readonly verifyEmailUseCase: VerifyEmailUseCase,
     private readonly googleAuthUseCase: GoogleAuthUseCase,
+    private readonly inviteUserUseCase: InviteUserUseCase,
+    private readonly acceptInviteUseCase: AcceptInviteUseCase,
+    private readonly registerTalentUseCase: RegisterTalentUseCase,
+    private readonly completeTalentProfileUseCase: CompleteTalentProfileUseCase,
+    private readonly registerClientUseCase: RegisterClientUseCase,
+    private readonly completeClientProfileUseCase: CompleteClientProfileUseCase,
+    private readonly registerPartnerUseCase: RegisterPartnerUseCase,
   ) {}
 
   // =====================================
@@ -56,82 +77,76 @@ export class AuthController {
   // =====================================
 
   @Public()
-  @Post("register")
-  @ApiOperation({
-    summary: "Register new user",
-    description: `
-    **User Registration Flow**
+  @Post("register/talent")
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: "Register as a talent (step 1)" })
+  @ApiBody({ type: RegisterTalentDto })
+  @ApiResponse({ status: HttpStatus.CREATED, description: "Talent registered successfully" })
+  @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
+  async registerTalent(@Body() dto: RegisterTalentDto, @Req() req: Request) {
+    return this.registerTalentUseCase.execute(dto, {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
+  }
 
-    Creates a new user account with email verification required.
+  @Post("register/talent/profile")
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Complete talent profile (step 2)" })
+  @ApiBody({ type: CompleteTalentProfileDto })
+  async completeTalentProfile(
+    @Body() dto: CompleteTalentProfileDto,
+    @HttpUser() user: UserContext,
+    @Req() req: Request,
+  ) {
+    return this.completeTalentProfileUseCase.execute(
+      { ...dto, userId: user.userId },
+      { ip_address: req.ip, device_info: req.headers["user-agent"] },
+    );
+  }
 
-    **Process:**
-    1. Validates user input (email format, password strength, required fields)
-    2. Checks if email/phone already exists in system
-    3. Creates user account with hashed password
-    4. Generates email verification token
-    5. Returns user data and verification reference
+  @Public()
+  @Post("register/client")
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: "Register as a client (step 1)" })
+  @ApiBody({ type: RegisterClientDto })
+  @ApiResponse({ status: HttpStatus.CREATED, description: "Client registered successfully" })
+  @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
+  async registerClient(@Body() dto: RegisterClientDto, @Req() req: Request) {
+    return this.registerClientUseCase.execute(dto, {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
+  }
 
-    **Email Verification:**
-    - \`email_verification_required\` will always be \`true\`
-    - Use the \`verification_reference\` to verify email (separate endpoint)
-    - **Development/Staging:** verification_reference returns \`"123456"\` (fixed for testing)
-    - **Production:** verification_reference is dynamically generated
+  @Post("register/client/company")
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Complete client profile (step 2)" })
+  @ApiBody({ type: CompleteClientProfileDto })
+  async completeClientProfile(
+    @Body() dto: CompleteClientProfileDto,
+    @HttpUser() user: UserContext,
+    @Req() req: Request,
+  ) {
+    return this.completeClientProfileUseCase.execute(
+      { ...dto, userId: user.userId },
+      { ip_address: req.ip, device_info: req.headers["user-agent"] },
+    );
+  }
 
-    **Response Structure:**
-    - **Success:** Returns user data, tokens, and verification reference
-    - **Errors:** Standardized error response with validation details
-
-    **Next Steps for Frontend:**
-    1. Show success message to user
-    2. Navigate to email verification screen
-    3. Use \`verification_reference\` for email verification API call
-    4. Display user's email for reference
-
-    **Error Handling:**
-    - \`400\`: Validation errors (email format, password requirements, missing fields)
-    - \`409\`: Email or phone number already registered
-    - \`500\`: Internal server error
-    `,
-  })
-  @ApiBody({ type: RegisterDto })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: "User registered successfully",
-    schema: {
-      example: {
-        success: true,
-        statusCode: 201,
-        message: "Registration successful. Please verify your email.",
-        data: {
-          user: {
-            id: "uuid",
-            email: "user@example.com",
-            full_name: "John Doe",
-            status: "pending_verification",
-            is_email_verified: false,
-          },
-          tokens: {
-            access_token: "eyJ...",
-            refresh_token: "eyJ...",
-            expires_in: 86400,
-            token_type: "Bearer",
-          },
-          session_id: "sess_...",
-          otp_reference: "otp_email_verification_...",
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: "Email already registered",
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: "Validation errors",
-  })
-  async register(@Body() dto: RegisterDto, @Req() req: Request) {
-    return this.registerUseCase.execute(dto, {
+  @Public()
+  @Post("register/partner")
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: "Register as a partner (single step)" })
+  @ApiBody({ type: RegisterPartnerDto })
+  @ApiResponse({ status: HttpStatus.CREATED, description: "Partner registered successfully" })
+  @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
+  async registerPartner(@Body() dto: RegisterPartnerDto, @Req() req: Request) {
+    return this.registerPartnerUseCase.execute(dto, {
       ip_address: req.ip,
       device_info: req.headers["user-agent"],
     });
@@ -196,7 +211,7 @@ export class AuthController {
             id: "uuid",
             email: "user@example.com",
             full_name: "John Doe",
-            status: "active",
+            status: UserStatus.ACTIVE,
             is_email_verified: true,
           },
           tokens: {
@@ -276,9 +291,9 @@ export class AuthController {
             email: "user@gmail.com",
             full_name: "John Doe",
             avatar_url: "https://lh3.googleusercontent.com/...",
-            status: "active",
+            status: UserStatus.ACTIVE,
             is_email_verified: true,
-            provider: "google",
+            provider: AuthProvider.GOOGLE,
           },
           tokens: {
             access_token: "eyJ...",
@@ -612,5 +627,170 @@ export class AuthController {
   })
   async verifyEmail(@Body() dto: VerifyEmailDto) {
     return this.verifyEmailUseCase.execute(dto);
+  }
+
+  // =====================================
+  // INVITE USER
+  // =====================================
+
+  @Post("invite")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(
+    UserRole.CLIENT_OWNER,
+    UserRole.CLIENT_ADMIN,
+    UserRole.PARTNER_OWNER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.SUPER_ADMIN,
+  )
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: "Invite a user to your organization",
+    description: `
+    **Invite User Flow**
+
+    Sends an invitation email to a user to join your organization.
+
+    **Allowed Roles:**
+    - CLIENT_OWNER: Can invite CLIENT_ADMIN, CLIENT_RECRUITER
+    - CLIENT_ADMIN: Can invite CLIENT_RECRUITER
+    - PARTNER_OWNER: Can invite PARTNER_ADMIN, PARTNER_MEMBER
+    - PARTNER_ADMIN: Can invite PARTNER_MEMBER
+    - SUPER_ADMIN: Can invite anyone
+
+    **Process:**
+    1. Validates email format and role
+    2. Checks if user already exists
+    3. Creates user with INVITED status
+    4. Generates invitation OTP (valid for 7 days)
+    5. Sends invitation email
+    6. Returns user data and OTP reference
+
+    **Frontend Flow:**
+    1. Admin enters email and selects role
+    2. Call this endpoint with Bearer token
+    3. Show success message
+    4. Invited user receives email with invitation link
+
+    **Error Handling:**
+    - \`400\`: Validation errors
+    - \`401\`: Unauthorized
+    - \`403\`: Insufficient permissions
+    - \`409\`: Email already registered
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiBody({ type: InviteUserDto })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: "Invitation sent successfully",
+    schema: {
+      example: {
+        success: true,
+        statusCode: 201,
+        message: "Invitation sent successfully",
+        data: {
+          user: {
+            id: "uuid",
+            email: "recruiter@company.com",
+            accountType: AccountType.CLIENT,
+            role: UserRole.CLIENT_RECRUITER,
+            status: UserStatus.INVITED,
+          },
+          otp_reference: "otp_invitation_...",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: "Email already registered",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "Insufficient permissions to invite this role",
+  })
+  async invite(@Body() dto: InviteUserDto, @Req() req: Request) {
+    return this.inviteUserUseCase.execute(dto, {
+      invited_by: req.user?.userId,
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
+  }
+
+  // =====================================
+  // ACCEPT INVITE
+  // =====================================
+
+  @Public()
+  @Post("accept-invite")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Accept an invitation and set up account",
+    description: `
+    **Accept Invite Flow**
+
+    Accepts an invitation and sets up the user account.
+
+    **Process:**
+    1. Validates invitation token
+    2. Checks token expiry (7 days)
+    3. Verifies email matches invitation
+    4. Updates user status to ACTIVE
+    5. Sets password hash
+    6. Generates JWT tokens
+    7. Creates session
+    8. Returns user data and tokens
+
+    **Frontend Flow:**
+    1. User clicks invitation link in email
+    2. Frontend extracts token from URL
+    3. User fills in password and profile info
+    4. Call this endpoint with token and user data
+    5. Redirect to dashboard
+
+    **Error Handling:**
+    - \`400\`: Invalid/expired token, validation errors
+    - \`404\`: User not found
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiBody({ type: AcceptInviteDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Invitation accepted successfully",
+    schema: {
+      example: {
+        success: true,
+        statusCode: 200,
+        message: "Invitation accepted successfully",
+        data: {
+          user: {
+            id: "uuid",
+            email: "recruiter@company.com",
+            accountType: AccountType.CLIENT,
+            role: UserRole.CLIENT_RECRUITER,
+            status: UserStatus.ACTIVE,
+          },
+          tokens: {
+            access_token: "eyJ...",
+            refresh_token: "eyJ...",
+            expires_in: 86400,
+            token_type: "Bearer",
+          },
+          session_id: "sess_...",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid or expired invitation token",
+  })
+  async acceptInvite(@Body() dto: AcceptInviteDto, @Req() req: Request) {
+    return this.acceptInviteUseCase.execute(dto, {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
   }
 }

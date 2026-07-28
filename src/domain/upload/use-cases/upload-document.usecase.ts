@@ -2,18 +2,21 @@ import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { ResponseBuilder, createInternalError } from "@/common/responses";
 import { QueueService } from "@/infrastructure/queue/queue.service";
-import { UploadDocumentInput } from "../interface";
 
 @Injectable()
 export class UploadDocumentUseCase {
   private readonly logger = new StructuredLogger(UploadDocumentUseCase.name);
 
-  private readonly ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+  private readonly ALLOWED_TYPES = [
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+  ];
   private readonly MAX_SIZE = 10 * 1024 * 1024; // 10MB
 
   constructor(private readonly queueService: QueueService) {}
 
-  async execute(input: UploadDocumentInput) {
+  async execute(input: { userId: string; file: any; folder?: string }) {
     const { userId, file, folder = "documents" } = input;
 
     this.logger.info("Processing document upload", {

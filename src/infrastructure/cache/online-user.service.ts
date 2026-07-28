@@ -15,13 +15,19 @@ export class OnlineUserService {
     const key = `${ONLINE_USERS_KEY}:${userId}`;
     await this.redis.sadd(key, socketId);
     await this.redis.expire(key, ONLINE_USER_TTL);
-    this.logger.debug("User socket added", { user_id: userId, socket_id: socketId });
+    this.logger.debug("User socket added", {
+      user_id: userId,
+      socket_id: socketId,
+    });
   }
 
   async removeOnlineUser(userId: string, socketId: string): Promise<void> {
     const key = `${ONLINE_USERS_KEY}:${userId}`;
     await this.redis.srem(key, socketId);
-    this.logger.debug("User socket removed", { user_id: userId, socket_id: socketId });
+    this.logger.debug("User socket removed", {
+      user_id: userId,
+      socket_id: socketId,
+    });
   }
 
   async isUserOnline(userId: string): Promise<boolean> {

@@ -122,6 +122,28 @@ export class EmailHandler {
     });
   }
 
+  async sendNewDeviceLoginEmail(
+    email: string,
+    name: string,
+    deviceInfo: string,
+    ipAddress: string,
+  ) {
+    this.logger.info("Sending new device login email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: EmailTemplateName.NEW_DEVICE_LOGIN,
+      templateData: {
+        name: name || email.split("@")[0],
+        deviceInfo,
+        loginTime: new Date().toLocaleString(),
+        ipAddress,
+        appName: "Worker",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
   async sendRejectionEmail(
     email: string,
     name: string,

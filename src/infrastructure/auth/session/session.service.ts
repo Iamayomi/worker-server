@@ -1,5 +1,5 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomUUID, createHash } from "crypto";
 import { EnvironmentConfig } from "@/config";
@@ -49,7 +49,7 @@ export class SessionService {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + this.sessionTtlSeconds * 1000);
 
-    const sessionId = this.generateSessionId(request.user_id);
+    const sessionId = this.generateSessionId();
 
     const session: SessionData = {
       session_id: sessionId,
@@ -61,7 +61,7 @@ export class SessionService {
       expires_at: expiresAt.toISOString(),
       is_active: true,
       refresh_token_hash: request.refresh_token
-        ? await this.hashToken(request.refresh_token)
+        ? this.hashToken(request.refresh_token)
         : undefined,
     };
 
@@ -81,10 +81,7 @@ export class SessionService {
         this.sessionTtlSeconds,
       );
     } catch (e) {
-      this.logger.warn("Failed to persist session in Redis", {
-        error: e instanceof Error ? e.message : String(e),
-        session_id: sessionId,
-      });
+      this.logger.warn("Failed to persist session in Redis", e);
     }
 
     this.logger.debug("Session created successfully", {
@@ -127,7 +124,7 @@ export class SessionService {
   /**
    * Update session last accessed time
    */
-  async updateSessionAccess(sessionId: string): Promise<void> {
+  updateSessionAccess(sessionId: string): void {
     const now = new Date();
     // Currently we don’t store last_accessed in Redis session value; could emit an event if needed
 
@@ -185,10 +182,23 @@ export class SessionService {
     } catch (e) {
       this.logger.error("Failed to get user sessions", {
         user_id: userId,
-        error: e instanceof Error ? e.message : String(e),
+        error:
+          e instanceof Error
+            ? e.message
+            : typeof e === "string"
+              ? e
+              : (JSON.stringify(e) ?? "Unknown error"),
       });
       return [];
     }
+  }
+
+  /**
+   * Check if a device has been used before for this user
+   */
+  async isKnownDevice(userId: string, deviceInfo: string): Promise<boolean> {
+    const sessions = await this.getUserSessions(userId);
+    return sessions.some(s => s.device_info === deviceInfo);
   }
 
   /**
@@ -216,28 +226,28 @@ export class SessionService {
       is_active: cached.is_active,
     };
 
-    await this.updateSessionAccess(sessionId);
+    this.updateSessionAccess(sessionId);
     return session;
   }
 
   /**
    * Generate unique session ID using crypto.randomUUID
    */
-  private generateSessionId(_userId: string): string {
+  private generateSessionId(): string {
     return `sess_${randomUUID()}`;
   }
 
   /**
    * Hash token for secure storage using SHA-256
    */
-  private async hashToken(token: string): Promise<string> {
+  private hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
   }
 
   /**
    * Clean up expired sessions (should be run periodically)
    */
-  async cleanupExpiredSessions(): Promise<void> {
+  cleanupExpiredSessions(): void {
     // TODO: Implement cleanup job
     // const now = new Date();
     // await this.sessionRepository.deleteExpiredSessions(now.toISOString());

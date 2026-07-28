@@ -49,11 +49,11 @@ export class EventBus implements IEventBus, OnModuleDestroy {
       }
     });
 
-    this.subClient.on("error", (error) => {
+    this.subClient.on("error", error => {
       this.logger.error("Redis Pub/Sub subscriber error", error);
     });
 
-    this.pubClient.on("error", (error) => {
+    this.pubClient.on("error", error => {
       this.logger.error("Redis Pub/Sub publisher error", error);
     });
 
@@ -75,7 +75,7 @@ export class EventBus implements IEventBus, OnModuleDestroy {
         channel: REDIS_EVENT_CHANNEL,
       });
     } catch (error) {
-      this.logger.error("Failed to subscribe to Redis channel", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error("Failed to subscribe to Redis channel", error);
     }
   }
 
@@ -85,10 +85,8 @@ export class EventBus implements IEventBus, OnModuleDestroy {
       timestamp: event.timestamp,
     });
 
-    // Emit locally (for @OnEvent subscribers on this instance)
-    this.emitter.emit(event.eventName, event);
-
-    // Publish to Redis (for subscribers on other instances)
+    // Publish to Redis — the subscriber on this and other instances
+    // will receive the message and emit locally via @OnEvent handlers.
     await this.publishToRedis(event);
   }
 
@@ -97,10 +95,6 @@ export class EventBus implements IEventBus, OnModuleDestroy {
       event_name: event.eventName,
     });
 
-    // Emit locally
-    await this.emitter.emitAsync(event.eventName, event);
-
-    // Publish to Redis
     await this.publishToRedis(event);
   }
 
@@ -139,12 +133,18 @@ export class EventBus implements IEventBus, OnModuleDestroy {
         JSON.stringify(serialized),
       );
     } catch (error) {
-      // Non-fatal: local subscribers already received the event.
-      // Log and continue — other instances may miss this event but
-      // the originating instance's side-effects are unaffected.
+      // Non-fatal: the event failed to propagate to other instances.
+      // Log and continue — the originating instance will still receive
+      // the event via its own Redis subscriber.
       this.logger.error(
         "Failed to publish event to Redis",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
         { event_name: event.eventName },
       );
     }
@@ -171,7 +171,13 @@ export class EventBus implements IEventBus, OnModuleDestroy {
     } catch (error) {
       this.logger.error(
         "Failed to handle incoming Redis event",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
     }
   }
@@ -179,7 +185,14 @@ export class EventBus implements IEventBus, OnModuleDestroy {
   private serializeEvent(event: DomainEvent): Record<string, any> {
     // Extract all properties except eventName, timestamp, correlationId
     // (those are already in the envelope)
-    const { eventName: _en, timestamp: _ts, correlationId: _ci, ...rest } = event as any;
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    const {
+      eventName: _en,
+      timestamp: _ts,
+      correlationId: _ci,
+      ...rest
+    } = event as any;
+    /* eslint-enable @typescript-eslint/no-unused-vars */
     return rest;
   }
 

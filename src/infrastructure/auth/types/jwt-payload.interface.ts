@@ -5,10 +5,13 @@
 export interface JwtPayload {
   sub: string; // Subject (User ID) - RFC 7519
   email?: string; // User email
+  accountType?: string; // Account type (TALENT, CLIENT, PARTNER)
+  roles?: string[]; // User roles array
+  scope?: string[]; // Token scopes/permissions
   iss?: string; // Issuer - RFC 7519
-  roles: string[];
   exp?: number; // Expiration - RFC 7519
   iat?: number; // Issued at - RFC 7519
-  scope?: string[]; // OAuth 2.0 scopes
+  token_type?: string; // Token type (access/refresh)
+  jti?: string; // Token ID for blacklist
   [key: string]: unknown; // Allow additional claims
 }

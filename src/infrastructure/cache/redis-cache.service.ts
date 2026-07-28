@@ -1,5 +1,5 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import Redis from "ioredis";
 import { EnvironmentConfig } from "../../config/config.types";
@@ -13,10 +13,12 @@ export class RedisCacheService implements OnModuleDestroy {
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig>,
   ) {
-    const cacheConfig = this.configService.get("cache.redis", { infer: true })!;
+    const cacheConfig = this.configService.get("cache.redis", { infer: true });
     const uri = cacheConfig.uri || "redis://localhost:6379";
 
-    this.logger.info("Connecting to Redis", { url: uri.replace(/\/\/.*@/, "//***@") });
+    this.logger.info("Connecting to Redis", {
+      url: uri.replace(/\/\/.*@/, "//***@"),
+    });
 
     // Create Redis instance using configuration
     this.redis = new Redis(uri, {
@@ -28,7 +30,9 @@ export class RedisCacheService implements OnModuleDestroy {
     });
 
     this.redis.on("connect", () => {
-      this.logger.info("Redis connected", { url: uri.replace(/\/\/.*@/, "//***@") });
+      this.logger.info("Redis connected", {
+        url: uri.replace(/\/\/.*@/, "//***@"),
+      });
     });
 
     this.redis.on("ready", () => {
@@ -36,7 +40,10 @@ export class RedisCacheService implements OnModuleDestroy {
     });
 
     this.redis.on("error", error => {
-      this.logger.error("Redis connection error", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error(
+        "Redis connection error",
+        error instanceof Error ? error : new Error(String(error)),
+      );
     });
 
     this.redis.on("reconnecting", (delay: number) => {
@@ -48,8 +55,8 @@ export class RedisCacheService implements OnModuleDestroy {
     });
   }
 
-  async onModuleDestroy() {
-    await this.redis.disconnect();
+  onModuleDestroy() {
+    this.redis.disconnect();
     this.logger.info("Redis disconnected");
   }
 
@@ -109,7 +116,10 @@ export class RedisCacheService implements OnModuleDestroy {
 
       // Remove from user's session set
       if (sessionData?.user_id) {
-        await this.redis.srem(`user_sessions:${sessionData.user_id}`, sessionId);
+        await this.redis.srem(
+          `user_sessions:${sessionData.user_id}`,
+          sessionId,
+        );
       }
 
       this.logger.debug(`Session deleted: ${sessionId}`);

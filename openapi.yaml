@@ -1,75 +1,24 @@
 openapi: 3.0.0
 paths:
-  /api/v1/auth/register:
+  /api/v1/auth/register/talent:
     post:
-      description: |2-
-
-            **User Registration Flow**
-
-            Creates a new user account with email verification required.
-
-            **Process:**
-            1. Validates user input (email format, password strength, required fields)
-            2. Checks if email/phone already exists in system
-            3. Creates user account with hashed password
-            4. Generates email verification token
-            5. Returns user data and verification reference
-
-            **Email Verification:**
-            - `email_verification_required` will always be `true`
-            - Use the `verification_reference` to verify email (separate endpoint)
-            - **Development/Staging:** verification_reference returns `"123456"` (fixed for testing)
-            - **Production:** verification_reference is dynamically generated
-
-            **Response Structure:**
-            - **Success:** Returns user data, tokens, and verification reference
-            - **Errors:** Standardized error response with validation details
-
-            **Next Steps for Frontend:**
-            1. Show success message to user
-            2. Navigate to email verification screen
-            3. Use `verification_reference` for email verification API call
-            4. Display user's email for reference
-
-            **Error Handling:**
-            - `400`: Validation errors (email format, password requirements, missing fields)
-            - `409`: Email or phone number already registered
-            - `500`: Internal server error
-            
-      operationId: AuthController_register
+      operationId: AuthController_registerTalent
       parameters: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RegisterDto'
+              $ref: '#/components/schemas/RegisterTalentDto'
       responses:
         '201':
-          description: User registered successfully
+          description: Talent registered successfully
+        '400':
+          description: Bad Request
           content:
             application/json:
               schema:
-                example:
-                  success: true
-                  statusCode: 201
-                  message: Registration successful. Please verify your email.
-                  data:
-                    user:
-                      id: uuid
-                      email: user@example.com
-                      full_name: John Doe
-                      status: pending_verification
-                      is_email_verified: false
-                    tokens:
-                      access_token: eyJ...
-                      refresh_token: eyJ...
-                      expires_in: 86400
-                      token_type: Bearer
-                    session_id: sess_...
-                    otp_reference: otp_email_verification_...
-        '400':
-          description: Validation errors
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized
           content:
@@ -114,9 +63,281 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Register new user
+      summary: Register as a talent (step 1)
       tags: &ref_0
         - Auth
+  /api/v1/auth/register/talent/profile:
+    post:
+      operationId: AuthController_completeTalentProfile
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteTalentProfileDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Complete talent profile (step 2)
+      tags: *ref_0
+  /api/v1/auth/register/client:
+    post:
+      operationId: AuthController_registerClient
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterClientDto'
+      responses:
+        '201':
+          description: Client registered successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already registered
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Register as a client (step 1)
+      tags: *ref_0
+  /api/v1/auth/register/client/company:
+    post:
+      operationId: AuthController_completeClientProfile
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteClientProfileDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Complete client profile (step 2)
+      tags: *ref_0
+  /api/v1/auth/register/partner:
+    post:
+      operationId: AuthController_registerPartner
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPartnerDto'
+      responses:
+        '201':
+          description: Partner registered successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already registered
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Register as a partner (single step)
+      tags: *ref_0
   /api/v1/auth/login:
     post:
       description: |2-
@@ -178,7 +399,7 @@ paths:
                       id: uuid
                       email: user@example.com
                       full_name: John Doe
-                      status: active
+                      status: ACTIVE
                       is_email_verified: true
                     tokens:
                       access_token: eyJ...
@@ -295,7 +516,7 @@ paths:
                       email: user@gmail.com
                       full_name: John Doe
                       avatar_url: https://lh3.googleusercontent.com/...
-                      status: active
+                      status: ACTIVE
                       is_email_verified: true
                       provider: google
                     tokens:
@@ -889,6 +1110,231 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Verify email with OTP
       tags: *ref_0
+  /api/v1/auth/invite:
+    post:
+      description: |2-
+
+            **Invite User Flow**
+
+            Sends an invitation email to a user to join your organization.
+
+            **Allowed Roles:**
+            - CLIENT_OWNER: Can invite CLIENT_ADMIN, CLIENT_RECRUITER
+            - CLIENT_ADMIN: Can invite CLIENT_RECRUITER
+            - PARTNER_OWNER: Can invite PARTNER_ADMIN, PARTNER_MEMBER
+            - PARTNER_ADMIN: Can invite PARTNER_MEMBER
+            - SUPER_ADMIN: Can invite anyone
+
+            **Process:**
+            1. Validates email format and role
+            2. Checks if user already exists
+            3. Creates user with INVITED status
+            4. Generates invitation OTP (valid for 7 days)
+            5. Sends invitation email
+            6. Returns user data and OTP reference
+
+            **Frontend Flow:**
+            1. Admin enters email and selects role
+            2. Call this endpoint with Bearer token
+            3. Show success message
+            4. Invited user receives email with invitation link
+
+            **Error Handling:**
+            - `400`: Validation errors
+            - `401`: Unauthorized
+            - `403`: Insufficient permissions
+            - `409`: Email already registered
+            - `500`: Internal server error
+            
+      operationId: AuthController_invite
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteUserDto'
+      responses:
+        '201':
+          description: Invitation sent successfully
+          content:
+            application/json:
+              schema:
+                example:
+                  success: true
+                  statusCode: 201
+                  message: Invitation sent successfully
+                  data:
+                    user:
+                      id: uuid
+                      email: recruiter@company.com
+                      accountType: CLIENT
+                      role: CLIENT_RECRUITER
+                      status: INVITED
+                    otp_reference: otp_invitation_...
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions to invite this role
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already registered
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Invite a user to your organization
+      tags: *ref_0
+  /api/v1/auth/accept-invite:
+    post:
+      description: |2-
+
+            **Accept Invite Flow**
+
+            Accepts an invitation and sets up the user account.
+
+            **Process:**
+            1. Validates invitation token
+            2. Checks token expiry (7 days)
+            3. Verifies email matches invitation
+            4. Updates user status to ACTIVE
+            5. Sets password hash
+            6. Generates JWT tokens
+            7. Creates session
+            8. Returns user data and tokens
+
+            **Frontend Flow:**
+            1. User clicks invitation link in email
+            2. Frontend extracts token from URL
+            3. User fills in password and profile info
+            4. Call this endpoint with token and user data
+            5. Redirect to dashboard
+
+            **Error Handling:**
+            - `400`: Invalid/expired token, validation errors
+            - `404`: User not found
+            - `500`: Internal server error
+            
+      operationId: AuthController_acceptInvite
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInviteDto'
+      responses:
+        '200':
+          description: Invitation accepted successfully
+          content:
+            application/json:
+              schema:
+                example:
+                  success: true
+                  statusCode: 200
+                  message: Invitation accepted successfully
+                  data:
+                    user:
+                      id: uuid
+                      email: recruiter@company.com
+                      accountType: CLIENT
+                      role: CLIENT_RECRUITER
+                      status: ACTIVE
+                    tokens:
+                      access_token: eyJ...
+                      refresh_token: eyJ...
+                      expires_in: 86400
+                      token_type: Bearer
+                    session_id: sess_...
+        '400':
+          description: Invalid or expired invitation token
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Accept an invitation and set up account
+      tags: *ref_0
   /api/v1/users/me:
     get:
       operationId: UserController_getMe
@@ -1024,6 +1470,81 @@ paths:
       security:
         - bearer: []
       summary: Update current user profile
+      tags: *ref_1
+  /api/v1/users/me/invitees:
+    get:
+      operationId: UserController_getMyInvitees
+      parameters:
+        - name: page
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List users I invited
       tags: *ref_1
   /api/v1/users/{id}:
     get:
@@ -1952,40 +2473,195 @@ components:
         statusCode: 200
         message: User deleted successfully
         timestamp: '2026-07-23T15:45:00.000Z'
-    RegisterDto:
+    RegisterTalentDto:
       type: object
       properties:
         email:
           type: string
-          description: User email address
-          example: user@example.com
-          format: email
+          example: talent@example.com
         password:
           type: string
-          description: User password (min 8, max 128 characters)
-          example: Password123!
           minLength: 8
           maxLength: 128
-        full_name:
+        firstName:
           type: string
-          description: User's full name
-          example: John Doe
-          maxLength: 255
-        username:
+          example: John
+          maxLength: 100
+        lastName:
           type: string
-          description: Unique username (letters, numbers, underscores, hyphens)
-          example: johndoe
-          minLength: 3
-          maxLength: 50
-          pattern: ^[a-zA-Z0-9_-]+$
+          example: Doe
+          maxLength: 100
+        country:
+          type: string
+          example: Nigeria
+          maxLength: 100
         phone:
           type: string
-          description: Phone number with country code
           example: '+2348012345678'
           maxLength: 20
       required:
         - email
         - password
+        - firstName
+        - lastName
+        - country
+    CompleteTalentProfileDto:
+      type: object
+      properties:
+        professionalTitle:
+          type: string
+          example: Senior Software Engineer
+          maxLength: 200
+        yearsOfExperience:
+          type: number
+          example: 5
+        skills:
+          example:
+            - TypeScript
+            - Node.js
+            - React
+          type: array
+          items:
+            type: string
+        employmentType:
+          type: string
+          example: full-time
+          enum:
+            - full-time
+            - part-time
+            - contract
+            - freelance
+            - internship
+            - temporary
+          maxLength: 50
+        workPreference:
+          type: string
+          example: remote
+          enum:
+            - remote
+            - on-site
+            - hybrid
+          maxLength: 50
+        resumeUrl:
+          type: string
+          example: https://resume.example.com
+        portfolioUrl:
+          type: string
+          example: https://portfolio.example.com
+        linkedinUrl:
+          type: string
+          example: https://linkedin.com/in/johndoe
+      required:
+        - professionalTitle
+        - yearsOfExperience
+        - skills
+        - employmentType
+        - workPreference
+    RegisterClientDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: client@company.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        contactFirstName:
+          type: string
+          example: John
+          maxLength: 100
+        contactLastName:
+          type: string
+          example: Doe
+          maxLength: 100
+        phone:
+          type: string
+          example: '+2348012345678'
+          maxLength: 20
+        country:
+          type: string
+          example: Nigeria
+          maxLength: 100
+      required:
+        - email
+        - password
+        - contactFirstName
+        - contactLastName
+        - phone
+        - country
+    CompleteClientProfileDto:
+      type: object
+      properties:
+        companyName:
+          type: string
+          example: Acme Corp
+          maxLength: 200
+        industry:
+          type: string
+          example: Technology
+          maxLength: 100
+        companySize:
+          type: string
+          example: 50-100
+          maxLength: 20
+        website:
+          type: string
+          example: https://acme.com
+        companyDescription:
+          type: string
+          example: A leading tech company...
+      required:
+        - companyName
+    RegisterPartnerDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: partner@org.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        organizationName:
+          type: string
+          example: Tech Partners Inc
+          maxLength: 200
+        contactFirstName:
+          type: string
+          example: John
+          maxLength: 100
+        contactLastName:
+          type: string
+          example: Doe
+          maxLength: 100
+        phone:
+          type: string
+          example: '+2348012345678'
+          maxLength: 20
+        country:
+          type: string
+          example: Nigeria
+          maxLength: 100
+        partnerType:
+          type: string
+          example: recruitment
+          enum:
+            - recruitment
+            - training
+            - technology
+            - consulting
+            - other
+          maxLength: 50
+        website:
+          type: string
+          example: https://techpartners.com
+      required:
+        - email
+        - password
+        - organizationName
+        - contactFirstName
+        - contactLastName
     LoginDto:
       type: object
       properties:
@@ -2080,23 +2756,89 @@ components:
         - reference
         - otp
         - email
+    InviteUserDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Email address to invite
+          example: recruiter@company.com
+          format: email
+        account_type:
+          type: string
+          description: Account type for the invited user
+          enum:
+            - TALENT
+            - CLIENT
+            - PARTNER
+          example: CLIENT
+        role:
+          type: string
+          description: Role to assign to the invited user
+          enum:
+            - USER
+            - TALENT
+            - CLIENT_OWNER
+            - CLIENT_ADMIN
+            - CLIENT_RECRUITER
+            - PARTNER_OWNER
+            - PARTNER_ADMIN
+            - PARTNER_MEMBER
+            - SUPER_ADMIN
+            - ADMIN
+            - SUPPORT
+            - MODERATOR
+          example: CLIENT_RECRUITER
+      required:
+        - email
+        - account_type
+        - role
+    AcceptInviteDto:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Invitation token from email
+          example: otp_invitation_...
+        email:
+          type: string
+          description: Email address (must match invitation)
+          example: recruiter@company.com
+          format: email
+        password:
+          type: string
+          description: Password (min 8, max 128 characters)
+          example: Password123!
+          minLength: 8
+          maxLength: 128
+        first_name:
+          type: string
+          description: First name
+          example: John
+          maxLength: 100
+        last_name:
+          type: string
+          description: Last name
+          example: Doe
+          maxLength: 100
+        phone:
+          type: string
+          description: Phone number with country code
+          example: '+2348012345678'
+          maxLength: 20
+      required:
+        - token
+        - email
+        - password
     UpdateUserDto:
       type: object
       properties:
-        full_name:
+        email:
           type: string
-          example: John Doe
-        username:
+          example: john.doe@example.com
+        password_hash:
           type: string
-          example: johndoe
-        phone:
-          type: string
-          example: '+2348012345678'
-        avatar_url:
-          type: string
-        language:
-          type: string
-          example: en
+          example: newpassword123
     SuspendUserDto:
       type: object
       properties:

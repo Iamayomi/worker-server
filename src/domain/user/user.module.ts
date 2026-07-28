@@ -6,6 +6,7 @@ import { GetUserByEmailUseCase } from "./use-cases/get-user-by-email.usecase";
 import { GetAllUsersUseCase } from "./use-cases/get-all-users.usecase";
 import { SuspendUserUseCase } from "./use-cases/suspend-user.usecase";
 import { ActivateUserUseCase } from "./use-cases/activate-user.usecase";
+import { ListInviteesUseCase } from "./use-cases/list-invitees.usecase";
 
 const useCases = [
   GetUserUseCase,
@@ -15,6 +16,7 @@ const useCases = [
   GetAllUsersUseCase,
   SuspendUserUseCase,
   ActivateUserUseCase,
+  ListInviteesUseCase,
 ];
 
 @Module({

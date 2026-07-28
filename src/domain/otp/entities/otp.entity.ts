@@ -1,5 +1,5 @@
 import { OtpType, OtpStatus } from "@/common";
-import { OtpProps, OtpResponse } from "../interface/otp.interface";
+import { OtpProps, OtpData } from "../interface/otp.interface";
 
 export class Otp {
   private constructor(private readonly props: OtpProps) {}
@@ -109,7 +109,7 @@ export class Otp {
     return { ...this.props };
   }
 
-  toJSON(): OtpResponse {
+  toJSON(): OtpData {
     return {
       id: this.props.id ?? "",
       reference: this.props.reference,

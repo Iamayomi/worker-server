@@ -1,7 +1,7 @@
 import { ConversationType } from "@/common";
 import {
   ConversationProps,
-  ConversationResponse,
+  ConversationData,
 } from "../interface/chat.interface";
 
 export class Conversation {
@@ -63,7 +63,7 @@ export class Conversation {
     };
   }
 
-  toJSON(): ConversationResponse {
+  toJSON(): ConversationData {
     return {
       id: this.props.id ?? "",
       type: this.props.type,

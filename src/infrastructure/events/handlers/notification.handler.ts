@@ -1,5 +1,5 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { QueueService } from "@/infrastructure/queue/queue.service";
 import {
   NotificationType,

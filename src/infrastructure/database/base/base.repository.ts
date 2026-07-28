@@ -150,7 +150,6 @@ export class TypeOrmQueryBuilder<
     return this;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   unwind(_path: string): AggregationBuilder {
     // In SQL, unwinding is typically handled through proper joins
     return this;
@@ -176,7 +175,6 @@ export class TypeOrmQueryBuilder<
     return this;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   facet(_facets: Record<string, any[]>): AggregationBuilder {
     // Facets in SQL would require UNION or CTE - complex implementation
     console.warn("Facet operations require custom implementation for TypeORM");
@@ -184,7 +182,7 @@ export class TypeOrmQueryBuilder<
   }
 
   async execute<R = any>(): Promise<R[]> {
-    return (await this.queryBuilder.getRawMany()) as R[];
+    return await this.queryBuilder.getRawMany();
   }
 
   async paginate(
@@ -285,7 +283,7 @@ export abstract class TypeOrmBaseRepository<
   }
 
   async findManyWithPopulate(
-    filters: FindOptionsWhere<T> = {} as FindOptionsWhere<T>,
+    filters: FindOptionsWhere<T> = {},
     populate: string | string[] = [],
   ): Promise<T[]> {
     const relations = Array.isArray(populate) ? populate : [populate];
@@ -395,9 +393,7 @@ export abstract class TypeOrmBaseRepository<
     return count > 0;
   }
 
-  async count(
-    filters: FindOptionsWhere<T> = {} as FindOptionsWhere<T>,
-  ): Promise<number> {
+  async count(filters: FindOptionsWhere<T> = {}): Promise<number> {
     return await this.repository.countBy(filters);
   }
 
@@ -414,7 +410,7 @@ export abstract class TypeOrmBaseRepository<
 
   async distinct(
     field: keyof T,
-    filters: FindOptionsWhere<T> = {} as FindOptionsWhere<T>,
+    filters: FindOptionsWhere<T> = {},
   ): Promise<any[]> {
     const qb = this.repository
       .createQueryBuilder()
@@ -431,7 +427,6 @@ export abstract class TypeOrmBaseRepository<
     return await this.repository.manager.transaction(operation);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async bulkWrite(_operations: any[]): Promise<any> {
     // TypeORM doesn't have direct bulkWrite, would need custom implementation
     console.warn("Bulk operations need custom implementation per use case");
@@ -456,7 +451,7 @@ export abstract class TypeOrmBaseRepository<
 
   async textSearch(
     _query: string,
-    _filters: FindOptionsWhere<T> = {} as FindOptionsWhere<T>,
+    _filters: FindOptionsWhere<T> = {},
   ): Promise<T[]> {
     // PostgreSQL full-text search implementation would go here
     console.warn(
@@ -469,7 +464,7 @@ export abstract class TypeOrmBaseRepository<
     const existing = await this.findOne(filters);
     if (existing) {
       await this.repository.update(filters, updates);
-      return (await this.findOne(filters)) as T;
+      return await this.findOne(filters);
     } else {
       return await this.create({ ...filters, ...updates } as DeepPartial<T>);
     }
@@ -565,13 +560,7 @@ export abstract class TypeOrmCompleteRepository<
     hasNextPage: boolean;
     nextCursor?: string;
   }> {
-    const {
-      limit,
-      cursor,
-      filters = {} as FindOptionsWhere<T>,
-      sort = {},
-      relations = [],
-    } = options;
+    const { limit, cursor, filters = {}, sort = {}, relations = [] } = options;
 
     // This is a simplified cursor pagination - would need more sophisticated implementation
     // based on your specific cursor field (e.g., created_at, id, etc.)
@@ -641,19 +630,19 @@ export abstract class TypeOrmCompleteRepository<
     return { items: [], hasNextPage: false };
   }
 
-  async fullTextSearch(_options: any): Promise<T[]> {
+  fullTextSearch(_options: any): T[] {
     console.warn(
       "fullTextSearch requires custom implementation with PostgreSQL full-text search",
     );
     return [];
   }
 
-  async bulkUpdate(_operations: any[]): Promise<any> {
+  bulkUpdate(_operations: any[]): any {
     console.warn("bulkUpdate requires custom implementation");
     return { modifiedCount: 0 };
   }
 
-  async bulkDelete(_operations: any[]): Promise<any> {
+  bulkDelete(_operations: any[]): any {
     console.warn("bulkDelete requires custom implementation");
     return { deletedCount: 0 };
   }
@@ -687,21 +676,21 @@ export abstract class TypeOrmCompleteRepository<
     return [];
   }
 
-  async findNear(_options: any): Promise<T[]> {
+  findNear(_options: any): T[] {
     console.warn(
       "findNear requires PostGIS extension and custom geospatial implementation",
     );
     return [];
   }
 
-  async findIntersects(_options: any): Promise<T[]> {
+  findIntersects(_options: any): T[] {
     console.warn(
       "findIntersects requires PostGIS extension and custom geospatial implementation",
     );
     return [];
   }
 
-  async findWithin(_options: any): Promise<T[]> {
+  findWithin(_options: any): T[] {
     console.warn(
       "findWithin requires PostGIS extension and custom geospatial implementation",
     );
@@ -739,7 +728,7 @@ export abstract class TypeOrmCompleteRepository<
       filters?: FindOptionsWhere<T>;
     },
   ): Promise<T[]> {
-    const { fields, limit = 50, filters = {} as FindOptionsWhere<T> } = options;
+    const { fields, limit = 50, filters = {} } = options;
 
     const queryBuilder = this.repository
       .createQueryBuilder()
@@ -755,7 +744,7 @@ export abstract class TypeOrmCompleteRepository<
       queryBuilder.andWhere(`(${searchConditions})`, { query: `%${query}%` });
     }
 
-    return (await queryBuilder.getMany()) as T[];
+    return await queryBuilder.getMany();
   }
 
   async advancedSearch(criteria: {
@@ -822,7 +811,7 @@ export abstract class TypeOrmCompleteRepository<
       queryBuilder.leftJoinAndSelect(`entity.${relation}`, relation);
     });
 
-    return (await queryBuilder.getMany()) as T[];
+    return await queryBuilder.getMany();
   }
 
   // Basic aggregation methods
@@ -838,12 +827,7 @@ export abstract class TypeOrmCompleteRepository<
     filters?: FindOptionsWhere<T>;
     limit?: number;
   }): Promise<any[]> {
-    const {
-      groupBy,
-      operations,
-      filters = {} as FindOptionsWhere<T>,
-      limit,
-    } = options;
+    const { groupBy, operations, filters = {}, limit } = options;
 
     const queryBuilder = this.repository.createQueryBuilder().where(filters);
 
@@ -923,7 +907,7 @@ export abstract class TypeOrmCompleteRepository<
     return [];
   }
 
-  async aggregateGeospatial(_options: any): Promise<any[]> {
+  aggregateGeospatial(_options: any): any[] {
     console.warn(
       "aggregateGeospatial requires PostGIS extension and custom implementation",
     );
@@ -969,7 +953,7 @@ export abstract class TypeOrmCompleteRepository<
 
     const queryBuilder = this.repository
       .createQueryBuilder("entity")
-      .where(filters as FindOptionsWhere<T>)
+      .where(filters)
       .limit(limit);
 
     const tsvectorFields = fields
@@ -981,7 +965,7 @@ export abstract class TypeOrmCompleteRepository<
       { language, query },
     );
 
-    return (await queryBuilder.getMany()) as T[];
+    return await queryBuilder.getMany();
   }
 
   /**
@@ -1002,17 +986,17 @@ export abstract class TypeOrmCompleteRepository<
       });
     }
 
-    return (await queryBuilder.getMany()) as T[];
+    return await queryBuilder.getMany();
   }
 
   async findByJsonbPath(field: string, path: string, value: any): Promise<T[]> {
-    return (await this.repository
+    return await this.repository
       .createQueryBuilder("entity")
       .where(`entity.${field} #>> :pathParam = :value`, {
         pathParam: `{${path}}`,
         value: String(value),
       })
-      .getMany()) as T[];
+      .getMany();
   }
 
   /**
@@ -1046,7 +1030,7 @@ export abstract class TypeOrmCompleteRepository<
       .addSelect(`COALESCE(VARIANCE(entity.${field}), 0)`, "variance");
 
     if (filters) {
-      queryBuilder.where(filters as FindOptionsWhere<T>);
+      queryBuilder.where(filters);
     }
 
     const result = await queryBuilder.getRawOne();
@@ -1095,7 +1079,7 @@ export abstract class TypeOrmCompleteRepository<
       .createQueryBuilder("entity")
       .select(`date_trunc('${interval}', entity.${dateField})`, "period")
       .addSelect(aggFunction, "value")
-      .where(filters as FindOptionsWhere<T>)
+      .where(filters)
       .groupBy(`date_trunc('${interval}', entity.${dateField})`)
       .orderBy("period", "ASC");
 
@@ -1141,7 +1125,7 @@ export abstract class TypeOrmCompleteRepository<
 
     const queryBuilder = this.repository
       .createQueryBuilder("entity")
-      .where(filters as FindOptionsWhere<T>);
+      .where(filters);
 
     // Add full-text search if provided
     if (searchQuery && searchFields && searchFields.length > 0) {
@@ -1169,7 +1153,7 @@ export abstract class TypeOrmCompleteRepository<
 
     // Execute count and data queries in parallel for performance
     const [items, total] = await Promise.all([
-      queryBuilder.clone().offset(skip).limit(limit).getMany() as Promise<T[]>,
+      queryBuilder.clone().offset(skip).limit(limit).getMany(),
       queryBuilder.getCount(),
     ]);
 
@@ -1233,7 +1217,7 @@ export abstract class TypeOrmCompleteRepository<
     limit: number = 10,
   ): Promise<T[]> {
     // Requires pg_trgm extension: CREATE EXTENSION IF NOT EXISTS pg_trgm;
-    return (await this.repository
+    return await this.repository
       .createQueryBuilder("entity")
       .where(`similarity(entity.${field}, :value) > :threshold`, {
         value,
@@ -1241,24 +1225,24 @@ export abstract class TypeOrmCompleteRepository<
       })
       .orderBy(`similarity(entity.${field}, '${value}')`, "DESC")
       .limit(limit)
-      .getMany()) as T[];
+      .getMany();
   }
 
   /**
    * Array operations for PostgreSQL arrays
    */
   async findByArrayContains(field: string, value: any): Promise<T[]> {
-    return (await this.repository
+    return await this.repository
       .createQueryBuilder("entity")
       .where(`entity.${field} @> ARRAY[:value]`, { value })
-      .getMany()) as T[];
+      .getMany();
   }
 
   async findByArrayOverlap(field: string, values: any[]): Promise<T[]> {
-    return (await this.repository
+    return await this.repository
       .createQueryBuilder("entity")
       .where(`entity.${field} && ARRAY[:...values]`, { values })
-      .getMany()) as T[];
+      .getMany();
   }
 
   /**
@@ -1281,7 +1265,7 @@ export abstract class TypeOrmCompleteRepository<
     const queryBuilder = this.repository
       .createQueryBuilder("entity")
       .addSelect(windowClause, "rank")
-      .where(filters as FindOptionsWhere<T>);
+      .where(filters);
 
     if (limit) {
       queryBuilder.limit(limit);

@@ -1,5 +1,5 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { RedisCacheService } from "../redis-cache.service";
 
 export interface IdempotencyOptions {
@@ -39,7 +39,12 @@ export class IdempotencyStore {
     } catch (error) {
       this.logger.error("Failed to get from idempotency cache", {
         correlation_id: correlationId,
-        error: error instanceof Error ? error.message : String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : (JSON.stringify(error) ?? "Unknown error"),
       });
       return null;
     }
@@ -70,7 +75,12 @@ export class IdempotencyStore {
     } catch (error) {
       this.logger.error("Failed to store in idempotency cache", {
         correlation_id: correlationId,
-        error: error instanceof Error ? error.message : String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : (JSON.stringify(error) ?? "Unknown error"),
       });
       // Don't throw - idempotency is nice-to-have, not critical
     }
@@ -88,7 +98,12 @@ export class IdempotencyStore {
     } catch (error) {
       this.logger.error("Failed to check idempotency cache existence", {
         correlation_id: correlationId,
-        error: error instanceof Error ? error.message : String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : (JSON.stringify(error) ?? "Unknown error"),
       });
       return false;
     }
@@ -110,7 +125,12 @@ export class IdempotencyStore {
     } catch (error) {
       this.logger.error("Failed to delete from idempotency cache", {
         correlation_id: correlationId,
-        error: error instanceof Error ? error.message : String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : (JSON.stringify(error) ?? "Unknown error"),
       });
     }
   }
@@ -119,10 +139,10 @@ export class IdempotencyStore {
    * Get cache statistics
    * @returns Cache statistics object
    */
-  async getStats(): Promise<{
+  getStats(): {
     total_keys: number;
     memory_usage: string;
-  }> {
+  } {
     try {
       // This would need to be implemented based on Redis commands
       // For now, return basic stats
@@ -132,7 +152,12 @@ export class IdempotencyStore {
       };
     } catch (error) {
       this.logger.error("Failed to get idempotency cache stats", {
-        error: error instanceof Error ? error.message : String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : (JSON.stringify(error) ?? "Unknown error"),
       });
       return {
         total_keys: 0,

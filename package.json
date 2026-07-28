@@ -21,11 +21,8 @@
     "docs:serve": "swagger-ui-serve docs/openapi.json",
     "seed:super-admin": "ts-node -r tsconfig-paths/register scripts/seed-super-admin.ts",
     "seed": "NODE_ENV=local ts-node -r tsconfig-paths/register src/cli/seed.command.ts",
-    "db:push": "drizzle-kit push",
-    "db:pull": "drizzle-kit pull",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "migrate": "./scripts/migrate-database.sh",
+    "migrate:fresh": "FORCE_RESEED=true ./scripts/migrate-database.sh"
   },
   "dependencies": {
     "@nestjs-modules/mailer": "^2.3.7",

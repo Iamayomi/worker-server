@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsArray, IsOptional, IsString, IsUUID } from "class-validator";
+import { UserStatus } from "@/common";
 
 /**
  * Standard Find One DTO
@@ -287,7 +288,7 @@ export class FindOneWithMetaDto extends FindOneDto {
 export class ConditionalFindOneDto extends FindOneDto {
   @ApiPropertyOptional({
     description: "Only return if resource matches condition",
-    example: { status: "active" },
+    example: { status: UserStatus.ACTIVE },
   })
   @IsOptional()
   conditions?: Record<string, unknown>;

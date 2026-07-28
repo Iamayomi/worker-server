@@ -40,7 +40,13 @@ export class DatabaseWarmupService implements OnModuleInit {
     } catch (error) {
       this.logger.error(
         "Database warmup failed",
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
       );
       // Don't throw - let app start even if warmup fails
     }

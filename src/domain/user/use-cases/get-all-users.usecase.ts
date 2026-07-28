@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IUserRepository } from "../interface/user.repository.interface";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
+import { GetAllUsersResponse } from "../interface/user.interface";
 
 @Injectable()
 export class GetAllUsersUseCase {
@@ -10,10 +11,14 @@ export class GetAllUsersUseCase {
 
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly userRepo: IUserRepository,
+    private readonly userRepo: UserRepository,
   ) {}
 
-  async execute(query: { page?: number; limit?: number; search?: string }) {
+  async execute(query: {
+    page?: number;
+    limit?: number;
+    search?: string;
+  }): Promise<GetAllUsersResponse> {
     try {
       const page = query.page || 1;
       const limit = Math.min(query.limit || 20, 100);
@@ -22,8 +27,6 @@ export class GetAllUsersUseCase {
         where: query.search
           ? [
               { email: query.search },
-              { full_name: query.search },
-              { username: query.search },
             ]
           : {},
         order: { created_at: "DESC" },
@@ -31,19 +34,17 @@ export class GetAllUsersUseCase {
         take: limit,
       });
 
-      const total = await (this.userRepo as any).repository?.count() || 0;
+      const total = (await (this.userRepo as any).repository?.count()) || 0;
 
-      const userList = users?.map((u: any) => ({
-        id: u.id,
-        email: u.email,
-        full_name: u.full_name,
-        username: u.username,
-        status: u.status,
-        roles: u.roles,
-        is_email_verified: u.is_email_verified,
-        provider: u.provider,
-        created_at: u.created_at,
-      })) || [];
+      const userList =
+        users?.map((u: any) => ({
+          id: u.id,
+          email: u.email,
+          status: u.status,
+          roles: u.roles,
+          email_verified: u.email_verified,
+          created_at: u.created_at,
+        })) || [];
 
       return ResponseBuilder.success(
         {
@@ -60,7 +61,7 @@ export class GetAllUsersUseCase {
         "Users retrieved successfully",
       );
     } catch (error) {
-      this.logger.error("Get all users failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error("Get all users failed", error);
       return ResponseBuilder.internalError("Failed to retrieve users");
     }
   }

@@ -1,13 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IOtpRepository } from "../interface/otp.repository.interface";
+import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import {
   ResponseBuilder,
   createNotFoundError,
   createBadRequestError,
 } from "@/common/responses";
+import { OtpStatus } from "@/common";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
-import { VerifyOtpInput } from "../interface";
+import { VerifyOtpResponse } from "../interface/otp.interface";
 
 @Injectable()
 export class VerifyOtpUseCase {
@@ -15,28 +16,27 @@ export class VerifyOtpUseCase {
 
   constructor(
     @Inject(OTP_REPOSITORY)
-    private readonly otpRepo: IOtpRepository,
+    private readonly otpRepo: OtpRepository,
   ) {}
 
-  async execute(input: VerifyOtpInput) {
+  async execute(input: { email: string; code: string }): Promise<VerifyOtpResponse> {
     try {
       const { email, code } = input;
 
-      const otpEntity = await this.otpRepo.findLatestPendingByUser(
-        email, // will be filtered by email in repo
-        undefined as any,
-      );
-
       // Find the latest pending OTP for this email
       const allPending = await (this.otpRepo as any).repository?.find({
-        where: { email, status: "pending" },
+        where: { email, status: OtpStatus.PENDING },
         order: { createdAt: "DESC" },
         take: 1,
       });
 
       if (!allPending || allPending.length === 0) {
         return ResponseBuilder.error(
-          createNotFoundError("OTP", "email", "No pending OTP found for this email"),
+          createNotFoundError(
+            "OTP",
+            "email",
+            "No pending OTP found for this email",
+          ),
         );
       }
 
@@ -44,17 +44,13 @@ export class VerifyOtpUseCase {
 
       if (otpRecord.isExpired?.() || new Date() > otpRecord.expiresAt) {
         await this.otpRepo.markExpired(otpRecord);
-        return ResponseBuilder.error(
-          createBadRequestError("OTP has expired"),
-        );
+        return ResponseBuilder.error(createBadRequestError("OTP has expired"));
       }
 
       if (otpRecord.otp !== code) {
         const updated = otpRecord.incrementAttempts?.() || otpRecord;
         await this.otpRepo.save(updated);
-        return ResponseBuilder.error(
-          createBadRequestError("Invalid OTP code"),
-        );
+        return ResponseBuilder.error(createBadRequestError("Invalid OTP code"));
       }
 
       const verified = otpRecord.markVerified?.() || otpRecord;
@@ -70,7 +66,7 @@ export class VerifyOtpUseCase {
         "OTP verified successfully",
       );
     } catch (error) {
-      this.logger.error("Verify OTP failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error("Verify OTP failed", error);
       return ResponseBuilder.internalError("Failed to verify OTP");
     }
   }

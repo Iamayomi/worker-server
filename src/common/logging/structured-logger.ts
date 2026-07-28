@@ -197,7 +197,11 @@ export class StructuredLogger {
   /**
    * Log at ERROR level
    */
-  error(message: string, error?: Error | string | Record<string, any>, data?: Record<string, any>): void {
+  error(
+    message: string,
+    error?: unknown,
+    data?: Record<string, any>,
+  ): void {
     let errorObj: Error | undefined;
     let extraData = data;
 
@@ -209,7 +213,12 @@ export class StructuredLogger {
       extraData = { ...data, ...error };
     }
 
-    const entry = this.createLogEntry(LogLevel.ERROR, message, extraData, errorObj);
+    const entry = this.createLogEntry(
+      LogLevel.ERROR,
+      message,
+      extraData,
+      errorObj,
+    );
     this.logger.error(JSON.stringify(entry), this.contextName);
   }
 

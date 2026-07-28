@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IConversationRepository } from "../interface/chat.repository.interface";
+import { ConversationRepository } from "@/infrastructure/database/chat/chat.repository";
 import {
   createInternalError,
   createRequiredError,
@@ -10,21 +10,24 @@ import { CreateConversationDto } from "@/presentation/gateways/dto/chat.dto";
 import { CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IEventBus, EVENT_BUS } from "@/common";
 import { ChatConversationCreatedEvent } from "@/infrastructure/events/event.interface";
-
-export type CreateConversationResponse = any;
+import { CreateConversationResponse } from "../interface/chat.interface";
 
 @Injectable()
 export class CreateConversationUseCase {
-  private readonly logger = new StructuredLogger(CreateConversationUseCase.name);
+  private readonly logger = new StructuredLogger(
+    CreateConversationUseCase.name,
+  );
 
   constructor(
     @Inject(CONVERSATION_REPOSITORY)
-    private readonly conversationRepo: IConversationRepository,
+    private readonly conversationRepo: ConversationRepository,
     @Inject(EVENT_BUS)
     private readonly eventBus: IEventBus,
   ) {}
 
-  async execute(payload: CreateConversationDto): Promise<CreateConversationResponse> {
+  async execute(
+    payload: CreateConversationDto,
+  ): Promise<CreateConversationResponse> {
     try {
       this.logger.info("Processing create conversation", {
         userId1: payload.userId1,
@@ -47,16 +50,14 @@ export class CreateConversationUseCase {
         payload.userId1,
         payload.userId2,
       );
-
       // Emit event
       await this.eventBus.publish(
         new ChatConversationCreatedEvent(
-          conversation.id!,
+          conversation.id,
           payload.userId1,
           payload.userId2,
         ),
       );
-
       this.logger.info("Conversation created successfully", {
         conversationId: conversation.id,
       });
@@ -67,8 +68,7 @@ export class CreateConversationUseCase {
         201,
       );
     } catch (error) {
-      this.logger.error("Error creating conversation", error instanceof Error ? error : new Error(String(error)));
-
+      this.logger.error("Error creating conversation", error);
       return ResponseBuilder.error(
         createInternalError("Failed to create conversation"),
       );

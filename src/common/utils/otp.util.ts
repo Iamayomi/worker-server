@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomInt } from "crypto";
+import { OtpType } from "../enums/otp.enum";
 import { StructuredLogger } from "../logging/structured-logger";
 
 /**
@@ -45,10 +46,10 @@ export class OtpUtil {
   generateOtpReference(
     email: string,
     type:
-      "EMAIL_VERIFICATION" | "LOGIN" | "PASSWORD_RESET" = "EMAIL_VERIFICATION",
+      OtpType.EMAIL_VERIFICATION | OtpType.LOGIN | OtpType.PASSWORD_RESET | OtpType.INVITATION = OtpType.EMAIL_VERIFICATION,
   ): string {
     const timestamp = Date.now().toString(36);
-    const random = randomInt(0, 0xFFFFFF).toString(36).padStart(6, "0");
+    const random = randomInt(0, 0xffffff).toString(36).padStart(6, "0");
 
     this.logger.debug(`Generated OTP reference of type ${type}`, { type });
     return `otp_${type.toLowerCase()}_${timestamp}_${random}`;

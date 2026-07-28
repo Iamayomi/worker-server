@@ -141,8 +141,6 @@ export interface CloudinaryConfig {
   api_secret: string;
 }
 
-
-
 /**
  * OTP Configuration
  */

@@ -26,7 +26,10 @@ export class LogoutUseCase {
         const ttl = payload.exp
           ? payload.exp - Math.floor(Date.now() / 1000)
           : 86400;
-        await this.redis.blacklistToken(payload.jti as string, new Date(Date.now() + Math.max(ttl, 0) * 1000));
+        await this.redis.blacklistToken(
+          payload.jti as string,
+          new Date(Date.now() + Math.max(ttl, 0) * 1000),
+        );
       }
 
       // Invalidate session
@@ -38,7 +41,7 @@ export class LogoutUseCase {
       }
 
       // Emit event
-      await this.authPublisher.userLogout(payload.sub as string, session?.session_id);
+      await this.authPublisher.userLogout(payload.sub, session?.session_id);
 
       this.logger.info("User logged out successfully", {
         userId: payload.sub,
@@ -46,7 +49,10 @@ export class LogoutUseCase {
 
       return ResponseBuilder.success(null, "Logged out successfully");
     } catch (error) {
-      this.logger.error("Logout failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error(
+        "Logout failed",
+        error,
+      );
       return ResponseBuilder.success(null, "Logged out successfully");
     }
   }

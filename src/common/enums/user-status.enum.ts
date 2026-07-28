@@ -1,11 +1,9 @@
 export enum UserStatus {
-  ACTIVE = "active",
-  INACTIVE = "inactive",
-  SUSPENDED = "suspended",
-  PENDING_VERIFICATION = "pending_verification",
-  INVITED = "invited",
-  PASSWORD_SET = "password_set",
-  DELETED = "deleted",
+  PENDING_VERIFICATION = "PENDING_VERIFICATION",
+  ACTIVE = "ACTIVE",
+  SUSPENDED = "SUSPENDED",
+  BLOCKED = "BLOCKED",
+  INVITED = "INVITED",
 }
 
 export const isUserActive = (status: UserStatus): boolean => {
@@ -15,8 +13,7 @@ export const isUserActive = (status: UserStatus): boolean => {
 export const canUserLogin = (status: UserStatus): boolean => {
   return (
     status === UserStatus.ACTIVE ||
-    status === UserStatus.INVITED ||
     status === UserStatus.PENDING_VERIFICATION ||
-    status === UserStatus.PASSWORD_SET
+    status === UserStatus.INVITED
   );
 };

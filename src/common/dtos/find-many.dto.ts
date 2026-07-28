@@ -12,6 +12,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import { SortDirection } from "./sort-options.dto";
+import { UserStatus, UserRole } from "@/common";
 
 /**
  * Standard Find Many DTO
@@ -88,7 +89,7 @@ export class FindManyDto {
 
   @ApiPropertyOptional({
     description: "Additional filters as key-value pairs",
-    example: { status: "active", role: "patient" },
+    example: { status: UserStatus.ACTIVE, role: UserRole.USER },
   })
   @IsOptional()
   @IsObject()

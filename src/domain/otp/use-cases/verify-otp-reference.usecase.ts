@@ -1,24 +1,27 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IOtpRepository } from "../interface/otp.repository.interface";
+import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import {
   ResponseBuilder,
   createNotFoundError,
   createBadRequestError,
 } from "@/common/responses";
+import { OtpStatus } from "@/common";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
-import { VerifyOtpReferenceInput } from "../interface";
+import { VerifyOtpReferenceResponse } from "../interface/otp.interface";
 
 @Injectable()
 export class VerifyOtpReferenceUseCase {
-  private readonly logger = new StructuredLogger(VerifyOtpReferenceUseCase.name);
+  private readonly logger = new StructuredLogger(
+    VerifyOtpReferenceUseCase.name,
+  );
 
   constructor(
     @Inject(OTP_REPOSITORY)
-    private readonly otpRepo: IOtpRepository,
+    private readonly otpRepo: OtpRepository,
   ) {}
 
-  async execute(input: VerifyOtpReferenceInput) {
+  async execute(input: { reference: string; code: string }): Promise<VerifyOtpReferenceResponse> {
     try {
       const { reference, code } = input;
 
@@ -30,7 +33,7 @@ export class VerifyOtpReferenceUseCase {
         );
       }
 
-      if (otpEntity.status !== "pending") {
+      if (otpEntity.status !== OtpStatus.PENDING) {
         return ResponseBuilder.error(
           createBadRequestError(`OTP has already been ${otpEntity.status}`),
         );
@@ -38,9 +41,7 @@ export class VerifyOtpReferenceUseCase {
 
       if (otpEntity.isExpired()) {
         await this.otpRepo.markExpired(otpEntity);
-        return ResponseBuilder.error(
-          createBadRequestError("OTP has expired"),
-        );
+        return ResponseBuilder.error(createBadRequestError("OTP has expired"));
       }
 
       if (!otpEntity.canAttempt()) {
@@ -73,7 +74,7 @@ export class VerifyOtpReferenceUseCase {
         "OTP verified successfully",
       );
     } catch (error) {
-      this.logger.error("Verify OTP reference failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error("Verify OTP reference failed", error);
       return ResponseBuilder.internalError("Failed to verify OTP");
     }
   }

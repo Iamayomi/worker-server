@@ -1,14 +1,19 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { OtpType } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IUserRepository } from "@/domain/user/interface/user.repository.interface";
-import { IOtpRepository } from "@/domain/otp/interface/otp.repository.interface";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
-import { USER_REPOSITORY, OTP_REPOSITORY } from "@/infrastructure/database/database.module";
+import {
+  USER_REPOSITORY,
+  OTP_REPOSITORY,
+} from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { ForgotPasswordDto } from "@/presentation/auth/dto";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { ForgotPasswordData } from "../interface/auth.interface";
 
 @Injectable()
 export class ForgotPasswordUseCase {
@@ -16,14 +21,14 @@ export class ForgotPasswordUseCase {
 
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly userRepo: IUserRepository,
+    private readonly userRepo: UserRepository,
     @Inject(OTP_REPOSITORY)
-    private readonly otpRepo: IOtpRepository,
+    private readonly otpRepo: OtpRepository,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(dto: ForgotPasswordDto) {
+  async execute(dto: ForgotPasswordDto): Promise<IApiResponse<ForgotPasswordData>> {
     try {
       const { email } = dto;
       const user = await this.userRepo.findByEmail(email);
@@ -37,28 +42,44 @@ export class ForgotPasswordUseCase {
       }
 
       // Invalidate existing pending password reset OTPs
-      await this.otpRepo.invalidatePendingOtps(
-        user.id!,
-        OtpType.PASSWORD_RESET,
-      );
+      await this.otpRepo.invalidatePendingOtps(user.id, OtpType.PASSWORD_RESET);
 
       const code = this.otpUtil.generate6DigitOtp();
-      const reference = this.otpUtil.generateOtpReference(email, "PASSWORD_RESET");
+      const reference = this.otpUtil.generateOtpReference(
+        email,
+        OtpType.PASSWORD_RESET,
+      );
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
       const otpEntity = Otp.create({
         reference,
         otp: code,
-        userId: user.id!,
+        userId: user.id,
         email,
         type: OtpType.PASSWORD_RESET,
         expiresAt,
       });
 
-      await this.otpRepo.create(otpEntity);
+      const otpProps = otpEntity.snapshot();
+      await this.otpRepo.create({
+        reference: otpProps.reference,
+        otp: otpProps.otp,
+        userId: otpProps.userId,
+        email: otpProps.email,
+        type: otpProps.type,
+        status: otpProps.status,
+        attempts: otpProps.attempts,
+        maxAttempts: otpProps.maxAttempts,
+        expiresAt: otpProps.expiresAt,
+      });
 
       // Emit event
-      await this.authPublisher.otpGenerated(user.id!, email, OtpType.PASSWORD_RESET, reference);
+      await this.authPublisher.otpGenerated(
+        user.id,
+        email,
+        OtpType.PASSWORD_RESET,
+        reference,
+      );
 
       this.logger.info("Password reset OTP generated", {
         userId: user.id,
@@ -70,7 +91,10 @@ export class ForgotPasswordUseCase {
         "If the email exists, a password reset OTP has been sent",
       );
     } catch (error) {
-      this.logger.error("Forgot password failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error(
+        "Forgot password failed",
+        error,
+      );
       return ResponseBuilder.internalError("Failed to process request");
     }
   }

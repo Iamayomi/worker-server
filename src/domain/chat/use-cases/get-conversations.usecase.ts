@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "../../../common/logging/structured-logger";
-import { IConversationRepository } from "../interface/chat.repository.interface";
+import { ConversationRepository } from "@/infrastructure/database/chat/chat.repository";
 import {
   createInternalError,
   createRequiredError,
@@ -8,8 +8,7 @@ import {
 } from "@/common/responses";
 import { GetConversationsDto } from "@/presentation/gateways/dto/chat.dto";
 import { CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
-
-export type GetConversationsResponse = any;
+import { GetConversationsResponse } from "../interface/chat.interface";
 
 @Injectable()
 export class GetConversationsUseCase {
@@ -17,7 +16,7 @@ export class GetConversationsUseCase {
 
   constructor(
     @Inject(CONVERSATION_REPOSITORY)
-    private readonly conversationRepo: IConversationRepository,
+    private readonly conversationRepo: ConversationRepository,
   ) {}
 
   async execute(
@@ -35,7 +34,6 @@ export class GetConversationsUseCase {
       const conversations = await this.conversationRepo.getConversationsForUser(
         payload.userId,
       );
-
       this.logger.info("Conversations retrieved successfully", {
         userId: payload.userId,
         count: conversations.length,
@@ -47,8 +45,7 @@ export class GetConversationsUseCase {
         200,
       );
     } catch (error) {
-      this.logger.error("Error processing get conversations", error instanceof Error ? error : new Error(String(error)));
-
+      this.logger.error("Error processing get conversations", error);
       return ResponseBuilder.error(
         createInternalError("Failed to get conversations"),
       );

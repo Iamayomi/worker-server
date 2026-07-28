@@ -21,6 +21,7 @@ export class AuthEventPublisher {
   async userRegistered(
     userId: string,
     email: string,
+    accountType: string,
     fullName?: string,
     correlationId?: string,
   ) {
@@ -34,10 +35,20 @@ export class AuthEventPublisher {
     email: string,
     provider: string,
     ipAddress?: string,
+    deviceInfo?: string,
+    isNewDevice: boolean = false,
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new UserLoginEvent(userId, email, provider, ipAddress, correlationId),
+      new UserLoginEvent(
+        userId,
+        email,
+        provider,
+        ipAddress,
+        deviceInfo,
+        isNewDevice,
+        correlationId,
+      ),
     );
   }
 
@@ -64,9 +75,7 @@ export class AuthEventPublisher {
   }
 
   async userActivated(userId: string, correlationId?: string) {
-    await this.eventBus.publish(
-      new UserActivatedEvent(userId, correlationId),
-    );
+    await this.eventBus.publish(new UserActivatedEvent(userId, correlationId));
   }
 
   async emailVerified(userId: string, email: string, correlationId?: string) {

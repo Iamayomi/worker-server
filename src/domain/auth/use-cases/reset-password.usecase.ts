@@ -1,18 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { OtpType } from "@/common";
+import { OtpType, OtpStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IUserRepository } from "@/domain/user/interface/user.repository.interface";
-import { IOtpRepository } from "@/domain/otp/interface/otp.repository.interface";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
-import {
-  ResponseBuilder,
-  createBadRequestError,
-} from "@/common/responses";
+import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { ResetPasswordDto } from "@/presentation/auth/dto";
+import { IApiResponse } from "@/common/interface/response.interface";
 
 @Injectable()
 export class ResetPasswordUseCase {
@@ -20,17 +18,17 @@ export class ResetPasswordUseCase {
 
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly userRepo: IUserRepository,
+    private readonly userRepo: UserRepository,
     @Inject(OTP_REPOSITORY)
-    private readonly otpRepo: IOtpRepository,
+    private readonly otpRepo: OtpRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(input: ResetPasswordDto) {
+  async execute(payload: ResetPasswordDto): Promise<IApiResponse<null>> {
     try {
-      const { reference, otp, email, new_password } = input;
+      const { reference, otp, email, new_password } = payload;
 
       const otpEntity = await this.otpRepo.findByReference(reference);
       if (!otpEntity) {
@@ -39,13 +37,16 @@ export class ResetPasswordUseCase {
         );
       }
 
-      if (otpEntity.email !== email || otpEntity.type !== OtpType.PASSWORD_RESET) {
+      if (
+        otpEntity.email !== email ||
+        otpEntity.type !== OtpType.PASSWORD_RESET
+      ) {
         return ResponseBuilder.error(
           createBadRequestError("Invalid reset request"),
         );
       }
 
-      if (otpEntity.status !== "pending") {
+      if (otpEntity.status !== OtpStatus.PENDING) {
         return ResponseBuilder.error(
           createBadRequestError("Reset link has already been used"),
         );
@@ -67,9 +68,7 @@ export class ResetPasswordUseCase {
       if (otpEntity.otp !== otp) {
         const updated = otpEntity.incrementAttempts();
         await this.otpRepo.save(updated);
-        return ResponseBuilder.error(
-          createBadRequestError("Invalid OTP"),
-        );
+        return ResponseBuilder.error(createBadRequestError("Invalid OTP"));
       }
 
       // Mark OTP as verified
@@ -77,23 +76,19 @@ export class ResetPasswordUseCase {
       await this.otpRepo.markVerified(verified);
 
       // Update password
-      const user = await this.userRepo.findById(otpEntity.userId);
+      const user = await this.userRepo.findByIdDomain(otpEntity.userId);
       if (!user) {
-        return ResponseBuilder.error(
-          createBadRequestError("User not found"),
-        );
+        return ResponseBuilder.error(createBadRequestError("User not found"));
       }
 
       const passwordHash = await this.passwordUtils.hash(new_password);
-      await this.userRepo.save(
-        user.update({ password_hash: passwordHash } as any),
-      );
+      await this.userRepo.save(user.update({ password_hash: passwordHash }));
 
       // Invalidate all user sessions
-      await this.sessionService.invalidateAllUserSessions(user.id!);
+      await this.sessionService.invalidateAllUserSessions(user.id);
 
       // Emit event
-      await this.authPublisher.passwordReset(user.id!, email);
+      await this.authPublisher.passwordReset(user.id, email);
 
       this.logger.info("Password reset successfully", { userId: user.id });
 
@@ -102,7 +97,7 @@ export class ResetPasswordUseCase {
         "Password reset successfully. Please login with your new password.",
       );
     } catch (error) {
-      this.logger.error("Reset password failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error("Reset password failed", error);
       return ResponseBuilder.internalError("Failed to reset password");
     }
   }

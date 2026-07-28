@@ -23,11 +23,11 @@ import { QueueModule } from "../queue/queue.module";
     QueueModule,
   ],
   providers: [
+    EventBus,
     {
       provide: EVENT_BUS,
-      useClass: EventBus,
+      useExisting: EventBus,
     },
-    EventBus,
     AuthEventPublisher,
     ApplicationEventPublisher,
     ChatEventPublisher,

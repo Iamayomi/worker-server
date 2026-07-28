@@ -54,7 +54,12 @@ import { SecurityModule } from "../security/security.module";
     ResendModule,
     SecurityModule,
   ],
-  providers: [QueueService, EmailProcessor, NotificationProcessor, FileUploadProcessor],
+  providers: [
+    QueueService,
+    EmailProcessor,
+    NotificationProcessor,
+    FileUploadProcessor,
+  ],
   exports: [QueueService],
 })
 export class QueueModule {}

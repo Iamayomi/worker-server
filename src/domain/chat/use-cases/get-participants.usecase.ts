@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IConversationRepository } from "../interface/chat.repository.interface";
+import { ConversationRepository } from "@/infrastructure/database/chat/chat.repository";
 import { ResponseBuilder, createInternalError } from "@/common/responses";
 import { CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
+import { GetParticipantsResponse } from "../interface/chat.interface";
 
 @Injectable()
 export class GetParticipantsUseCase {
@@ -10,10 +11,10 @@ export class GetParticipantsUseCase {
 
   constructor(
     @Inject(CONVERSATION_REPOSITORY)
-    private readonly conversationRepo: IConversationRepository,
+    private readonly conversationRepo: ConversationRepository,
   ) {}
 
-  async execute(conversationId: string, userId: string) {
+  async execute(conversationId: string, userId: string): Promise<GetParticipantsResponse> {
     try {
       this.logger.info("Getting conversation participants", {
         conversationId,
@@ -39,10 +40,7 @@ export class GetParticipantsUseCase {
         otherUserId: other?.userId || null,
       });
     } catch (error) {
-      this.logger.error(
-        "Failed to get participants",
-        error instanceof Error ? error : new Error(String(error)),
-      );
+      this.logger.error("Failed to get participants", error);
       return ResponseBuilder.internalError("Failed to get participants");
     }
   }

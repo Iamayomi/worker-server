@@ -13,7 +13,7 @@ export class ChatSubscriber {
   private readonly logger = new StructuredLogger(ChatSubscriber.name);
 
   @OnEvent(EventName.CHAT_CONVERSATION_CREATED)
-  async handleConversationCreated(event: ChatConversationCreatedEvent) {
+  handleConversationCreated(event: ChatConversationCreatedEvent) {
     this.logger.info("Handling chat.conversation.created", {
       conversation_id: event.conversationId,
       user_id_1: event.userId1,
@@ -22,7 +22,7 @@ export class ChatSubscriber {
   }
 
   @OnEvent(EventName.CHAT_MESSAGE_SENT)
-  async handleMessageSent(event: ChatMessageSentEvent) {
+  handleMessageSent(event: ChatMessageSentEvent) {
     this.logger.info("Handling chat.message.sent", {
       message_id: event.messageId,
       conversation_id: event.conversationId,
@@ -31,7 +31,7 @@ export class ChatSubscriber {
   }
 
   @OnEvent(EventName.CHAT_MESSAGES_READ)
-  async handleMessagesRead(event: ChatMessagesReadEvent) {
+  handleMessagesRead(event: ChatMessagesReadEvent) {
     this.logger.info("Handling chat.messages.read", {
       conversation_id: event.conversationId,
       user_id: event.userId,

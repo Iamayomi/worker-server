@@ -1,21 +1,30 @@
-import { UserStatus, UserRole } from "@/common";
-import { UserProps, UserResponse } from "../interface/user.interface";
+import {
+  UserStatus,
+  UserRole,
+  AccountType,
+  RegistrationStatus,
+} from "@/common";
+import { UserProps, UserData } from "../interface/user.interface";
 
 export class User {
   private constructor(private readonly props: UserProps) {}
 
   static create(
-    props: Omit<UserProps, "id" | "created_at" | "updated_at"> & {
+    props: Omit<UserProps, "id" | "created_at" | "updated_at" | "total_invited"> & {
       id?: string;
+      total_invited?: number;
     },
   ): User {
     const now = new Date();
     return new User({
       ...props,
       status: props.status || UserStatus.PENDING_VERIFICATION,
-      roles: props.roles || [UserRole.USER],
-      is_email_verified: props.is_email_verified ?? false,
-      language: props.language || "en",
+      registration_step: props.registration_step || 1,
+      registration_status:
+        props.registration_status || RegistrationStatus.IN_PROGRESS,
+      email_verified: props.email_verified ?? false,
+      phone_verified: props.phone_verified ?? false,
+      total_invited: props.total_invited ?? 0,
       created_at: now,
       updated_at: now,
     });
@@ -33,36 +42,52 @@ export class User {
     return this.props.email;
   }
 
-  get full_name(): string | undefined {
-    return this.props.full_name;
-  }
-
-  get username(): string | undefined {
-    return this.props.username;
-  }
-
-  get phone(): string | undefined {
-    return this.props.phone;
-  }
-
-  get status(): UserStatus {
-    return this.props.status;
+  get account_type(): AccountType {
+    return this.props.account_type;
   }
 
   get roles(): UserRole[] {
     return this.props.roles;
   }
 
-  get is_email_verified(): boolean {
-    return this.props.is_email_verified;
+  get status(): UserStatus {
+    return this.props.status;
+  }
+
+  get registration_step(): number {
+    return this.props.registration_step;
+  }
+
+  get registration_status(): RegistrationStatus {
+    return this.props.registration_status;
+  }
+
+  get email_verified(): boolean {
+    return this.props.email_verified;
+  }
+
+  get phone_verified(): boolean {
+    return this.props.phone_verified;
   }
 
   get password_hash(): string | undefined {
     return this.props.password_hash;
   }
 
-  get provider(): string | undefined {
-    return this.props.provider;
+  get invited_by(): string | undefined {
+    return this.props.invited_by;
+  }
+
+  get invited_at(): Date | undefined {
+    return this.props.invited_at;
+  }
+
+  get total_invited(): number {
+    return this.props.total_invited;
+  }
+
+  get last_login_at(): Date | undefined {
+    return this.props.last_login_at;
   }
 
   update(patch: Partial<UserProps>): User {
@@ -77,22 +102,23 @@ export class User {
     return { ...this.props };
   }
 
-  toJSON(): UserResponse {
+  toJSON(): UserData {
     return {
-      id: this.props.id ?? "",
+      id: this.props.id,
       email: this.props.email,
-      full_name: this.props.full_name,
-      username: this.props.username,
-      phone: this.props.phone,
-      status: this.props.status,
+      accountType: this.props.account_type,
       roles: this.props.roles,
-      is_email_verified: this.props.is_email_verified,
-      avatar_url: this.props.avatar_url,
-      provider: this.props.provider,
-      language: this.props.language,
-      last_login_at: this.props.last_login_at,
-      created_at: this.props.created_at,
-      updated_at: this.props.updated_at,
+      registrationStep: this.props.registration_step,
+      registrationStatus: this.props.registration_status,
+      emailVerified: this.props.email_verified,
+      phoneVerified: this.props.phone_verified,
+      status: this.props.status,
+      invitedBy: this.props.invited_by,
+      invitedAt: this.props.invited_at,
+      lastLoginAt: this.props.last_login_at,
+      totalInvited: this.props.total_invited,
+      createdAt: this.props.created_at,
+      updatedAt: this.props.updated_at,
     };
   }
 }

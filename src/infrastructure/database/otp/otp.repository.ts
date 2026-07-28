@@ -1,53 +1,49 @@
+/**
+ * =====================================================================================================
+ * OTP REPOSITORY - DATA ACCESS LAYER FOR OTP CODES
+ * =====================================================================================================
+ *
+ * @fileoverview Repository for OtpCode entity with OTP-specific operations
+ * @author Worker Development Team
+ * @version 1.0.0
+ * @since 2025
+ *
+ * DESCRIPTION:
+ * Extends base repository with OTP-specific queries for verification,
+ * expiration, and attempt management.
+ *
+ * FEATURES:
+ * - Active OTP lookups
+ * - OTP status management
+ * - Attempt tracking
+ * - Expiration handling
+ *
+ * =====================================================================================================
+ */
+
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { LessThan, MoreThan, Repository } from "typeorm";
+import { Repository, MoreThan } from "typeorm";
 import { OtpCode } from "./otp.entity";
 import { OtpStatus, OtpType } from "@/common";
-import { IOtpRepository } from "@/domain/otp/interface/otp.repository.interface";
 import { Otp } from "@/domain/otp/entities/otp.entity";
+import { TypeOrmBaseRepository } from "../base";
 
 @Injectable()
-export class OtpRepository implements IOtpRepository {
+export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
   constructor(
     @InjectRepository(OtpCode)
-    private readonly repository: Repository<OtpCode>,
-  ) {}
-
-  async create(otp: Otp): Promise<Otp> {
-    const props = otp.snapshot();
-    const entity = this.repository.create({
-      reference: props.reference,
-      otp: props.otp,
-      userId: props.userId,
-      email: props.email,
-      type: props.type,
-      status: props.status,
-      attempts: props.attempts,
-      maxAttempts: props.maxAttempts,
-      expiresAt: props.expiresAt,
-      verifiedAt: props.verifiedAt,
-    });
-    const saved = await this.repository.save(entity);
-    return Otp.fromPersistence({
-      id: saved.id,
-      reference: saved.reference,
-      otp: saved.otp,
-      userId: saved.userId,
-      email: saved.email,
-      type: saved.type,
-      status: saved.status,
-      attempts: saved.attempts,
-      maxAttempts: saved.maxAttempts,
-      expiresAt: saved.expiresAt,
-      verifiedAt: saved.verifiedAt,
-      created_at: saved.createdAt,
-      updated_at: saved.updatedAt,
-    });
+    private readonly otpRepository: Repository<OtpCode>,
+  ) {
+    super(otpRepository);
   }
 
+  /**
+   * Save domain OTP entity
+   */
   async save(otp: Otp): Promise<Otp> {
     const props = otp.snapshot();
-    await this.repository.update(
+    await this.otpRepository.update(
       { reference: props.reference },
       {
         status: props.status,
@@ -55,25 +51,34 @@ export class OtpRepository implements IOtpRepository {
         verifiedAt: props.verifiedAt,
       },
     );
-    const entity = await this.repository.findOne({
+    const entity = await this.otpRepository.findOne({
       where: { reference: props.reference },
     });
     if (!entity) throw new Error("OTP not found after save");
     return this.toDomain(entity);
   }
 
-  async findById(id: string): Promise<Otp | null> {
-    const entity = await this.repository.findOne({ where: { id } });
+  /**
+   * Find OTP by ID and return domain entity
+   */
+  async findByIdDomain(id: string): Promise<Otp | null> {
+    const entity = await this.otpRepository.findOne({ where: { id } });
     return entity ? this.toDomain(entity) : null;
   }
 
+  /**
+   * Find OTP by reference
+   */
   async findByReference(reference: string): Promise<Otp | null> {
-    const entity = await this.repository.findOne({ where: { reference } });
+    const entity = await this.otpRepository.findOne({ where: { reference } });
     return entity ? this.toDomain(entity) : null;
   }
 
+  /**
+   * Find active OTP by reference and code
+   */
   async findActiveOtp(reference: string, otp: string): Promise<Otp | null> {
-    const entity = await this.repository.findOne({
+    const entity = await this.otpRepository.findOne({
       where: {
         reference,
         otp,
@@ -84,81 +89,171 @@ export class OtpRepository implements IOtpRepository {
     return entity ? this.toDomain(entity) : null;
   }
 
+  /**
+   * Find latest OTP by user and type
+   */
   async findLatestByUser(userId: string, type: OtpType): Promise<Otp | null> {
-    const entity = await this.repository.findOne({
+    const entity = await this.otpRepository.findOne({
       where: { userId, type },
       order: { createdAt: "DESC" },
     });
     return entity ? this.toDomain(entity) : null;
   }
 
+  /**
+   * Find latest pending OTP by user and type
+   */
   async findLatestPendingByUser(
     userId: string,
     type: OtpType,
   ): Promise<Otp | null> {
-    const entity = await this.repository.findOne({
+    const entity = await this.otpRepository.findOne({
       where: { userId, type, status: OtpStatus.PENDING },
       order: { createdAt: "DESC" },
     });
     return entity ? this.toDomain(entity) : null;
   }
 
+  /**
+   * Increment OTP attempts
+   */
   async incrementAttempts(otp: Otp): Promise<Otp> {
     const props = otp.snapshot();
     const updated = otp.incrementAttempts();
     const updatedProps = updated.snapshot();
-    await this.repository.update(
+    await this.otpRepository.update(
       { reference: props.reference },
       { attempts: updatedProps.attempts, status: updatedProps.status },
     );
     return updated;
   }
 
+  /**
+   * Mark OTP as verified
+   */
   async markVerified(otp: Otp): Promise<Otp> {
     const props = otp.snapshot();
-    await this.repository.update(
+    await this.otpRepository.update(
       { reference: props.reference },
       { status: OtpStatus.VERIFIED, verifiedAt: new Date() },
     );
     return otp.markVerified();
   }
 
+  /**
+   * Mark OTP as expired
+   */
   async markExpired(otp: Otp): Promise<Otp> {
     const props = otp.snapshot();
-    await this.repository.update(
+    await this.otpRepository.update(
       { reference: props.reference },
       { status: OtpStatus.EXPIRED },
     );
     return Otp.fromPersistence({ ...props, status: OtpStatus.EXPIRED });
   }
 
+  /**
+   * Mark OTP as failed
+   */
   async markFailed(otp: Otp): Promise<Otp> {
     const props = otp.snapshot();
-    await this.repository.update(
+    await this.otpRepository.update(
       { reference: props.reference },
       { status: OtpStatus.FAILED },
     );
     return Otp.fromPersistence({ ...props, status: OtpStatus.FAILED });
   }
 
+  /**
+   * Invalidate all pending OTPs for a user and type
+   */
   async invalidatePendingOtps(userId: string, type: OtpType): Promise<void> {
-    await this.repository.update(
+    await this.otpRepository.update(
       { userId, type, status: OtpStatus.PENDING },
       { status: OtpStatus.EXPIRED },
     );
   }
 
+  /**
+   * Check if OTP exists by reference
+   */
   async exists(reference: string): Promise<boolean> {
-    return this.repository.exists({ where: { reference } });
+    return this.otpRepository.exists({ where: { reference } });
   }
 
+  /**
+   * Count pending OTPs for a user
+   */
   async countPending(userId: string): Promise<number> {
-    return this.repository.count({
+    return this.otpRepository.count({
       where: { userId, status: OtpStatus.PENDING },
     });
   }
 
-  private toDomain(entity: OtpCode): Otp {
+  /**
+   * Find OTPs by user ID
+   */
+  async findByUserId(userId: string): Promise<Otp[]> {
+    const entities = await this.otpRepository.find({
+      where: { userId },
+      order: { createdAt: "DESC" },
+    });
+    return entities.map(e => this.toDomain(e));
+  }
+
+  /**
+   * Find OTPs by type
+   */
+  async findByType(type: OtpType): Promise<Otp[]> {
+    const entities = await this.otpRepository.find({
+      where: { type },
+      order: { createdAt: "DESC" },
+    });
+    return entities.map(e => this.toDomain(e));
+  }
+
+  /**
+   * Find OTPs by status
+   */
+  async findByStatus(status: OtpStatus): Promise<Otp[]> {
+    const entities = await this.otpRepository.find({
+      where: { status },
+      order: { createdAt: "DESC" },
+    });
+    return entities.map(e => this.toDomain(e));
+  }
+
+  /**
+   * Get OTP statistics
+   */
+  async getOtpStatistics(): Promise<{
+    totalOtps: number;
+    pendingOtps: number;
+    verifiedOtps: number;
+    expiredOtps: number;
+    failedOtps: number;
+  }> {
+    const totalOtps = await this.otpRepository.count();
+    const pendingOtps = await this.otpRepository.count({
+      where: { status: OtpStatus.PENDING },
+    });
+    const verifiedOtps = await this.otpRepository.count({
+      where: { status: OtpStatus.VERIFIED },
+    });
+    const expiredOtps = await this.otpRepository.count({
+      where: { status: OtpStatus.EXPIRED },
+    });
+    const failedOtps = await this.otpRepository.count({
+      where: { status: OtpStatus.FAILED },
+    });
+
+    return { totalOtps, pendingOtps, verifiedOtps, expiredOtps, failedOtps };
+  }
+
+  /**
+   * Convert persistence entity to domain entity
+   */
+  toDomain(entity: OtpCode): Otp {
     return Otp.fromPersistence({
       id: entity.id,
       reference: entity.reference,

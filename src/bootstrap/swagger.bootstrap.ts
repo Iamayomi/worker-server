@@ -5,8 +5,7 @@ import fs from "fs";
 import { AppConfig, EnvironmentConfig, SwaggerConfig } from "../config";
 import { ISwaggerBootstrap } from "./bootstrap.interface";
 
-// Store the OpenAPI document globally for the JSON endpoint
-let openApiDocument: OpenAPIObject | null = null;
+
 
 /**
  * Swagger Bootstrap Service
@@ -37,7 +36,6 @@ export class SwaggerBootstrap implements ISwaggerBootstrap {
       this.addGlobalResponses(document);
 
       // Store document globally for JSON endpoint
-      openApiDocument = document;
 
       const swaggerConfig = this.configService.get<SwaggerConfig>("swagger");
 

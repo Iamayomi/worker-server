@@ -156,7 +156,10 @@ export const configurationFactory = (): EnvironmentConfig => {
 
   // Swagger Configuration — disabled by default in production
   const swagger: SwaggerConfig = {
-    enabled: parseBoolean(process.env.SWAGGER_ENABLED, app.node_env !== "production"),
+    enabled: parseBoolean(
+      process.env.SWAGGER_ENABLED,
+      app.node_env !== "production",
+    ),
     title: process.env.SWAGGER_TITLE || "Worker API",
     description: process.env.SWAGGER_DESCRIPTION || "Worker API Documentation",
     version: process.env.SWAGGER_VERSION || "1.0.0",
@@ -232,7 +235,9 @@ export const configurationFactory = (): EnvironmentConfig => {
   const google: GoogleConfig = {
     client_id: process.env.GOOGLE_CLIENT_ID || "",
     client_secret: process.env.GOOGLE_CLIENT_SECRET || "",
-    callback_url: process.env.GOOGLE_CALLBACK_URL || "http://localhost:3000/api/v1/auth/google/callback",
+    callback_url:
+      process.env.GOOGLE_CALLBACK_URL ||
+      "http://localhost:3000/api/v1/auth/google/callback",
   };
 
   // Monitoring Configuration (optional)

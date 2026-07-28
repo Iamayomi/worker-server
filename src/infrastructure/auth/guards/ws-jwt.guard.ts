@@ -32,7 +32,16 @@ export class WsJwtGuard implements CanActivate {
 
       return true;
     } catch (error) {
-      this.logger.error("WebSocket auth failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error(
+        "WebSocket auth failed",
+        error instanceof Error
+          ? error
+          : new Error(
+              typeof error === "string"
+                ? error
+                : (JSON.stringify(error) ?? "Unknown error"),
+            ),
+      );
       throw new WsException("Unauthorized");
     }
   }

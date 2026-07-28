@@ -40,10 +40,17 @@ export class UploadController {
     FileInterceptor("file", {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
       fileFilter: (_req, file, cb) => {
-        const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+        const allowedTypes = [
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+        ];
         if (!allowedTypes.includes(file.mimetype)) {
           return cb(
-            new BadRequestException("Invalid file type. Allowed: JPEG, PNG, GIF, WEBP"),
+            new BadRequestException(
+              "Invalid file type. Allowed: JPEG, PNG, GIF, WEBP",
+            ),
             false,
           );
         }
@@ -92,7 +99,7 @@ export class UploadController {
     };
 
     return this.uploadAvatarUseCase.execute({
-      userId: req.user!.userId,
+      userId: req.user.userId,
       file: fileData,
     });
   }
@@ -103,14 +110,12 @@ export class UploadController {
     FileInterceptor("file", {
       limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
       fileFilter: (_req, file, cb) => {
-        const allowedTypes = [
-          "application/pdf",
-          "image/jpeg",
-          "image/png",
-        ];
+        const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
         if (!allowedTypes.includes(file.mimetype)) {
           return cb(
-            new BadRequestException("Invalid file type. Allowed: PDF, JPEG, PNG"),
+            new BadRequestException(
+              "Invalid file type. Allowed: PDF, JPEG, PNG",
+            ),
             false,
           );
         }
@@ -159,7 +164,7 @@ export class UploadController {
     };
 
     return this.uploadDocumentUseCase.execute({
-      userId: req.user!.userId,
+      userId: req.user.userId,
       file: fileData,
     });
   }

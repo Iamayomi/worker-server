@@ -50,7 +50,8 @@ export class RegisterDto {
   @MinLength(3)
   @MaxLength(50)
   @Matches(/^[a-zA-Z0-9_-]+$/, {
-    message: "Username must contain only letters, numbers, underscores, and hyphens",
+    message:
+      "Username must contain only letters, numbers, underscores, and hyphens",
   })
   username?: string;
 

@@ -1,14 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IUserRepository } from "../interface/user.repository.interface";
-import { UpdateUserInput } from "../interface/user.interface";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import {
   ResponseBuilder,
   createNotFoundError,
-  createAlreadyExistsError,
 } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
+import {
+  UpdateUserResponse,
+  UpdateUserData,
+} from "../interface/user.interface";
 
 @Injectable()
 export class UpdateUserUseCase {
@@ -16,27 +18,21 @@ export class UpdateUserUseCase {
 
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly userRepo: IUserRepository,
+    private readonly userRepo: UserRepository,
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(userId: string, input: UpdateUserInput) {
+  async execute(
+    userId: string,
+    input: UpdateUserData,
+  ): Promise<UpdateUserResponse> {
     try {
-      const user = await this.userRepo.findById(userId);
+      const user = await this.userRepo.findByIdDomain(userId);
       if (!user) {
         return ResponseBuilder.error(createNotFoundError("User", "id"));
       }
 
-      if (input.username && input.username !== user.username) {
-        const exists = await this.userRepo.existsByUsername(input.username);
-        if (exists) {
-          return ResponseBuilder.error(
-            createAlreadyExistsError("User", "username"),
-          );
-        }
-      }
-
-      const updated = await this.userRepo.update(userId, input);
+      const updated = await this.userRepo.updateDomain(userId, input);
 
       // Emit event
       await this.authPublisher.userUpdated(userId, input);
@@ -46,7 +42,7 @@ export class UpdateUserUseCase {
         "User updated successfully",
       );
     } catch (error) {
-      this.logger.error("Update user failed", error instanceof Error ? error : new Error(String(error)));
+      this.logger.error("Update user failed", error);
       return ResponseBuilder.internalError("Failed to update user");
     }
   }

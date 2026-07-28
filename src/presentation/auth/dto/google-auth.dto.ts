@@ -3,7 +3,8 @@ import { ApiProperty } from "@nestjs/swagger";
 
 export class GoogleAuthDto {
   @ApiProperty({
-    description: "Google ID token obtained from Google Sign-In client-side flow",
+    description:
+      "Google ID token obtained from Google Sign-In client-side flow",
     example: "eyJhbGciOiJSUzI1NiIs...",
   })
   @IsString()

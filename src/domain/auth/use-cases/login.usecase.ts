@@ -1,22 +1,23 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { IUserRepository } from "@/domain/user/interface/user.repository.interface";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
+import { AuthProvider } from "@/common";
 import {
   ResponseBuilder,
   createUnauthenticatedError,
 } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
-import { canUserLogin, UserStatus } from "@/common";
+import { canUserLogin } from "@/common";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { LoginDto } from "@/presentation/auth/dto";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { AuthMetadata } from "../interface/auth.interface";
+import { LoginData } from "../interface/auth.interface";
 
-export interface LoginMetadata {
-  ip_address?: string;
-  device_info?: string;
-}
+
 
 @Injectable()
 export class LoginUseCase {
@@ -24,18 +25,21 @@ export class LoginUseCase {
 
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly userRepo: IUserRepository,
+    private readonly userRepo: UserRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(input: LoginDto, metadata?: LoginMetadata) {
+  async execute(
+    data: LoginDto,
+    payload?: AuthMetadata,
+  ): Promise<IApiResponse<LoginData>> {
     try {
-      const { email, password } = input;
-      const ip_address = metadata?.ip_address;
-      const device_info = metadata?.device_info;
+      const { email, password } = data;
+      const ip_address = payload?.ip_address;
+      const device_info = payload?.device_info;
 
       const user = await this.userRepo.findByEmail(email);
       if (!user) {
@@ -44,7 +48,7 @@ export class LoginUseCase {
         );
       }
 
-      if (!canUserLogin(user.status as UserStatus)) {
+      if (!canUserLogin(user.status)) {
         return ResponseBuilder.error(
           createUnauthenticatedError(
             `Account is ${user.status}. Please contact support.`,
@@ -72,20 +76,17 @@ export class LoginUseCase {
       }
 
       // Update last login
-      await this.userRepo.save(
-        user.update({ last_login_at: new Date() } as any),
-      );
+      await this.userRepo.save(user.update({ last_login_at: new Date() }));
 
       const tokens = await this.jwtService.generateTokens({
-        id: user.id!,
+        id: user.id,
         email: user.email,
-        roles: user.roles as string[],
-        fullName: user.full_name,
-        username: user.username,
+        accountType: user.account_type,
+        roles: user.roles,
       });
 
       const session = await this.sessionService.createSession({
-        user_id: user.id!,
+        user_id: user.id,
         device_info: device_info || "unknown",
         ip_address: ip_address || "unknown",
         refresh_token: tokens.refresh_token,
@@ -97,8 +98,23 @@ export class LoginUseCase {
         tokens.expires_in,
       );
 
+      // Detect new device
+      const currentDeviceInfo = device_info || "unknown";
+      const knownDevice = await this.sessionService.isKnownDevice(
+        user.id,
+        currentDeviceInfo,
+      );
+      const isNewDevice = !knownDevice;
+
       // Emit event
-      await this.authPublisher.userLogin(user.id!, user.email, "email", ip_address);
+      await this.authPublisher.userLogin(
+        user.id,
+        user.email,
+        AuthProvider.EMAIL,
+        ip_address,
+        currentDeviceInfo,
+        isNewDevice,
+      );
 
       this.logger.info("User logged in successfully", {
         userId: user.id,
@@ -119,11 +135,10 @@ export class LoginUseCase {
         "Login successful",
       );
     } catch (error) {
-      this.logger.error(
-        "Login failed",
-        error instanceof Error ? error : new Error(String(error)),
-      );
+      this.logger.error("Login failed", error);
       return ResponseBuilder.internalError("Login failed");
     }
   }
 }
+
+
