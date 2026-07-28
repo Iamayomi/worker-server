@@ -3,7 +3,9 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
-import { GetCurrentUserResponse } from "../interface/user.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { GetCurrentUserDto } from "@/presentation/user/dto/user.dto";
+import { GetCurrentUserData } from "../interface/user.interface";
 
 @Injectable()
 export class GetCurrentUserUseCase {
@@ -14,9 +16,9 @@ export class GetCurrentUserUseCase {
     private readonly userRepo: UserRepository,
   ) {}
 
-  async execute(userId: string): Promise<GetCurrentUserResponse> {
+  async execute(data: GetCurrentUserDto): Promise<IApiResponse<GetCurrentUserData>> {
     try {
-      const user = await this.userRepo.findByIdDomain(userId);
+      const user = await this.userRepo.findByIdDomain(data.userId);
       if (!user) {
         return ResponseBuilder.error(createNotFoundError("User", "id"));
       }

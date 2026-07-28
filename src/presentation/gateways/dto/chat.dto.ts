@@ -77,3 +77,13 @@ export class JoinDto {
   @IsNotEmpty()
   userId: string;
 }
+
+export class GetParticipantsDto {
+  @IsUUID()
+  @IsNotEmpty()
+  conversationId: string;
+
+  @IsUUID()
+  @IsNotEmpty()
+  userId: string;
+}

@@ -3,7 +3,9 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
-import { GetAllUsersResponse } from "../interface/user.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { GetUsersQueryDto } from "@/presentation/admin/dto/admin.dto";
+import { GetAllUsersData } from "../interface/user.interface";
 
 @Injectable()
 export class GetAllUsersUseCase {
@@ -14,11 +16,7 @@ export class GetAllUsersUseCase {
     private readonly userRepo: UserRepository,
   ) {}
 
-  async execute(query: {
-    page?: number;
-    limit?: number;
-    search?: string;
-  }): Promise<GetAllUsersResponse> {
+  async execute(query: GetUsersQueryDto): Promise<IApiResponse<GetAllUsersData>> {
     try {
       const page = query.page || 1;
       const limit = Math.min(query.limit || 20, 100);

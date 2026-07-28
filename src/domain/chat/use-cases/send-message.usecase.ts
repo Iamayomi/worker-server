@@ -15,7 +15,8 @@ import {
   CONVERSATION_REPOSITORY,
 } from "@/infrastructure/database/database.module";
 import { ChatEventPublisher } from "@/infrastructure/events/publishers/chat.publisher";
-import { SendMessageResponse } from "../interface/chat.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { SendMessageData } from "../interface/chat.interface";
 
 @Injectable()
 export class SendMessageUseCase {
@@ -31,7 +32,7 @@ export class SendMessageUseCase {
 
   async execute(
     payload: SendMessageDto & { senderId: string },
-  ): Promise<SendMessageResponse> {
+  ): Promise<IApiResponse<SendMessageData>> {
     try {
       this.logger.info("Processing send message", {
         conversationId: payload.conversationId,

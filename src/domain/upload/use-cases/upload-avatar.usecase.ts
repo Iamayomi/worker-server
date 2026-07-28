@@ -8,7 +8,9 @@ import {
 } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { QueueService } from "@/infrastructure/queue/queue.service";
-import { UploadAvatarResponse } from "@/domain/user/interface/user.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { UploadAvatarDto } from "@/presentation/upload/dto/upload.dto";
+import { UploadAvatarData } from "@/domain/user/interface/user.interface";
 
 @Injectable()
 export class UploadAvatarUseCase {
@@ -28,8 +30,8 @@ export class UploadAvatarUseCase {
     private readonly queueService: QueueService,
   ) {}
 
-  async execute(input: { userId: string; file: any }): Promise<UploadAvatarResponse> {
-    const { userId, file } = input;
+  async execute(data: UploadAvatarDto): Promise<IApiResponse<UploadAvatarData>> {
+    const { userId, file } = data;
 
     this.logger.info("Processing avatar upload", {
       userId,

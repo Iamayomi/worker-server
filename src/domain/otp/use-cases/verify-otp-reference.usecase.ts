@@ -8,7 +8,9 @@ import {
 } from "@/common/responses";
 import { OtpStatus } from "@/common";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
-import { VerifyOtpReferenceResponse } from "../interface/otp.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { VerifyOtpReferenceDto } from "@/presentation/otp/dto/otp.dto";
+import { VerifyOtpReferenceData } from "../interface/otp.interface";
 
 @Injectable()
 export class VerifyOtpReferenceUseCase {
@@ -21,9 +23,9 @@ export class VerifyOtpReferenceUseCase {
     private readonly otpRepo: OtpRepository,
   ) {}
 
-  async execute(input: { reference: string; code: string }): Promise<VerifyOtpReferenceResponse> {
+  async execute(data: VerifyOtpReferenceDto): Promise<IApiResponse<VerifyOtpReferenceData>> {
     try {
-      const { reference, code } = input;
+      const { reference, code } = data;
 
       const otpEntity = await this.otpRepo.findByReference(reference);
 

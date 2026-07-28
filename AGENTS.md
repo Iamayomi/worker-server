@@ -26,10 +26,10 @@ Use cases without metadata just take `data`.
 ## Responses
 
 - `IApiResponse<T>` is the generic envelope; `ISuccessResponse<T>` and `IErrorResponse` are the discriminated variants.
-- Use case response types are type aliases: `type SomeResponse = IApiResponse<SomeResponseData>`.
 - `ResponseBuilder.success(data, message?)` and `ResponseBuilder.error(...)` are the factory helpers.
-- Response interfaces are in `auth.interface.ts`, separate from entities/metadata in `auth.interface.ts`.
-- Response data interfaces use `*Data` naming (`LoginData`, `RegisterTalentData`), not `*ResponseData`.
+- Response data interfaces are defined in each module's `interface/*.interface.ts` using `*Data` naming (`LoginData`, `SendMessageData`), not `*ResponseData`.
+- No `*Response` type aliases — use `Promise<IApiResponse<XxxData>>` directly in the use case execute return type.
+- `Response` interfaces and type aliases use `*Data` naming (`LoginData`, `RegisterTalentData`), not `*ResponseData`.
 
 ## Repository pattern
 

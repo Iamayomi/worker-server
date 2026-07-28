@@ -156,10 +156,10 @@ export class ChatGateway
         };
       }
 
-      const participantResult = await this.getParticipantsUseCase.execute(
-        data.conversationId,
-        senderId,
-      );
+      const participantResult = await this.getParticipantsUseCase.execute({
+        conversationId: data.conversationId,
+        userId: senderId,
+      });
 
       const otherUserId = participantResult.data?.otherUserId;
 
@@ -197,11 +197,11 @@ export class ChatGateway
     try {
       const userId = client.data.userId;
       if (!userId) return;
-
-      const participantResult = await this.getParticipantsUseCase.execute(
-        data.conversationId,
+      const participantResult = await this.getParticipantsUseCase.execute({
+        conversationId: data.conversationId,
         userId,
-      );
+      });
+
       const otherUserId = participantResult.data?.otherUserId;
 
       if (otherUserId) {
@@ -233,11 +233,11 @@ export class ChatGateway
     try {
       const userId = client.data.userId;
       if (!userId) return;
-
-      const participantResult = await this.getParticipantsUseCase.execute(
-        data.conversationId,
+      const participantResult = await this.getParticipantsUseCase.execute({
+        conversationId: data.conversationId,
         userId,
-      );
+      });
+
       const otherUserId = participantResult.data?.otherUserId;
 
       if (otherUserId) {
@@ -278,10 +278,10 @@ export class ChatGateway
       });
 
       const count = result.data?.count || 0;
-      const participantResult = await this.getParticipantsUseCase.execute(
-        data.conversationId,
+      const participantResult = await this.getParticipantsUseCase.execute({
+        conversationId: data.conversationId,
         userId,
-      );
+      });
       const otherUserId = participantResult.data?.otherUserId;
 
       if (otherUserId) {

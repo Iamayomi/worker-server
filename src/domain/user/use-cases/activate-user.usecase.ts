@@ -5,7 +5,9 @@ import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
-import { ActivateUserResponse } from "../interface/user.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { ActivateUserDto } from "@/presentation/user/dto/user.dto";
+import { ActivateUserData } from "../interface/user.interface";
 
 @Injectable()
 export class ActivateUserUseCase {
@@ -17,9 +19,9 @@ export class ActivateUserUseCase {
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(userId: string): Promise<ActivateUserResponse> {
+  async execute(data: ActivateUserDto): Promise<IApiResponse<ActivateUserData>> {
     try {
-      const user = await this.userRepo.findByIdDomain(userId);
+      const user = await this.userRepo.findByIdDomain(data.userId);
       if (!user) {
         return ResponseBuilder.error(createNotFoundError("User", "id"));
       }
@@ -36,9 +38,9 @@ export class ActivateUserUseCase {
         user.update({ status: UserStatus.ACTIVE }),
       );
       // Emit event
-      await this.authPublisher.userActivated(userId);
+      await this.authPublisher.userActivated(data.userId);
 
-      this.logger.info("User activated", { userId });
+      this.logger.info("User activated", { userId: data.userId });
 
       return ResponseBuilder.success(
         { user: updated.toJSON() },

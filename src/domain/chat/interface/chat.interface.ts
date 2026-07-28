@@ -1,9 +1,4 @@
 import { ConversationType, MessageStatus } from "@/common";
-import { IApiResponse } from "@/common/interface/response.interface";
-
-// ============================================
-// ENTITIES
-// ============================================
 
 export interface ConversationProps {
   id?: string;
@@ -55,42 +50,28 @@ export interface ConversationParticipantData {
   created_at: Date;
 }
 
-// ============================================
-// USE CASE RESPONSES
-// ============================================
-
-export interface SendMessageResponseData {
+export interface SendMessageData {
   message: MessageData;
 }
 
-export type SendMessageResponse = IApiResponse<SendMessageResponseData>;
-
-export interface MarkAsReadResponseData {
+export interface MarkAsReadData {
   count: number;
 }
 
-export type MarkAsReadResponse = IApiResponse<MarkAsReadResponseData>;
-
-export interface CreateConversationResponseData {
+export interface CreateConversationData {
   conversation: ConversationData;
 }
 
-export type CreateConversationResponse = IApiResponse<CreateConversationResponseData>;
-
-export interface GetConversationsResponseData {
+export interface GetConversationsData {
   conversations: ConversationData[];
 }
 
-export type GetConversationsResponse = IApiResponse<GetConversationsResponseData>;
-
-export interface GetMessagesResponseData {
+export interface GetMessagesData {
   messages: MessageData[];
   total: number;
   page: number;
   limit: number;
 }
-
-export type GetMessagesResponse = IApiResponse<GetMessagesResponseData>;
 
 export interface ParticipantItem {
   id: string;
@@ -100,9 +81,7 @@ export interface ParticipantItem {
   createdAt: Date;
 }
 
-export interface GetParticipantsResponseData {
+export interface GetParticipantsData {
   participants: ParticipantItem[];
   otherUserId: string | null;
 }
-
-export type GetParticipantsResponse = IApiResponse<GetParticipantsResponseData>;

@@ -8,7 +8,8 @@ import {
 } from "@/common/responses";
 import { GetConversationsDto } from "@/presentation/gateways/dto/chat.dto";
 import { CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
-import { GetConversationsResponse } from "../interface/chat.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { GetConversationsData } from "../interface/chat.interface";
 
 @Injectable()
 export class GetConversationsUseCase {
@@ -21,7 +22,7 @@ export class GetConversationsUseCase {
 
   async execute(
     payload: GetConversationsDto,
-  ): Promise<GetConversationsResponse> {
+  ): Promise<IApiResponse<GetConversationsData>> {
     try {
       this.logger.info("Processing get conversations", {
         userId: payload.userId,

@@ -5,7 +5,9 @@ import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
-import { StoreOtpResponse } from "../interface/otp.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { StoreOtpDto } from "@/presentation/otp/dto/otp.dto";
+import { StoreOtpData } from "../interface/otp.interface";
 
 @Injectable()
 export class StoreOtpUseCase {
@@ -17,9 +19,9 @@ export class StoreOtpUseCase {
     private readonly otpUtil: OtpUtil,
   ) {}
 
-  async execute(input: { userId: string; email: string; type: any }): Promise<StoreOtpResponse> {
+  async execute(data: StoreOtpDto): Promise<IApiResponse<StoreOtpData>> {
     try {
-      const { userId, email, type } = input;
+      const { userId, email, type } = data;
 
       const code = this.otpUtil.generate6DigitOtp();
       const reference = this.otpUtil.generateOtpReference(

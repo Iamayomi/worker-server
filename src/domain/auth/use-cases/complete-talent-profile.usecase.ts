@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { UserRole, AccountType, RegistrationStatus } from "@/common";
+import { RegistrationStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";

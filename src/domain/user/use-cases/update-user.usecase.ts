@@ -7,8 +7,9 @@ import {
 } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
+import { IApiResponse } from "@/common/interface/response.interface";
 import {
-  UpdateUserResponse,
+  UpdateUserResponseData,
   UpdateUserData,
 } from "../interface/user.interface";
 
@@ -25,7 +26,7 @@ export class UpdateUserUseCase {
   async execute(
     userId: string,
     input: UpdateUserData,
-  ): Promise<UpdateUserResponse> {
+  ): Promise<IApiResponse<UpdateUserResponseData>> {
     try {
       const user = await this.userRepo.findByIdDomain(userId);
       if (!user) {

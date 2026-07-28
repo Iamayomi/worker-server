@@ -15,7 +15,7 @@ import { GetCurrentUserUseCase } from "@/domain/user/use-cases/get-current-user.
 import { UpdateUserUseCase } from "@/domain/user/use-cases/update-user.usecase";
 import { ListInviteesUseCase } from "@/domain/user/use-cases/list-invitees.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
-import { UpdateUserDto } from "./dto/user.dto";
+import { UpdateUserDto, GetUserDto } from "./dto/user.dto";
 
 @ApiTags("Users")
 @Controller("users")
@@ -32,7 +32,7 @@ export class UserController {
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get current user profile" })
   async getMe(@Req() req: Request) {
-    return this.getCurrentUserUseCase.execute(req.user.userId);
+    return this.getCurrentUserUseCase.execute({ userId: req.user.userId });
   }
 
   @Get("me/invitees")
@@ -44,11 +44,11 @@ export class UserController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
   ) {
-    return this.listInviteesUseCase.execute(
-      req.user.userId,
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 10,
-    );
+    return this.listInviteesUseCase.execute({
+      userId: req.user.userId,
+      page: page ? parseInt(page, 10) : 1,
+      limit: limit ? parseInt(limit, 10) : 10,
+    });
   }
 
   @Patch("me")
@@ -63,7 +63,7 @@ export class UserController {
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get user by ID" })
-  async getUser(@Param("id") id: string) {
+  async getUser(@Param() id: GetUserDto) {
     return this.getUserUseCase.execute(id);
   }
 }

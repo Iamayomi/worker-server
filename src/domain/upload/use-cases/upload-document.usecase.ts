@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { ResponseBuilder, createInternalError } from "@/common/responses";
 import { QueueService } from "@/infrastructure/queue/queue.service";
+import { UploadDocumentDto } from "@/presentation/upload/dto/upload.dto";
 
 @Injectable()
 export class UploadDocumentUseCase {
@@ -16,8 +17,8 @@ export class UploadDocumentUseCase {
 
   constructor(private readonly queueService: QueueService) {}
 
-  async execute(input: { userId: string; file: any; folder?: string }) {
-    const { userId, file, folder = "documents" } = input;
+  async execute(data: UploadDocumentDto) {
+    const { userId, file, folder = "documents" } = data;
 
     this.logger.info("Processing document upload", {
       userId,

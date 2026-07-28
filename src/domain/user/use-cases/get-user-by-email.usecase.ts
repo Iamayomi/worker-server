@@ -3,7 +3,9 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
-import { GetUserByEmailResponse } from "../interface/user.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { GetUserByEmailDto } from "@/presentation/user/dto/user.dto";
+import { GetUserByEmailData } from "../interface/user.interface";
 
 @Injectable()
 export class GetUserByEmailUseCase {
@@ -14,9 +16,9 @@ export class GetUserByEmailUseCase {
     private readonly userRepo: UserRepository,
   ) {}
 
-  async execute(email: string): Promise<GetUserByEmailResponse> {
+  async execute(data: GetUserByEmailDto): Promise<IApiResponse<GetUserByEmailData>> {
     try {
-      const user = await this.userRepo.findByEmail(email);
+      const user = await this.userRepo.findByEmail(data.email);
       if (!user) {
         return ResponseBuilder.error(createNotFoundError("User", "email"));
       }

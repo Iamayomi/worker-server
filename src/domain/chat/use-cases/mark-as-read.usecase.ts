@@ -15,7 +15,8 @@ import {
   CONVERSATION_REPOSITORY,
 } from "@/infrastructure/database/database.module";
 import { ChatEventPublisher } from "@/infrastructure/events/publishers/chat.publisher";
-import { MarkAsReadResponse } from "../interface/chat.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { MarkAsReadData } from "../interface/chat.interface";
 
 @Injectable()
 export class MarkAsReadUseCase {
@@ -29,7 +30,7 @@ export class MarkAsReadUseCase {
     private readonly chatPublisher: ChatEventPublisher,
   ) {}
 
-  async execute(payload: MarkAsReadDto): Promise<MarkAsReadResponse> {
+  async execute(payload: MarkAsReadDto): Promise<IApiResponse<MarkAsReadData>> {
     try {
       this.logger.info("Processing mark as read", {
         conversationId: payload.conversationId,

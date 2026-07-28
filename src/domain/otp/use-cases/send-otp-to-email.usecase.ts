@@ -8,7 +8,9 @@ import { ResponseBuilder } from "@/common/responses";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { QueueService } from "@/infrastructure/queue/queue.service";
 import { EmailTemplateName } from "@/common";
-import { SendOtpToEmailResponse } from "../interface/otp.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { SendOtpToEmailDto } from "@/presentation/otp/dto/otp.dto";
+import { SendOtpToEmailData } from "../interface/otp.interface";
 
 @Injectable()
 export class SendOtpToEmailUseCase {
@@ -28,9 +30,9 @@ export class SendOtpToEmailUseCase {
     private readonly queueService: QueueService,
   ) {}
 
-  async execute(input: { userId: string; email: string; type: OtpType }): Promise<SendOtpToEmailResponse> {
+  async execute(data: SendOtpToEmailDto): Promise<IApiResponse<SendOtpToEmailData>> {
     try {
-      const { userId, email, type } = input;
+      const { userId, email, type } = data;
 
       await this.otpRepo.invalidatePendingOtps(userId, type);
 

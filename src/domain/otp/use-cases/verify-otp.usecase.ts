@@ -8,7 +8,9 @@ import {
 } from "@/common/responses";
 import { OtpStatus } from "@/common";
 import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
-import { VerifyOtpResponse } from "../interface/otp.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { VerifyOtpDto } from "@/presentation/otp/dto/otp.dto";
+import { VerifyOtpData } from "../interface/otp.interface";
 
 @Injectable()
 export class VerifyOtpUseCase {
@@ -19,9 +21,9 @@ export class VerifyOtpUseCase {
     private readonly otpRepo: OtpRepository,
   ) {}
 
-  async execute(input: { email: string; code: string }): Promise<VerifyOtpResponse> {
+  async execute(data: VerifyOtpDto): Promise<IApiResponse<VerifyOtpData>> {
     try {
-      const { email, code } = input;
+      const { email, code } = data;
 
       // Find the latest pending OTP for this email
       const allPending = await (this.otpRepo as any).repository?.find({

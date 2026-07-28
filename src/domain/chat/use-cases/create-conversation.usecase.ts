@@ -10,7 +10,8 @@ import { CreateConversationDto } from "@/presentation/gateways/dto/chat.dto";
 import { CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IEventBus, EVENT_BUS } from "@/common";
 import { ChatConversationCreatedEvent } from "@/infrastructure/events/event.interface";
-import { CreateConversationResponse } from "../interface/chat.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { CreateConversationData } from "../interface/chat.interface";
 
 @Injectable()
 export class CreateConversationUseCase {
@@ -27,7 +28,7 @@ export class CreateConversationUseCase {
 
   async execute(
     payload: CreateConversationDto,
-  ): Promise<CreateConversationResponse> {
+  ): Promise<IApiResponse<CreateConversationData>> {
     try {
       this.logger.info("Processing create conversation", {
         userId1: payload.userId1,

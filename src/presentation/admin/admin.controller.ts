@@ -17,7 +17,7 @@ import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guar
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
 import { UserRole } from "@/common";
-import { GetUsersQueryDto, SuspendUserDto } from "./dto/admin.dto";
+import { GetUsersQueryDto, SuspendUserDto, UserIdParamsDto } from "./dto/admin.dto";
 
 @ApiTags("Admin")
 @Controller("admin")
@@ -40,14 +40,14 @@ export class AdminController {
   @Patch("users/:id/suspend")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Suspend a user" })
-  async suspendUser(@Param("id") id: string, @Body() dto: SuspendUserDto) {
-    return this.suspendUserUseCase.execute(id, dto.reason);
+  async suspendUser(@Param() id: UserIdParamsDto, @Body() data: SuspendUserDto) {
+    return this.suspendUserUseCase.execute(id.id, data);
   }
 
   @Patch("users/:id/activate")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Activate a suspended user" })
-  async activateUser(@Param("id") id: string) {
-    return this.activateUserUseCase.execute(id);
+  async activateUser(@Param() id: UserIdParamsDto) {
+    return this.activateUserUseCase.execute({ userId: id.id });
   }
 }

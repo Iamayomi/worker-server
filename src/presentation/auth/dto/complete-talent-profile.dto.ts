@@ -24,11 +24,19 @@ export class CompleteTalentProfileDto {
   @IsString({ each: true })
   skills!: string[];
 
-  @ApiProperty({ example: EmploymentType.FULL_TIME, enum: EmploymentType, maxLength: 50 })
+  @ApiProperty({
+    example: EmploymentType.FULL_TIME,
+    enum: EmploymentType,
+    maxLength: 50,
+  })
   @IsEnum(EmploymentType)
   employmentType!: EmploymentType;
 
-  @ApiProperty({ example: WorkPreference.REMOTE, enum: WorkPreference, maxLength: 50 })
+  @ApiProperty({
+    example: WorkPreference.REMOTE,
+    enum: WorkPreference,
+    maxLength: 50,
+  })
   @IsEnum(WorkPreference)
   workPreference!: WorkPreference;
 

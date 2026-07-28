@@ -378,7 +378,7 @@ export class AuthController {
     description: "Invalid or expired refresh token",
   })
   async refresh(@Body() dto: RefreshTokenDto) {
-    return this.refreshTokenUseCase.execute(dto.refresh_token);
+    return this.refreshTokenUseCase.execute(dto);
   }
 
   // =====================================
@@ -432,7 +432,7 @@ export class AuthController {
   async logout(@Req() req: Request) {
     const authHeader = req.headers.authorization;
     const token = authHeader?.replace("Bearer ", "") || "";
-    return this.logoutUseCase.execute(token);
+    return this.logoutUseCase.execute({ access_token: token });
   }
 
   // =====================================

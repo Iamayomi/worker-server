@@ -3,7 +3,9 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
-import { ListInviteesResponse } from "../interface/user.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { ListInviteesDto } from "@/presentation/user/dto/user.dto";
+import { ListInviteesData } from "../interface/user.interface";
 
 @Injectable()
 export class ListInviteesUseCase {
@@ -15,20 +17,18 @@ export class ListInviteesUseCase {
   ) {}
 
   async execute(
-    userId: string,
-    page = 1,
-    limit = 10,
-  ): Promise<ListInviteesResponse> {
+    data: ListInviteesDto,
+  ): Promise<IApiResponse<ListInviteesData>> {
     try {
-      const inviter = await this.userRepo.findByIdDomain(userId);
+      const inviter = await this.userRepo.findByIdDomain(data.userId);
       if (!inviter) {
         return ResponseBuilder.error(createNotFoundError("User", "id"));
       }
 
-      const safePage = Math.max(1, page);
-      const safeLimit = Math.min(Math.max(1, limit), 100);
+      const safePage = Math.max(1, data.page ?? 1);
+      const safeLimit = Math.min(Math.max(1, data.limit ?? 10), 100);
       const { users, total } = await this.userRepo.findByInviterId(
-        userId,
+        data.userId,
         safePage,
         safeLimit,
       );

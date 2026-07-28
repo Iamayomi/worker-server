@@ -1,9 +1,4 @@
 import { UserStatus, UserRole, AccountType, RegistrationStatus } from "@/common";
-import { IApiResponse } from "@/common/interface/response.interface";
-
-// ============================================
-// ENTITIES
-// ============================================
 
 export interface UserProps {
   id?: string;
@@ -60,28 +55,6 @@ export interface UserData {
   updatedAt: Date;
 }
 
-// ============================================
-// USE CASE RESPONSES
-// ============================================
-
-export interface GetUserResponseData {
-  user: UserData;
-}
-
-export type GetUserResponse = IApiResponse<GetUserResponseData>;
-
-export interface GetCurrentUserResponseData {
-  user: UserData;
-}
-
-export type GetCurrentUserResponse = IApiResponse<GetCurrentUserResponseData>;
-
-export interface GetUserByEmailResponseData {
-  user: UserData;
-}
-
-export type GetUserByEmailResponse = IApiResponse<GetUserByEmailResponseData>;
-
 export interface UserListItem {
   id: string;
   email: string;
@@ -91,7 +64,23 @@ export interface UserListItem {
   created_at: Date;
 }
 
-export interface GetAllUsersResponseData {
+// ============================================
+// USE CASE RESPONSE DATA
+// ============================================
+
+export interface GetUserData {
+  user: UserData;
+}
+
+export interface GetCurrentUserData {
+  user: UserData;
+}
+
+export interface GetUserByEmailData {
+  user: UserData;
+}
+
+export interface GetAllUsersData {
   users: UserListItem[];
   pagination: {
     page: number;
@@ -103,34 +92,24 @@ export interface GetAllUsersResponseData {
   };
 }
 
-export type GetAllUsersResponse = IApiResponse<GetAllUsersResponseData>;
-
 export interface UpdateUserResponseData {
   user: UserData;
 }
 
-export type UpdateUserResponse = IApiResponse<UpdateUserResponseData>;
-
-export interface SuspendUserResponseData {
+export interface SuspendUserData {
   user: UserData;
 }
 
-export type SuspendUserResponse = IApiResponse<SuspendUserResponseData>;
-
-export interface ActivateUserResponseData {
+export interface ActivateUserData {
   user: UserData;
 }
 
-export type ActivateUserResponse = IApiResponse<ActivateUserResponseData>;
-
-export interface UploadAvatarResponseData {
+export interface UploadAvatarData {
   jobId: string;
   message: string;
 }
 
-export type UploadAvatarResponse = IApiResponse<UploadAvatarResponseData>;
-
-export interface ListInviteesResponseData {
+export interface ListInviteesData {
   invitees: UserData[];
   pagination: {
     page: number;
@@ -141,5 +120,3 @@ export interface ListInviteesResponseData {
     hasPrevious: boolean;
   };
 }
-
-export type ListInviteesResponse = IApiResponse<ListInviteesResponseData>;

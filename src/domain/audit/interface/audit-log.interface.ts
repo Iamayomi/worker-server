@@ -1,9 +1,3 @@
-import { IApiResponse } from "@/common/interface/response.interface";
-
-// ============================================
-// ENTITIES
-// ============================================
-
 export interface AuditLogProps {
   id?: string;
   user_id: string;
@@ -29,23 +23,17 @@ export interface AuditLogItem {
 }
 
 // ============================================
-// USE CASE RESPONSES
+// USE CASE RESPONSE DATA
 // ============================================
 
-export interface LogAuditResponseData {
+export interface LogAuditData {
   logged: boolean;
 }
 
-export type LogAuditResponse = IApiResponse<LogAuditResponseData>;
-
-export interface GetAuditLogsByUserResponseData {
+export interface GetAuditLogsByUserData {
   auditLogs: AuditLogItem[];
 }
 
-export type GetAuditLogsByUserResponse = IApiResponse<GetAuditLogsByUserResponseData>;
-
-export interface GetAuditLogsByEntityResponseData {
+export interface GetAuditLogsByEntityData {
   auditLogs: AuditLogItem[];
 }
-
-export type GetAuditLogsByEntityResponse = IApiResponse<GetAuditLogsByEntityResponseData>;

@@ -5,6 +5,7 @@ import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { RedisCacheService } from "@/infrastructure/cache/redis-cache.service";
 import { ResponseBuilder } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
+import { LogoutDto } from "@/presentation/auth/dto/logout.dto";
 
 @Injectable()
 export class LogoutUseCase {
@@ -17,9 +18,9 @@ export class LogoutUseCase {
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(accessToken: string) {
+  async execute(data: LogoutDto) {
     try {
-      const payload = await this.jwtValidation.validateToken(accessToken);
+      const payload = await this.jwtValidation.validateToken(data.access_token);
 
       // Blacklist access token
       if (payload.jti) {

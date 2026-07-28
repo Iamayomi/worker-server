@@ -8,7 +8,8 @@ import {
 } from "@/common/responses";
 import { GetMessagesDto } from "@/presentation/gateways/dto/chat.dto";
 import { MESSAGE_REPOSITORY } from "@/infrastructure/database/database.module";
-import { GetMessagesResponse } from "../interface/chat.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { GetMessagesData } from "../interface/chat.interface";
 
 @Injectable()
 export class GetMessagesUseCase {
@@ -19,7 +20,7 @@ export class GetMessagesUseCase {
     private readonly messageRepo: MessageRepository,
   ) {}
 
-  async execute(payload: GetMessagesDto): Promise<GetMessagesResponse> {
+  async execute(payload: GetMessagesDto): Promise<IApiResponse<GetMessagesData>> {
     try {
       this.logger.info("Processing get messages", {
         conversationId: payload.conversationId,

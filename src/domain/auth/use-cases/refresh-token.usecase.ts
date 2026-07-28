@@ -1,4 +1,4 @@
-import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
@@ -8,6 +8,7 @@ import { RedisCacheService } from "@/infrastructure/cache/redis-cache.service";
 import { ResponseBuilder } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IApiResponse } from "@/common/interface/response.interface";
+import { RefreshTokenDto } from "@/presentation/auth/dto/refresh-token.dto";
 import { RefreshTokenData } from "../interface/auth.interface";
 
 @Injectable()
@@ -23,11 +24,15 @@ export class RefreshTokenUseCase {
     private readonly redis: RedisCacheService,
   ) {}
 
-  async execute(refreshToken: string): Promise<IApiResponse<RefreshTokenData>> {
+  async execute(
+    data: RefreshTokenDto,
+  ): Promise<IApiResponse<RefreshTokenData>> {
     try {
-      const payload = await this.jwtValidation.validateToken(refreshToken);
+      const payload = await this.jwtValidation.validateToken(
+        data.refresh_token,
+      );
 
-      if ((payload as any).token_type !== "refresh") {
+      if (payload.token_type !== "refresh") {
         return ResponseBuilder.error({
           message: "Invalid token type",
           code: "UNAUTHENTICATED",
@@ -38,7 +43,7 @@ export class RefreshTokenUseCase {
       // Blacklist the old refresh token
       if (payload.jti) {
         await this.redis.blacklistToken(
-          payload.jti as string,
+          payload.jti,
           new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         );
       }
@@ -60,9 +65,7 @@ export class RefreshTokenUseCase {
       });
 
       // Update session
-      const session = await this.sessionService.getSessionByJti(
-        payload.jti as string,
-      );
+      const session = await this.sessionService.getSessionByJti(payload.jti);
       if (session) {
         await this.sessionService.mapTokenToSession(
           session.session_id,

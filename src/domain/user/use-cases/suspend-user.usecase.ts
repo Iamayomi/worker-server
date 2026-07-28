@@ -5,7 +5,9 @@ import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
-import { SuspendUserResponse } from "../interface/user.interface";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { SuspendUserDto } from "@/presentation/admin/dto/admin.dto";
+import { SuspendUserData } from "../interface/user.interface";
 
 @Injectable()
 export class SuspendUserUseCase {
@@ -17,7 +19,7 @@ export class SuspendUserUseCase {
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(userId: string, reason?: string): Promise<SuspendUserResponse> {
+  async execute(userId: string, dto: SuspendUserDto = {}): Promise<IApiResponse<SuspendUserData>> {
     try {
       const user = await this.userRepo.findByIdDomain(userId);
       if (!user) {
@@ -36,11 +38,11 @@ export class SuspendUserUseCase {
         user.update({ status: UserStatus.SUSPENDED }),
       );
       // Emit event
-      await this.authPublisher.userSuspended(userId, reason);
+      await this.authPublisher.userSuspended(userId, dto.reason);
 
       this.logger.info("User suspended", {
         userId,
-        reason: reason || "No reason provided",
+        reason: dto.reason || "No reason provided",
       });
 
       return ResponseBuilder.success(

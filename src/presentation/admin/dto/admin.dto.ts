@@ -1,5 +1,5 @@
-import { IsString, IsOptional, IsNumber, Min, Max } from "class-validator";
-import { ApiPropertyOptional } from "@nestjs/swagger";
+import { IsString, IsOptional, IsNumber, IsUUID, IsNotEmpty, Min, Max } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class GetUsersQueryDto {
   @ApiPropertyOptional({ default: 1 })
@@ -26,4 +26,11 @@ export class SuspendUserDto {
   @IsOptional()
   @IsString()
   reason?: string;
+}
+
+export class UserIdParamsDto {
+  @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
+  @IsUUID()
+  @IsNotEmpty()
+  id!: string;
 }
