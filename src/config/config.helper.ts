@@ -6,6 +6,7 @@ import {
   DatabaseConfig,
   DevelopmentConfig,
   EnvironmentConfig,
+  FirebaseConfig,
   HealthConfig,
   JwtConfig,
   LoggingConfig,
@@ -77,6 +78,13 @@ export class ConfigHelper {
    */
   get health(): HealthConfig {
     return this.configService.get<HealthConfig>("health");
+  }
+
+  /**
+   * Get Firebase configuration
+   */
+  get firebase(): FirebaseConfig {
+    return this.configService.get<FirebaseConfig>("firebase");
   }
 
   /**

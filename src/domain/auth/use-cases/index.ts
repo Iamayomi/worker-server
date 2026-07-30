@@ -10,5 +10,5 @@ export * from "./register-client.usecase";
 export * from "./register-partner.usecase";
 export * from "./complete-talent-profile.usecase";
 export * from "./complete-client-profile.usecase";
-export * from "./invite-user.usecase";
 export * from "./accept-invite.usecase";
+export * from "./resend-verification.usecase";

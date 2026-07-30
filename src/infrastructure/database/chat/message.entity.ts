@@ -13,18 +13,18 @@ import { Collections, MessageStatus } from "@/common";
 import { Conversation } from "./conversation.entity";
 
 @Entity(Collections.MESSAGES)
-@Index(["conversationId", "createdAt"])
-@Index(["senderId"])
+@Index(["conversation_id", "created_at"])
+@Index(["sender_id"])
 @Index(["status"])
 export class Message {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
   @Column({ type: "uuid" })
-  conversationId: string;
+  conversation_id: string;
 
   @Column({ type: "uuid" })
-  senderId: string;
+  sender_id: string;
 
   @Column({ type: "text" })
   content: string;
@@ -37,15 +37,15 @@ export class Message {
   status: MessageStatus;
 
   @CreateDateColumn({ type: "timestamptz" })
-  createdAt: Date;
+  created_at: Date;
 
   @UpdateDateColumn({ type: "timestamptz" })
-  updatedAt: Date;
+  updated_at: Date;
 
   @DeleteDateColumn({ type: "timestamptz", nullable: true })
-  deletedAt: Date | null;
+  deleted_at: Date | null;
 
   @ManyToOne(() => Conversation, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "conversationId" })
+  @JoinColumn({ name: "conversation_id" })
   conversation: Conversation;
 }

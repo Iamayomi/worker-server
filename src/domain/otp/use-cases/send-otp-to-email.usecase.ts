@@ -1,17 +1,20 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { OtpType } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
-import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { QueueService } from "@/infrastructure/queue/queue.service";
 import { EmailTemplateName } from "@/common";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { SendOtpToEmailDto } from "@/presentation/otp/dto/otp.dto";
 import { SendOtpToEmailData } from "../interface/otp.interface";
 
+/**
+ * SendOtpToEmailUseCase
+ * Generates and sends an OTP code to the specified email
+ */
 @Injectable()
 export class SendOtpToEmailUseCase {
   private readonly logger = new StructuredLogger(SendOtpToEmailUseCase.name);
@@ -24,7 +27,6 @@ export class SendOtpToEmailUseCase {
   };
 
   constructor(
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
     private readonly otpUtil: OtpUtil,
     private readonly queueService: QueueService,
@@ -46,23 +48,23 @@ export class SendOtpToEmailUseCase {
       const otpEntity = Otp.create({
         reference,
         otp: code,
-        userId,
+        user_id: userId,
         email,
         type,
-        expiresAt,
+        expires_at: expiresAt,
       });
 
       const otpProps = otpEntity.snapshot();
       const savedEntity = await this.otpRepo.create({
         reference: otpProps.reference,
         otp: otpProps.otp,
-        userId: otpProps.userId,
+        userId: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
         status: otpProps.status,
         attempts: otpProps.attempts,
-        maxAttempts: otpProps.maxAttempts,
-        expiresAt: otpProps.expiresAt,
+        maxAttempts: otpProps.max_attempts,
+        expiresAt: otpProps.expires_at,
       });
       const saved = this.otpRepo.toDomain(savedEntity);
 

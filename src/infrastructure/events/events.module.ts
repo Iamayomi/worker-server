@@ -43,6 +43,7 @@ import { QueueModule } from "../queue/queue.module";
     AuthEventPublisher,
     ApplicationEventPublisher,
     ChatEventPublisher,
+    NotificationHandler,
   ],
 })
 export class EventsModule {}

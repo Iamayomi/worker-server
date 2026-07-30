@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import {
   OtpType,
   UserRole,
@@ -10,33 +10,30 @@ import {
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
-import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { TalentRepository } from "@/infrastructure/database/talent/talent.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
-import {
-  USER_REPOSITORY,
-  OTP_REPOSITORY,
-  TALENT_PROFILE_REPOSITORY,
-} from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { QueueService } from "@/infrastructure/queue/queue.service";
 import { RegisterTalentDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { AuthMetadata, RegisterTalentData } from "../interface/auth.interface";
+import { RegisterTalentData } from "../interface/auth.interface";
 
+/**
+ * RegisterTalentUseCase
+ * Registers a new talent user with email/password, creates auth tokens
+ * Creates user, talent profile, generates email verification OTP, and queues verification email
+ */
 @Injectable()
 export class RegisterTalentUseCase {
   private readonly logger = new StructuredLogger(RegisterTalentUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
-    @Inject(TALENT_PROFILE_REPOSITORY)
-    private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly talentRepo: TalentRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
@@ -45,7 +42,6 @@ export class RegisterTalentUseCase {
 
   async execute(
     data: RegisterTalentDto,
-    payload?: AuthMetadata,
   ): Promise<IApiResponse<RegisterTalentData>> {
     try {
       const { email, password, firstName, lastName, country, phone } = data;
@@ -72,14 +68,13 @@ export class RegisterTalentUseCase {
       });
       const user = this.userRepo.toDomain(userEntity);
 
-      const entity = await this.talentProfileRepo.create({
+      await this.talentRepo.create({
         user_id: user.id,
         first_name: firstName,
         last_name: lastName,
         country,
         phone,
       });
-      const talentProfile = this.talentProfileRepo.toDomain(entity);
 
       const code = this.otpUtil.generate6DigitOtp();
       const reference = this.otpUtil.generateOtpReference(
@@ -91,22 +86,22 @@ export class RegisterTalentUseCase {
       const otpEntity = Otp.create({
         reference,
         otp: code,
-        userId: user.id,
+        user_id: user.id,
         email,
         type: OtpType.EMAIL_VERIFICATION,
-        expiresAt,
+        expires_at: expiresAt,
       });
       const otpProps = otpEntity.snapshot();
       await this.otpRepo.create({
         reference: otpProps.reference,
         otp: otpProps.otp,
-        userId: otpProps.userId,
+        userId: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
         status: otpProps.status,
         attempts: otpProps.attempts,
-        maxAttempts: otpProps.maxAttempts,
-        expiresAt: otpProps.expiresAt,
+        maxAttempts: otpProps.max_attempts,
+        expiresAt: otpProps.expires_at,
       });
 
       await this.queueService.addEmailJob({

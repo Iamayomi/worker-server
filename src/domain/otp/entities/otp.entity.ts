@@ -7,12 +7,11 @@ export class Otp {
   static create(
     props: Omit<
       OtpProps,
-      "id" | "created_at" | "updated_at" | "status" | "attempts" | "maxAttempts"
+      "id" | "created_at" | "updated_at" | "status" | "attempts" | "max_attempts"
     > & {
-      id?: string;
       status?: OtpStatus;
       attempts?: number;
-      maxAttempts?: number;
+      max_attempts?: number;
     },
   ): Otp {
     const now = new Date();
@@ -20,7 +19,7 @@ export class Otp {
       ...props,
       status: props.status || OtpStatus.PENDING,
       attempts: props.attempts || 0,
-      maxAttempts: props.maxAttempts || 3,
+      max_attempts: props.max_attempts || 3,
       created_at: now,
       updated_at: now,
     });
@@ -43,7 +42,7 @@ export class Otp {
   }
 
   get userId(): string {
-    return this.props.userId;
+    return this.props.user_id;
   }
 
   get email(): string {
@@ -63,29 +62,29 @@ export class Otp {
   }
 
   get maxAttempts(): number {
-    return this.props.maxAttempts;
+    return this.props.max_attempts;
   }
 
   get expiresAt(): Date {
-    return this.props.expiresAt;
+    return this.props.expires_at;
   }
 
   isExpired(): boolean {
-    return new Date() > this.props.expiresAt;
+    return new Date() > this.props.expires_at;
   }
 
   canAttempt(): boolean {
     return (
       this.props.status === OtpStatus.PENDING &&
       !this.isExpired() &&
-      this.props.attempts < this.props.maxAttempts
+      this.props.attempts < this.props.max_attempts
     );
   }
 
   incrementAttempts(): Otp {
     const newAttempts = this.props.attempts + 1;
     const newStatus =
-      newAttempts >= this.props.maxAttempts
+      newAttempts >= this.props.max_attempts
         ? OtpStatus.FAILED
         : this.props.status;
     return new Otp({
@@ -100,7 +99,7 @@ export class Otp {
     return new Otp({
       ...this.props,
       status: OtpStatus.VERIFIED,
-      verifiedAt: new Date(),
+      verified_at: new Date(),
       updated_at: new Date(),
     });
   }
@@ -113,16 +112,16 @@ export class Otp {
     return {
       id: this.props.id ?? "",
       reference: this.props.reference,
-      userId: this.props.userId,
+      userId: this.props.user_id,
       email: this.props.email,
       type: this.props.type,
       status: this.props.status,
       attempts: this.props.attempts,
-      maxAttempts: this.props.maxAttempts,
-      expiresAt: this.props.expiresAt,
-      verifiedAt: this.props.verifiedAt,
-      created_at: this.props.created_at,
-      updated_at: this.props.updated_at,
+      maxAttempts: this.props.max_attempts,
+      expiresAt: this.props.expires_at,
+      verifiedAt: this.props.verified_at,
+      createdAt: this.props.created_at,
+      updatedAt: this.props.updated_at,
     };
   }
 }

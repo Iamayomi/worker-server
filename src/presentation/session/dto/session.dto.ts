@@ -1,4 +1,5 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { IsString, IsNotEmpty } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class SessionResponseDto {
   @ApiProperty()
@@ -13,7 +14,7 @@ export class SessionResponseDto {
   @ApiProperty()
   created_at: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
   last_accessed_at?: string;
 
   @ApiProperty()
@@ -21,4 +22,11 @@ export class SessionResponseDto {
 
   @ApiProperty()
   is_active: boolean;
+}
+
+export class SessionIdParamsDto {
+  @ApiProperty({ example: "sess_abc123" })
+  @IsString()
+  @IsNotEmpty()
+  sessionId!: string;
 }

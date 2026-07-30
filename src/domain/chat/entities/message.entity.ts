@@ -5,9 +5,7 @@ export class Message {
   private constructor(private readonly props: MessageProps) {}
 
   static create(
-    props: Omit<MessageProps, "id" | "status" | "created_at" | "updated_at"> & {
-      id?: string;
-    },
+    props: Omit<MessageProps, "id" | "status" | "created_at" | "updated_at">,
   ): Message {
     const now = new Date();
     return new Message({
@@ -27,11 +25,11 @@ export class Message {
   }
 
   get conversationId(): string {
-    return this.props.conversationId;
+    return this.props.conversation_id;
   }
 
   get senderId(): string {
-    return this.props.senderId;
+    return this.props.sender_id;
   }
 
   get content(): string {
@@ -77,8 +75,8 @@ export class Message {
   snapshot(): MessageProps {
     return {
       id: this.props.id,
-      conversationId: this.props.conversationId,
-      senderId: this.props.senderId,
+      conversation_id: this.props.conversation_id,
+      sender_id: this.props.sender_id,
       content: this.props.content,
       status: this.props.status,
       created_at: this.props.created_at,
@@ -88,13 +86,13 @@ export class Message {
 
   toJSON(): MessageData {
     return {
-      id: this.props.id ?? "",
-      conversationId: this.props.conversationId,
-      senderId: this.props.senderId,
+      id: this.props.id,
+      conversationId: this.props.conversation_id,
+      senderId: this.props.sender_id,
       content: this.props.content,
       status: this.props.status,
-      created_at: this.props.created_at,
-      updated_at: this.props.updated_at,
+      createdAt: this.props.created_at,
+      updatedAt: this.props.updated_at,
     };
   }
 }

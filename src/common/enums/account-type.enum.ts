@@ -1,5 +1,5 @@
 export enum AccountType {
-  TALENT = "TALENT",
-  CLIENT = "CLIENT",
-  PARTNER = "PARTNER",
+  TALENT = "talent",
+  CLIENT = "client",
+  PARTNER = "partner",
 }

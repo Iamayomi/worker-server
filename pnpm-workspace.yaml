@@ -1,4 +1,6 @@
 allowBuilds:
+  '@firebase/util': false
   '@scarf/scarf': false
   msgpackr-extract: false
+  protobufjs: false
   unrs-resolver: false

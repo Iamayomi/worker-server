@@ -3,7 +3,6 @@ import {
   ExecutionContext,
   SetMetadata,
 } from "@nestjs/common";
-import { Request } from "express";
 
 /**
  * Public endpoint metadata key
@@ -31,7 +30,7 @@ export const Message = (message: string = "Success") =>
  */
 export const HttpUserId = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): string | undefined => {
-    const request = ctx.switchToHttp().getRequest<Request>();
+    const request = ctx.switchToHttp().getRequest<any>();
     return request.user?.userId;
   },
 );
@@ -41,7 +40,7 @@ export const HttpUserId = createParamDecorator(
  */
 export const HttpUserEmail = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): string | undefined => {
-    const request = ctx.switchToHttp().getRequest<Request>();
+    const request = ctx.switchToHttp().getRequest<any>();
     return request.user?.email;
   },
 );
@@ -51,7 +50,7 @@ export const HttpUserEmail = createParamDecorator(
  */
 export const HttpUser = createParamDecorator(
   (data: unknown, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest<Request>();
+    const request = ctx.switchToHttp().getRequest<any>();
     return request.user;
   },
 );
@@ -61,7 +60,7 @@ export const HttpUser = createParamDecorator(
  */
 export const HttpBearerToken = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): string | undefined => {
-    const request = ctx.switchToHttp().getRequest<Request>();
+    const request = ctx.switchToHttp().getRequest<any>();
     const auth = request.headers.authorization;
     return auth?.replace("Bearer ", "");
   },
@@ -72,7 +71,7 @@ export const HttpBearerToken = createParamDecorator(
  */
 export const CorrelationId = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): string | undefined => {
-    const request = ctx.switchToHttp().getRequest<Request>();
+    const request = ctx.switchToHttp().getRequest<any>();
     return (
       (request.headers["x-correlation-id"] as string) ||
       (request.headers["x-request-id"] as string) ||

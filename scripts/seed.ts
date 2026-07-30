@@ -1,0 +1,23 @@
+import "reflect-metadata";
+import { NestFactory } from "@nestjs/core";
+import { SeedModule } from "../src/infrastructure/seed/seed.module";
+import { SeedService } from "../src/infrastructure/seed/seed.service";
+import { InfrastructureModule } from "../src/infrastructure/infrastructure.module";
+import { Module } from "@nestjs/common";
+
+@Module({
+  imports: [InfrastructureModule],
+})
+class SeedRunnerModule {}
+
+async function seed() {
+  const app = await NestFactory.createApplicationContext(SeedRunnerModule);
+  const seedService = app.get(SeedService);
+  await seedService.seed();
+  await app.close();
+}
+
+seed().catch((error) => {
+  console.error("Seed failed:", error);
+  process.exit(1);
+});

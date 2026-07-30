@@ -1,21 +1,12 @@
-import {
-  Controller,
-  Get,
-  Patch,
-  Param,
-  Query,
-  Body,
-  Req,
-  UseGuards,
-} from "@nestjs/common";
+import { Controller, Get, Delete, Param, Query, Req, UseGuards, HttpCode, HttpStatus } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { Request } from "express";
 import { GetUserUseCase } from "@/domain/user/use-cases/get-user.usecase";
 import { GetCurrentUserUseCase } from "@/domain/user/use-cases/get-current-user.usecase";
-import { UpdateUserUseCase } from "@/domain/user/use-cases/update-user.usecase";
 import { ListInviteesUseCase } from "@/domain/user/use-cases/list-invitees.usecase";
+import { DeleteAccountUseCase } from "@/domain/user/use-cases/delete-account.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
-import { UpdateUserDto, GetUserDto } from "./dto/user.dto";
+import { GetUserDto, ListInviteesQueryDto } from "./dto/user.dto";
 
 @ApiTags("Users")
 @Controller("users")
@@ -23,14 +14,18 @@ export class UserController {
   constructor(
     private readonly getUserUseCase: GetUserUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
-    private readonly updateUserUseCase: UpdateUserUseCase,
     private readonly listInviteesUseCase: ListInviteesUseCase,
+    private readonly deleteAccountUseCase: DeleteAccountUseCase,
   ) {}
 
   @Get("me")
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Get current user profile" })
+  @ApiOperation({
+    summary: "Get current user profile",
+    description:
+      "Returns the authenticated user's profile including account details and preferences.",
+  })
   async getMe(@Req() req: Request) {
     return this.getCurrentUserUseCase.execute({ userId: req.user.userId });
   }
@@ -38,31 +33,41 @@ export class UserController {
   @Get("me/invitees")
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "List users I invited" })
+  @ApiOperation({
+    summary: "List users I invited",
+    description:
+      "Returns a paginated list of users that were invited by the authenticated user.",
+  })
   async getMyInvitees(
     @Req() req: Request,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
+    @Query() query: ListInviteesQueryDto,
   ) {
     return this.listInviteesUseCase.execute({
       userId: req.user.userId,
-      page: page ? parseInt(page, 10) : 1,
-      limit: limit ? parseInt(limit, 10) : 10,
+      page: query.page ?? 1,
+      limit: query.limit ?? 10,
     });
   }
 
-  @Patch("me")
+  @Delete("me")
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Update current user profile" })
-  async updateMe(@Req() req: Request, @Body() dto: UpdateUserDto) {
-    return this.updateUserUseCase.execute(req.user.userId, dto);
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Delete my account",
+    description: "Permanently deletes the authenticated user's account and associated data.",
+  })
+  async deleteAccount(@Req() req: Request) {
+    return this.deleteAccountUseCase.execute({ userId: req.user.userId });
   }
 
   @Get(":id")
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Get user by ID" })
+  @ApiOperation({
+    summary: "Get user by ID",
+    description: "Returns a user's public profile by their unique identifier.",
+  })
   async getUser(@Param() id: GetUserDto) {
     return this.getUserUseCase.execute(id);
   }

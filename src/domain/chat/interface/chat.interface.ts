@@ -1,4 +1,4 @@
-import { ConversationType, MessageStatus } from "@/common";
+import { ConversationType, MessageStatus, PaginationMetadata } from "@/common";
 
 export interface ConversationProps {
   id?: string;
@@ -10,14 +10,14 @@ export interface ConversationProps {
 export interface ConversationData {
   id: string;
   type: ConversationType;
-  created_at: Date;
-  updated_at: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface MessageProps {
   id?: string;
-  conversationId: string;
-  senderId: string;
+  conversation_id: string;
+  sender_id: string;
   content: string;
   status: MessageStatus;
   created_at: Date;
@@ -30,15 +30,15 @@ export interface MessageData {
   senderId: string;
   content: string;
   status: MessageStatus;
-  created_at: Date;
-  updated_at: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface ConversationParticipantProps {
   id?: string;
-  conversationId: string;
-  userId: string;
-  lastReadAt: Date | null;
+  conversation_id: string;
+  user_id: string;
+  last_read_at: Date | null;
   created_at: Date;
 }
 
@@ -47,7 +47,7 @@ export interface ConversationParticipantData {
   conversationId: string;
   userId: string;
   lastReadAt: Date | null;
-  created_at: Date;
+  createdAt: Date;
 }
 
 export interface SendMessageData {
@@ -68,9 +68,7 @@ export interface GetConversationsData {
 
 export interface GetMessagesData {
   messages: MessageData[];
-  total: number;
-  page: number;
-  limit: number;
+  pagination: PaginationMetadata;
 }
 
 export interface ParticipantItem {

@@ -12,26 +12,26 @@ import { Collections } from "@/common";
 import { Conversation } from "./conversation.entity";
 
 @Entity(Collections.CONVERSATION_PARTICIPANTS)
-@Unique(["conversationId", "userId"])
-@Index(["userId"])
-@Index(["conversationId"])
+@Unique(["conversation_id", "user_id"])
+@Index(["user_id"])
+@Index(["conversation_id"])
 export class ConversationParticipant {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
   @Column({ type: "uuid" })
-  conversationId: string;
+  conversation_id: string;
 
   @Column({ type: "uuid" })
-  userId: string;
+  user_id: string;
 
   @Column({ type: "timestamptz", nullable: true })
-  lastReadAt: Date | null;
+  last_read_at: Date | null;
 
   @CreateDateColumn({ type: "timestamptz" })
-  createdAt: Date;
+  created_at: Date;
 
   @ManyToOne(() => Conversation, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "conversationId" })
+  @JoinColumn({ name: "conversation_id" })
   conversation: Conversation;
 }

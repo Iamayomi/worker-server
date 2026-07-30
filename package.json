@@ -19,8 +19,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "docs:serve": "swagger-ui-serve docs/openapi.json",
-    "seed:super-admin": "ts-node -r tsconfig-paths/register scripts/seed-super-admin.ts",
-    "seed": "NODE_ENV=local ts-node -r tsconfig-paths/register src/cli/seed.command.ts",
+    "seed:super-admin": "node --env-file .env --import tsx scripts/seed-super-admin.ts",
+    "seed": "NODE_ENV=local node --import tsx scripts/seed.ts",
     "migrate": "./scripts/migrate-database.sh",
     "migrate:fresh": "FORCE_RESEED=true ./scripts/migrate-database.sh"
   },
@@ -47,6 +47,7 @@
     "compression": "^1.8.1",
     "eventemitter2": "^6.4.9",
     "express": "^5.2.1",
+    "firebase-admin": "^14.2.0",
     "google-auth-library": "^10.9.1",
     "helmet": "^8.3.0",
     "ioredis": "^5.11.1",

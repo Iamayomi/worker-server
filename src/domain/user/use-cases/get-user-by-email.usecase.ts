@@ -1,18 +1,20 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { GetUserByEmailDto } from "@/presentation/user/dto/user.dto";
 import { GetUserByEmailData } from "../interface/user.interface";
 
+/**
+ * GetUserByEmailUseCase
+ * Looks up a user by their email address
+ */
 @Injectable()
 export class GetUserByEmailUseCase {
   private readonly logger = new StructuredLogger(GetUserByEmailUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
   ) {}
 

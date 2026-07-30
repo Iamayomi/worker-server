@@ -29,7 +29,6 @@ The Partner module enables organizations like universities, recruitment agencies
 - Logo
 - Contact Person (First Name, Last Name)
 - Phone
-- Verification Status
 
 ## Features
 
@@ -94,7 +93,6 @@ Partners can connect with clients on the platform.
 GET    /partner/profile
 PATCH  /partner/profile
 PATCH  /partner/logo
-POST   /partner/verification
 GET    /partner/referrals
 POST   /partner/referrals
 GET    /partner/referrals/:id

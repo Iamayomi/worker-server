@@ -23,10 +23,14 @@
 
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Repository, MoreThanOrEqual } from "typeorm";
 import { User } from "./user.entity";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
-import { UpdateUserData } from "@/domain/user/interface/user.interface";
+import {
+  UpdateUserData,
+  UserListItem,
+  UserData,
+} from "@/domain/user/interface/user.interface";
 import { TypeOrmBaseRepository } from "../base";
 import { UserStatus, UserRole, AccountType } from "@/common";
 
@@ -68,13 +72,9 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   /**
    * Save domain user entity
    */
-  async save(user: DomainUser): Promise<DomainUser> {
-    const props = user.snapshot();
-    const entity = await this.userRepository.findOne({
-      where: { id: props.id },
-    });
-    if (!entity) throw new Error("User not found");
-    Object.assign(entity, {
+  toPersistence(domain: DomainUser): Partial<User> {
+    const props = domain.snapshot();
+    return {
       email: props.email,
       password_hash: props.password_hash,
       account_type: props.account_type,
@@ -84,11 +84,21 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       email_verified: props.email_verified,
       phone_verified: props.phone_verified,
       status: props.status,
+      temp_password: props.temp_password,
       invited_by: props.invited_by,
       invited_at: props.invited_at,
       last_login_at: props.last_login_at,
       total_invited: props.total_invited,
+    };
+  }
+
+  async save(user: DomainUser): Promise<DomainUser> {
+    const props = user.snapshot();
+    const entity = await this.userRepository.findOne({
+      where: { id: props.id },
     });
+    if (!entity) throw new Error("User not found");
+    Object.assign(entity, this.toPersistence(user));
     const saved = await this.userRepository.save(entity);
     return this.toDomain(saved);
   }
@@ -203,18 +213,105 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
     pendingUsers: number;
     suspendedUsers: number;
   }> {
-    const totalUsers = await this.userRepository.count();
-    const activeUsers = await this.userRepository.count({
-      where: { status: UserStatus.ACTIVE },
+    const totalUsers = await this.count();
+    const activeUsers = await this.count({ status: UserStatus.ACTIVE });
+    const pendingUsers = await this.count({
+      status: UserStatus.PENDING_VERIFICATION,
     });
-    const pendingUsers = await this.userRepository.count({
-      where: { status: UserStatus.PENDING_VERIFICATION },
-    });
-    const suspendedUsers = await this.userRepository.count({
-      where: { status: UserStatus.SUSPENDED },
-    });
+    const suspendedUsers = await this.count({ status: UserStatus.SUSPENDED });
 
     return { totalUsers, activeUsers, pendingUsers, suspendedUsers };
+  }
+
+  /**
+   * Find users with pagination, returning UserListItem[]
+   */
+  async findAllPaginated(
+    filters: { email?: string },
+    page: number,
+    limit: number,
+  ): Promise<{ users: UserListItem[]; total: number }> {
+    const qb = this.userRepository
+      .createQueryBuilder("u")
+      .select("u.id", "id")
+      .addSelect("u.email", "email")
+      .addSelect("u.status", "status")
+      .addSelect("u.roles", "roles")
+      .addSelect("u.email_verified", "email_verified")
+      .addSelect("u.created_at", "created_at");
+
+    if (filters.email) {
+      qb.where("u.email = :email", { email: filters.email });
+    }
+
+    const total = await qb.clone().getCount();
+    const users = await qb
+      .clone()
+      .orderBy("u.created_at", "DESC")
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany();
+
+    return { users, total };
+  }
+
+  /**
+   * Find invitees by inviter id, returning UserData[]
+   */
+  async findInviteesByInviterId(
+    inviterId: string,
+    page: number,
+    limit: number,
+  ): Promise<{ invitees: UserData[]; total: number }> {
+    const total = await this.userRepository.count({
+      where: { invited_by: inviterId },
+    });
+    const invitees = await this.userRepository
+      .createQueryBuilder("u")
+      .select("u.id", "id")
+      .addSelect("u.email", "email")
+      .addSelect("u.account_type", "accountType")
+      .addSelect("u.roles", "roles")
+      .addSelect("u.registration_step", "registrationStep")
+      .addSelect("u.registration_status", "registrationStatus")
+      .addSelect("u.email_verified", "emailVerified")
+      .addSelect("u.phone_verified", "phoneVerified")
+      .addSelect("u.status", "status")
+      .addSelect("u.temp_password", "tempPassword")
+      .addSelect("u.invited_by", "invitedBy")
+      .addSelect("u.invited_at", "invitedAt")
+      .addSelect("u.last_login_at", "lastLoginAt")
+      .addSelect("u.total_invited", "totalInvited")
+      .addSelect("u.created_at", "createdAt")
+      .addSelect("u.updated_at", "updatedAt")
+      .where("u.invited_by = :inviterId", { inviterId })
+      .orderBy("u.created_at", "DESC")
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany();
+
+    return { invitees, total };
+  }
+
+  /**
+   * Check if user has any of the given roles
+   */
+  async hasAnyRole(id: string, allowedRoles: UserRole[]): Promise<boolean> {
+    const count = await this.userRepository
+      .createQueryBuilder("user")
+      .where("user.id = :id", { id })
+      .andWhere("user.roles && :roles::varchar[]", { roles: allowedRoles })
+      .getCount();
+    return count > 0;
+  }
+
+  /**
+   * Count users created since a given date
+   */
+  async countCreatedSince(date: Date): Promise<number> {
+    return this.userRepository.count({
+      where: { created_at: MoreThanOrEqual(date) },
+    });
   }
 
   /**
@@ -232,10 +329,11 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       email_verified: entity.email_verified,
       phone_verified: entity.phone_verified,
       status: entity.status,
+      temp_password: entity.temp_password,
       invited_by: entity.invited_by,
       invited_at: entity.invited_at,
       last_login_at: entity.last_login_at,
-      total_invited: entity.total_invited ?? 0,
+      total_invited: entity.total_invited,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     });

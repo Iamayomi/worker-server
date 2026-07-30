@@ -10,8 +10,10 @@ export class User {
   private constructor(private readonly props: UserProps) {}
 
   static create(
-    props: Omit<UserProps, "id" | "created_at" | "updated_at" | "total_invited"> & {
-      id?: string;
+    props: Omit<
+      UserProps,
+      "id" | "created_at" | "updated_at" | "total_invited"
+    > & {
       total_invited?: number;
     },
   ): User {
@@ -24,6 +26,7 @@ export class User {
         props.registration_status || RegistrationStatus.IN_PROGRESS,
       email_verified: props.email_verified ?? false,
       phone_verified: props.phone_verified ?? false,
+      temp_password: props.temp_password ?? false,
       total_invited: props.total_invited ?? 0,
       created_at: now,
       updated_at: now,
@@ -113,6 +116,7 @@ export class User {
       emailVerified: this.props.email_verified,
       phoneVerified: this.props.phone_verified,
       status: this.props.status,
+      tempPassword: this.props.temp_password,
       invitedBy: this.props.invited_by,
       invitedAt: this.props.invited_at,
       lastLoginAt: this.props.last_login_at,

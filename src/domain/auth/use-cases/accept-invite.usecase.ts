@@ -1,14 +1,10 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { OtpType, UserStatus, RegistrationStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
-import {
-  USER_REPOSITORY,
-  OTP_REPOSITORY,
-} from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
@@ -16,14 +12,17 @@ import { AcceptInviteDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata, AcceptInviteData } from "../interface/auth.interface";
 
+/**
+ * AcceptInviteUseCase
+ * Accepts invitation, creates user account with temporary password
+ * Validates invitation token, sets password hash, activates user, generates JWT tokens and session
+ */
 @Injectable()
 export class AcceptInviteUseCase {
   private readonly logger = new StructuredLogger(AcceptInviteUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly authPublisher: AuthEventPublisher,
@@ -36,7 +35,7 @@ export class AcceptInviteUseCase {
     payload?: AuthMetadata,
   ): Promise<IApiResponse<AcceptInviteData>> {
     try {
-      const { token, email, password, first_name, last_name, phone } = data;
+      const { token, email, password } = data;
 
       // Find and validate OTP
       const otp = await this.otpRepo.findByReference(token);

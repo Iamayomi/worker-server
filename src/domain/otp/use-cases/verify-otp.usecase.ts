@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import {
@@ -7,17 +7,19 @@ import {
   createBadRequestError,
 } from "@/common/responses";
 import { OtpStatus } from "@/common";
-import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { VerifyOtpDto } from "@/presentation/otp/dto/otp.dto";
 import { VerifyOtpData } from "../interface/otp.interface";
 
+/**
+ * VerifyOtpUseCase
+ * Verifies OTP code against stored value, checks expiry
+ */
 @Injectable()
 export class VerifyOtpUseCase {
   private readonly logger = new StructuredLogger(VerifyOtpUseCase.name);
 
   constructor(
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
   ) {}
 

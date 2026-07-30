@@ -7,6 +7,7 @@ import { EmailProcessor } from "./email.processor";
 import { NotificationProcessor } from "./notification.processor";
 import { FileUploadProcessor } from "./file-upload.processor";
 import { QueueService } from "./queue.service";
+import { PushNotificationService } from "../notification/push-notification.service";
 import { CloudinaryModule } from "../cloudinary/cloudinary.module";
 import { ResendModule } from "../resend/resend.module";
 import { SecurityModule } from "../security/security.module";
@@ -59,6 +60,7 @@ import { SecurityModule } from "../security/security.module";
     EmailProcessor,
     NotificationProcessor,
     FileUploadProcessor,
+    PushNotificationService,
   ],
   exports: [QueueService],
 })

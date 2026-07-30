@@ -62,6 +62,9 @@ export class User {
   })
   status: UserStatus;
 
+  @Column({ type: "boolean", default: false })
+  temp_password: boolean;
+
   @Column({ type: "uuid", nullable: true })
   invited_by: string;
 

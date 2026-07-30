@@ -34,6 +34,28 @@ export class NotificationHandler {
     });
   }
 
+  async createPushNotification(data: {
+    userId: string;
+    category: NotificationCategory;
+    title: string;
+    message: string;
+    metadata?: Record<string, any>;
+  }) {
+    this.logger.info("Creating push notification", {
+      userId: data.userId,
+      category: data.category,
+    });
+
+    await this.queueService.addNotificationJob({
+      userId: data.userId,
+      type: NotificationType.PUSH,
+      category: data.category,
+      title: data.title,
+      message: data.message,
+      metadata: data.metadata,
+    });
+  }
+
   async createEmailNotification(data: {
     userId: string;
     email: string;

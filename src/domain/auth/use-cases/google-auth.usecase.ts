@@ -1,19 +1,29 @@
-import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { OAuth2Client } from "google-auth-library";
-import { UserRole, AccountType, UserStatus, AuthProvider, RegistrationStatus } from "@/common";
+import {
+  UserRole,
+  AccountType,
+  UserStatus,
+  AuthProvider,
+  RegistrationStatus,
+} from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
-import { ResponseBuilder, createInternalError } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
+import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { GoogleAuthDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata, GoogleAuthData } from "../interface/auth.interface";
 import { EnvironmentConfig } from "@/config";
 
+/**
+ * GoogleAuthUseCase
+ * Authenticates or creates user via Google OAuth token
+ * Verifies Google ID token server-side, creates user if new, generates JWT tokens and session
+ */
 @Injectable()
 export class GoogleAuthUseCase {
   private readonly logger = new StructuredLogger(GoogleAuthUseCase.name);
@@ -21,7 +31,6 @@ export class GoogleAuthUseCase {
   private readonly googleClientId: string;
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
@@ -46,14 +55,18 @@ export class GoogleAuthUseCase {
 
       const ticketPayload = ticket.getPayload();
       if (!ticketPayload) {
-        throw new UnauthorizedException("Invalid Google token");
+        return ResponseBuilder.error(
+          createBadRequestError("Invalid Google token"),
+        );
       }
 
       const email = ticketPayload.email;
       const emailVerified = ticketPayload.email_verified || false;
 
       if (!email) {
-        throw new UnauthorizedException("Google token missing email");
+        return ResponseBuilder.error(
+          createBadRequestError("Google token missing email"),
+        );
       }
 
       const ip_address = payload?.ip_address;
@@ -160,11 +173,6 @@ export class GoogleAuthUseCase {
       );
     } catch (error) {
       this.logger.error("Google auth failed", error);
-
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
-
       return ResponseBuilder.internalError("Google authentication failed");
     }
   }

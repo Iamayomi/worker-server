@@ -1,15 +1,11 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { RegistrationStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
-import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { TalentRepository } from "@/infrastructure/database/talent/talent.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
-import {
-  USER_REPOSITORY,
-  TALENT_PROFILE_REPOSITORY,
-} from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { CompleteTalentProfileDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
@@ -18,6 +14,11 @@ import {
   CompleteTalentProfileData,
 } from "../interface/auth.interface";
 
+/**
+ * CompleteTalentProfileUseCase
+ * Completes talent profile after registration with additional details
+ * Updates talent profile fields, advances registration step, generates tokens and session
+ */
 @Injectable()
 export class CompleteTalentProfileUseCase {
   private readonly logger = new StructuredLogger(
@@ -25,10 +26,8 @@ export class CompleteTalentProfileUseCase {
   );
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
-    @Inject(TALENT_PROFILE_REPOSITORY)
-    private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly talentRepo: TalentRepository,
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
@@ -58,10 +57,10 @@ export class CompleteTalentProfileUseCase {
         });
       }
 
-      const profile = await this.talentProfileRepo.findByUserId(data.userId);
+      const profile = await this.talentRepo.findByUserId(data.userId);
       if (!profile) {
         return ResponseBuilder.error(
-          createNotFoundError("TalentProfile", "userId", "Profile not found"),
+          createNotFoundError("Talent", "userId", "Profile not found"),
         );
       }
 
@@ -75,7 +74,7 @@ export class CompleteTalentProfileUseCase {
         portfolio_url: data.portfolioUrl,
         linkedin_url: data.linkedinUrl,
       });
-      await this.talentProfileRepo.save(updatedProfile);
+      await this.talentRepo.save(updatedProfile);
 
       const updatedUser = user.update({
         registration_step: 2,

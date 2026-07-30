@@ -1,4 +1,10 @@
-import { UserStatus, UserRole, AccountType, RegistrationStatus } from "@/common";
+import {
+  UserStatus,
+  UserRole,
+  AccountType,
+  RegistrationStatus,
+} from "@/common";
+import { PaginationMeta } from "@/common/utils/query-builder.util";
 
 export interface UserProps {
   id?: string;
@@ -11,6 +17,7 @@ export interface UserProps {
   email_verified: boolean;
   phone_verified: boolean;
   status: UserStatus;
+  temp_password: boolean;
   invited_by?: string;
   invited_at?: Date;
   last_login_at?: Date;
@@ -31,6 +38,7 @@ export type UpdateUserData = Partial<
     | "email_verified"
     | "phone_verified"
     | "status"
+    | "temp_password"
     | "invited_by"
     | "invited_at"
     | "last_login_at"
@@ -47,6 +55,7 @@ export interface UserData {
   emailVerified: boolean;
   phoneVerified: boolean;
   status: UserStatus;
+  tempPassword: boolean;
   invitedBy?: string;
   invitedAt?: Date;
   lastLoginAt?: Date;
@@ -92,10 +101,6 @@ export interface GetAllUsersData {
   };
 }
 
-export interface UpdateUserResponseData {
-  user: UserData;
-}
-
 export interface SuspendUserData {
   user: UserData;
 }
@@ -111,12 +116,31 @@ export interface UploadAvatarData {
 
 export interface ListInviteesData {
   invitees: UserData[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasNext: boolean;
-    hasPrevious: boolean;
-  };
+  pagination: PaginationMeta;
+}
+
+export interface RegistrationChartEntry {
+  date: string;
+  count: number;
+}
+
+export interface InviteUserMetadata {
+  invited_by: string;
+  ip_address?: string;
+  device_info?: string;
+}
+
+export interface InviteUserData {
+  user: UserData;
+  otp_reference: string;
+}
+
+export interface AdminDashboardData {
+  total_users: number;
+  active_users: number;
+  new_users_today: number;
+  total_talents: number;
+  total_clients: number;
+  total_partners: number;
+  registration_chart: RegistrationChartEntry[];
 }

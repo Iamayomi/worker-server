@@ -69,14 +69,6 @@ The Admin Panel provides platform administrators with tools to manage users, con
 - Handle cancellations
 - View subscription analytics
 
-## Verification Management
-
-- Review verification requests
-- Approve or reject verifications
-- View verification documents
-- Manage verification tiers
-- Track verification metrics
-
 ## Trust & Safety
 
 ### Report Users

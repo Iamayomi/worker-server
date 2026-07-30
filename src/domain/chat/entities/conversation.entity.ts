@@ -8,9 +8,7 @@ export class Conversation {
   private constructor(private readonly props: ConversationProps) {}
 
   static create(
-    props: Omit<ConversationProps, "id" | "created_at" | "updated_at"> & {
-      id?: string;
-    },
+    props: Omit<ConversationProps, "id" | "created_at" | "updated_at">,
   ): Conversation {
     const now = new Date();
     return new Conversation({
@@ -65,10 +63,10 @@ export class Conversation {
 
   toJSON(): ConversationData {
     return {
-      id: this.props.id ?? "",
+      id: this.props.id,
       type: this.props.type,
-      created_at: this.props.created_at,
-      updated_at: this.props.updated_at,
+      createdAt: this.props.created_at,
+      updatedAt: this.props.updated_at,
     };
   }
 }

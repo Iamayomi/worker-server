@@ -12,9 +12,22 @@ import { Conversation } from "./chat/conversation.entity";
 import { ConversationParticipant } from "./chat/conversationParticipant.entity";
 import { Message } from "./chat/message.entity";
 import { Notification } from "./notification/notification.entity";
-import { TalentProfileEntity } from "./talent-profile/talent-profile.entity";
-import { ClientProfileEntity } from "./client-profile/client-profile.entity";
-import { PartnerProfileEntity } from "./partner-profile/partner-profile.entity";
+import { TalentEntity } from "./talent/talent.entity";
+import { WorkExperienceEntity } from "./talent-experience/work-experience.entity";
+import { EducationEntity } from "./talent-edu/education.entity";
+import { CertificationEntity } from "./talent-cert/certification.entity";
+import { ClientEntity } from "./client/client.entity";
+import { PartnerEntity } from "./partner/partner.entity";
+import { JobEntity } from "./jobs/job.entity";
+import { ApplicationEntity } from "./applications/application.entity";
+import { AuditEntity } from "./audit/audit.entity";
+import { ResumeEntity } from "./talent-resume/resume.entity";
+import { DeviceTokenEntity } from "./device-token/device-token.entity";
+import { CommunityEntity } from "./community/community.entity";
+import { CommunityMemberEntity } from "./community/community-member.entity";
+import { PostEntity } from "./community/post.entity";
+import { CommentEntity } from "./community/comment.entity";
+import { ReferralEntity } from "./referral/referral.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -24,9 +37,22 @@ import {
   ConversationRepository,
   MessageRepository,
 } from "./chat/chat.repository";
-import { TalentProfileRepository } from "./talent-profile/talent-profile.repository";
-import { ClientProfileRepository } from "./client-profile/client-profile.repository";
-import { PartnerProfileRepository } from "./partner-profile/partner-profile.repository";
+import { TalentRepository } from "./talent/talent.repository";
+import { WorkExperienceRepository } from "./talent-experience/work-experience.repository";
+import { EducationRepository } from "./talent-edu/education.repository";
+import { CertificationRepository } from "./talent-cert/certification.repository";
+import { ClientRepository } from "./client/client.repository";
+import { PartnerRepository } from "./partner/partner.repository";
+import { JobRepository } from "./jobs/job.repository";
+import { ApplicationRepository } from "./applications/application.repository";
+import { AuditRepository } from "./audit/audit.repository";
+import { ResumeRepository } from "./talent-resume/resume.repository";
+import { DeviceTokenRepository } from "./device-token/device-token.repository";
+import { CommunityRepository } from "./community/community.repository";
+import { CommunityMemberRepository } from "./community/community-member.repository";
+import { PostRepository } from "./community/post.repository";
+import { CommentRepository } from "./community/comment.repository";
+import { ReferralRepository } from "./referral/referral.repository";
 
 export class DatabaseConnectionLogger implements OnModuleInit {
   private readonly logger = new StructuredLogger("DatabaseModule");
@@ -48,15 +74,6 @@ export class DatabaseConnectionLogger implements OnModuleInit {
   }
 }
 
-export const USER_REPOSITORY = "USER_REPOSITORY";
-export const OTP_REPOSITORY = "OTP_REPOSITORY";
-export const CONVERSATION_REPOSITORY = "CONVERSATION_REPOSITORY";
-export const MESSAGE_REPOSITORY = "MESSAGE_REPOSITORY";
-export const NOTIFICATION_REPOSITORY = "NOTIFICATION_REPOSITORY";
-export const TALENT_PROFILE_REPOSITORY = "TALENT_PROFILE_REPOSITORY";
-export const CLIENT_PROFILE_REPOSITORY = "CLIENT_PROFILE_REPOSITORY";
-export const PARTNER_PROFILE_REPOSITORY = "PARTNER_PROFILE_REPOSITORY";
-
 @Global()
 @Module({
   imports: [
@@ -72,9 +89,22 @@ export const PARTNER_PROFILE_REPOSITORY = "PARTNER_PROFILE_REPOSITORY";
       ConversationParticipant,
       Message,
       Notification,
-      TalentProfileEntity,
-      ClientProfileEntity,
-      PartnerProfileEntity,
+      TalentEntity,
+      WorkExperienceEntity,
+      EducationEntity,
+      CertificationEntity,
+      ClientEntity,
+      PartnerEntity,
+      JobEntity,
+      ApplicationEntity,
+      AuditEntity,
+      ResumeEntity,
+      DeviceTokenEntity,
+      CommunityEntity,
+      CommunityMemberEntity,
+      PostEntity,
+      CommentEntity,
+      ReferralEntity,
     ]),
   ],
   providers: [
@@ -83,27 +113,22 @@ export const PARTNER_PROFILE_REPOSITORY = "PARTNER_PROFILE_REPOSITORY";
     ConversationRepository,
     MessageRepository,
     NotificationRepository,
-    TalentProfileRepository,
-    ClientProfileRepository,
-    PartnerProfileRepository,
-
-    { provide: USER_REPOSITORY, useExisting: UserRepository },
-    { provide: OTP_REPOSITORY, useExisting: OtpRepository },
-    { provide: CONVERSATION_REPOSITORY, useExisting: ConversationRepository },
-    { provide: MESSAGE_REPOSITORY, useExisting: MessageRepository },
-    { provide: NOTIFICATION_REPOSITORY, useExisting: NotificationRepository },
-    {
-      provide: TALENT_PROFILE_REPOSITORY,
-      useExisting: TalentProfileRepository,
-    },
-    {
-      provide: CLIENT_PROFILE_REPOSITORY,
-      useExisting: ClientProfileRepository,
-    },
-    {
-      provide: PARTNER_PROFILE_REPOSITORY,
-      useExisting: PartnerProfileRepository,
-    },
+    TalentRepository,
+    WorkExperienceRepository,
+    EducationRepository,
+    CertificationRepository,
+    ClientRepository,
+    PartnerRepository,
+    JobRepository,
+    ApplicationRepository,
+    AuditRepository,
+    ResumeRepository,
+    DeviceTokenRepository,
+    CommunityRepository,
+    CommunityMemberRepository,
+    PostRepository,
+    CommentRepository,
+    ReferralRepository,
 
     DatabaseConnectionLogger,
   ],
@@ -114,17 +139,23 @@ export const PARTNER_PROFILE_REPOSITORY = "PARTNER_PROFILE_REPOSITORY";
     ConversationRepository,
     MessageRepository,
     NotificationRepository,
-    TalentProfileRepository,
-    ClientProfileRepository,
-    PartnerProfileRepository,
-    USER_REPOSITORY,
-    OTP_REPOSITORY,
-    CONVERSATION_REPOSITORY,
-    MESSAGE_REPOSITORY,
-    NOTIFICATION_REPOSITORY,
-    TALENT_PROFILE_REPOSITORY,
-    CLIENT_PROFILE_REPOSITORY,
-    PARTNER_PROFILE_REPOSITORY,
+    TalentRepository,
+    WorkExperienceRepository,
+    EducationRepository,
+    CertificationRepository,
+    ClientRepository,
+    PartnerRepository,
+    JobRepository,
+    ApplicationRepository,
+    AuditRepository,
+    ResumeRepository,
+    DeviceTokenRepository,
+    CommunityRepository,
+    CommunityMemberRepository,
+    PostRepository,
+    CommentRepository,
+    ReferralRepository,
+
     DatabaseConnectionLogger,
   ],
 })

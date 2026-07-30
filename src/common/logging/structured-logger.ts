@@ -197,11 +197,7 @@ export class StructuredLogger {
   /**
    * Log at ERROR level
    */
-  error(
-    message: string,
-    error?: unknown,
-    data?: Record<string, any>,
-  ): void {
+  error(message: string, error?: unknown, data?: Record<string, any>): void {
     let errorObj: Error | undefined;
     let extraData = data;
 

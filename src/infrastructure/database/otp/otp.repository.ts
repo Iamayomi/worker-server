@@ -38,24 +38,32 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
     super(otpRepository);
   }
 
+  toPersistence(domain: Otp): Partial<OtpCode> {
+    const props = domain.snapshot();
+    return {
+      reference: props.reference,
+      otp: props.otp,
+      userId: props.user_id,
+      email: props.email,
+      type: props.type,
+      status: props.status,
+      attempts: props.attempts,
+      maxAttempts: props.max_attempts,
+      expiresAt: props.expires_at,
+      verifiedAt: props.verified_at,
+    };
+  }
+
   /**
    * Save domain OTP entity
    */
-  async save(otp: Otp): Promise<Otp> {
-    const props = otp.snapshot();
-    await this.otpRepository.update(
-      { reference: props.reference },
-      {
-        status: props.status,
-        attempts: props.attempts,
-        verifiedAt: props.verifiedAt,
-      },
-    );
-    const entity = await this.otpRepository.findOne({
-      where: { reference: props.reference },
-    });
-    if (!entity) throw new Error("OTP not found after save");
-    return this.toDomain(entity);
+  async save(domain: Otp): Promise<Otp> {
+    const props = domain.snapshot();
+    const entity = await this.otpRepository.findOne({ where: { id: props.id } });
+    if (!entity) throw new Error("OTP not found");
+    Object.assign(entity, this.toPersistence(domain));
+    const saved = await this.otpRepository.save(entity);
+    return this.toDomain(saved);
   }
 
   /**
@@ -258,14 +266,14 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
       id: entity.id,
       reference: entity.reference,
       otp: entity.otp,
-      userId: entity.userId,
+      user_id: entity.userId,
       email: entity.email,
       type: entity.type,
       status: entity.status,
       attempts: entity.attempts,
-      maxAttempts: entity.maxAttempts,
-      expiresAt: entity.expiresAt,
-      verifiedAt: entity.verifiedAt,
+      max_attempts: entity.maxAttempts,
+      expires_at: entity.expiresAt,
+      verified_at: entity.verifiedAt,
       created_at: entity.createdAt,
       updated_at: entity.updatedAt,
     });

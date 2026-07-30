@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import {
@@ -6,7 +6,6 @@ import {
   createInternalError,
   createNotFoundError,
 } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { QueueService } from "@/infrastructure/queue/queue.service";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { UploadAvatarDto } from "@/presentation/upload/dto/upload.dto";
@@ -25,7 +24,6 @@ export class UploadAvatarUseCase {
   private readonly MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
     private readonly queueService: QueueService,
   ) {}

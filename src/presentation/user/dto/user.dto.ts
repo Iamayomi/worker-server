@@ -1,19 +1,15 @@
-import { IsString, IsOptional, IsEmail, IsUUID, IsNotEmpty, MinLength, MaxLength, Min, Max } from "class-validator";
+import {
+  IsString,
+  IsOptional,
+  IsEmail,
+  IsUUID,
+  IsNotEmpty,
+  IsNumber,
+  Min,
+  Max,
+} from "class-validator";
+import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-
-export class UpdateUserDto {
-  @ApiPropertyOptional({ example: "john.doe@example.com" })
-  @IsOptional()
-  @IsEmail()
-  email?: string;
-
-  @ApiPropertyOptional({ example: "newpassword123" })
-  @IsOptional()
-  @IsString()
-  @MinLength(8)
-  @MaxLength(255)
-  password_hash?: string;
-}
 
 export class GetUserDto {
   @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
@@ -56,6 +52,23 @@ export class ListInviteesDto {
 
   @ApiPropertyOptional({ default: 10 })
   @IsOptional()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class ListInviteesQueryDto {
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
   @Min(1)
   @Max(100)
   limit?: number;

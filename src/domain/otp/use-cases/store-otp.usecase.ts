@@ -1,20 +1,22 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
-import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { StoreOtpDto } from "@/presentation/otp/dto/otp.dto";
 import { StoreOtpData } from "../interface/otp.interface";
 
+/**
+ * StoreOtpUseCase
+ * Stores a new OTP code for email verification
+ */
 @Injectable()
 export class StoreOtpUseCase {
   private readonly logger = new StructuredLogger(StoreOtpUseCase.name);
 
   constructor(
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
     private readonly otpUtil: OtpUtil,
   ) {}
@@ -33,23 +35,23 @@ export class StoreOtpUseCase {
       const otpEntity = Otp.create({
         reference,
         otp: code,
-        userId,
+        user_id: userId,
         email,
         type,
-        expiresAt,
+        expires_at: expiresAt,
       });
 
       const otpProps = otpEntity.snapshot();
       const savedEntity = await this.otpRepo.create({
         reference: otpProps.reference,
         otp: otpProps.otp,
-        userId: otpProps.userId,
+        userId: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
         status: otpProps.status,
         attempts: otpProps.attempts,
-        maxAttempts: otpProps.maxAttempts,
-        expiresAt: otpProps.expiresAt,
+        maxAttempts: otpProps.max_attempts,
+        expiresAt: otpProps.expires_at,
       });
       const saved = this.otpRepo.toDomain(savedEntity);
 

@@ -2,10 +2,12 @@ import {
   INestApplication,
   Injectable,
   Logger,
+  Optional,
   RequestMethod,
   ValidationPipe,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { SeedService } from "../infrastructure/seed/seed.service";
 import compression from "compression";
 import helmet from "helmet";
 import express from "express";
@@ -47,27 +49,33 @@ export class ApplicationBootstrap
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig, true>,
     private readonly swaggerBootstrap: SwaggerBootstrap,
+    @Optional() private readonly seedService?: SeedService,
   ) {}
 
   /**
    * Initialize the application
    */
-  initialize(app: INestApplication): Promise<void> {
+  async initialize(app: INestApplication): Promise<void> {
     this.logger.log("Initializing Worker API ...");
 
     try {
       // Configure application
       this.configure(app);
 
+      // Run seed if enabled
+      if (process.env.RUN_SEED === "true" && this.seedService) {
+        this.logger.log("RUN_SEED detected — seeding database...");
+        await this.seedService.seed();
+      }
+
       this.logger.log("Worker API initialization completed successfully");
-      return Promise.resolve();
     } catch (error) {
       this.logger.error("Worker API initialization failed:", error);
       const message =
         error instanceof Error
           ? error
           : new Error("Worker API initialization failed");
-      return Promise.reject(message);
+      throw message;
     }
   }
 

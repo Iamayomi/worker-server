@@ -26,7 +26,7 @@ export class AuthEventPublisher {
     correlationId?: string,
   ) {
     await this.eventBus.publish(
-      new UserRegisteredEvent(userId, email, fullName, correlationId),
+      new UserRegisteredEvent(userId, email, accountType, fullName, correlationId),
     );
   }
 

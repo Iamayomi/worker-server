@@ -1,18 +1,17 @@
 export enum UserRole {
-  USER = "USER",
+  USER = "user",
 
-  TALENT = "TALENT",
+  TALENT = "talent",
 
-  CLIENT_OWNER = "CLIENT_OWNER",
-  CLIENT_ADMIN = "CLIENT_ADMIN",
-  CLIENT_RECRUITER = "CLIENT_RECRUITER",
+  CLIENT_OWNER = "client_owner",
+  CLIENT_ADMIN = "client_admin",
+  CLIENT_RECRUITER = "client_recruiter",
 
-  PARTNER_OWNER = "PARTNER_OWNER",
-  PARTNER_ADMIN = "PARTNER_ADMIN",
-  PARTNER_MEMBER = "PARTNER_MEMBER",
+  PARTNER_OWNER = "partner_owner",
+  PARTNER_ADMIN = "partner_admin",
+  PARTNER_MEMBER = "partner_member",
 
-  SUPER_ADMIN = "SUPER_ADMIN",
-  ADMIN = "ADMIN",
-  SUPPORT = "SUPPORT",
-  MODERATOR = "MODERATOR",
+  SUPER_ADMIN = "super_admin",
+  SUPPORT = "support",
+  MODERATOR = "moderator",
 }

@@ -7,12 +7,15 @@ import {
   ResponseBuilder,
 } from "@/common/responses";
 import { CreateConversationDto } from "@/presentation/gateways/dto/chat.dto";
-import { CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IEventBus, EVENT_BUS } from "@/common";
 import { ChatConversationCreatedEvent } from "@/infrastructure/events/event.interface";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { CreateConversationData } from "../interface/chat.interface";
 
+/**
+ * CreateConversationUseCase
+ * Creates a new conversation between two or more participants
+ */
 @Injectable()
 export class CreateConversationUseCase {
   private readonly logger = new StructuredLogger(
@@ -20,7 +23,6 @@ export class CreateConversationUseCase {
   );
 
   constructor(
-    @Inject(CONVERSATION_REPOSITORY)
     private readonly conversationRepo: ConversationRepository,
     @Inject(EVENT_BUS)
     private readonly eventBus: IEventBus,

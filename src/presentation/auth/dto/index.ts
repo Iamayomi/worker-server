@@ -10,3 +10,5 @@ export * from "./register-client.dto";
 export * from "./register-partner.dto";
 export * from "./complete-talent-profile.dto";
 export * from "./complete-client-profile.dto";
+export * from "./resend-verification.dto";
+export * from "./logout.dto";

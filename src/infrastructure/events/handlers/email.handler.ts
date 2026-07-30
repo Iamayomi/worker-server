@@ -9,14 +9,15 @@ export class EmailHandler {
 
   constructor(private readonly resendService: ResendService) {}
 
-  async sendWelcomeEmail(email: string, name?: string) {
-    this.logger.info("Sending welcome email", { email });
+  async sendWelcomeEmail(email: string, accountType?: string, name?: string) {
+    this.logger.info("Sending welcome email", { email, accountType });
 
     await this.resendService.sendEmail({
       to: email,
       template: EmailTemplateName.WELCOME,
       templateData: {
         name: name || email.split("@")[0],
+        accountType,
         appName: "Worker",
         year: new Date().getFullYear(),
       },

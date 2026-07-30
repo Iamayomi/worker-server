@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "../../../common/logging/structured-logger";
 import { ConversationRepository } from "@/infrastructure/database/chat/chat.repository";
 import {
@@ -7,18 +7,18 @@ import {
   ResponseBuilder,
 } from "@/common/responses";
 import { GetConversationsDto } from "@/presentation/gateways/dto/chat.dto";
-import { CONVERSATION_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { GetConversationsData } from "../interface/chat.interface";
 
+/**
+ * GetConversationsUseCase
+ * Lists all conversations for the authenticated user
+ */
 @Injectable()
 export class GetConversationsUseCase {
   private readonly logger = new StructuredLogger(GetConversationsUseCase.name);
 
-  constructor(
-    @Inject(CONVERSATION_REPOSITORY)
-    private readonly conversationRepo: ConversationRepository,
-  ) {}
+  constructor(private readonly conversationRepo: ConversationRepository) {}
 
   async execute(
     payload: GetConversationsDto,
@@ -41,7 +41,7 @@ export class GetConversationsUseCase {
       });
 
       return ResponseBuilder.success(
-        { conversations: conversations.map(c => c.toJSON()) },
+        { conversations },
         "Conversations retrieved successfully",
         200,
       );

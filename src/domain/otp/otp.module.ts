@@ -5,6 +5,7 @@ import { VerifyOtpReferenceUseCase } from "./use-cases/verify-otp-reference.usec
 import { SendOtpToEmailUseCase } from "./use-cases/send-otp-to-email.usecase";
 import { QueueModule } from "@/infrastructure/queue/queue.module";
 import { OtpUtil } from "@/common/utils/otp.util";
+import { OtpPolicy } from "./policies/otp.policy";
 
 const useCases = [
   StoreOtpUseCase,
@@ -15,7 +16,7 @@ const useCases = [
 
 @Module({
   imports: [QueueModule],
-  providers: [...useCases, OtpUtil],
-  exports: [...useCases],
+  providers: [...useCases, OtpUtil, OtpPolicy],
+  exports: [...useCases, OtpPolicy],
 })
 export class OtpModule {}

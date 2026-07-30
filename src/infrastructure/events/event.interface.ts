@@ -14,6 +14,7 @@ export class UserRegisteredEvent extends DomainEvent {
   constructor(
     public readonly userId: string,
     public readonly email: string,
+    public readonly accountType: string,
     public readonly fullName?: string,
     correlationId?: string,
   ) {

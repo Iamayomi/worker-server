@@ -4,6 +4,7 @@ import { Job } from "bullmq";
 import { NotificationRepository } from "../database/notification/notification.repository";
 import { NotificationStatus } from "../database/notification/notification.entity";
 import { ResendService } from "../resend/resend.service";
+import { PushNotificationService } from "../notification/push-notification.service";
 import { QueueName, EmailTemplateName } from "@/common";
 
 export interface NotificationJobData {
@@ -25,6 +26,7 @@ export class NotificationProcessor extends WorkerHost {
   constructor(
     private readonly notificationRepo: NotificationRepository,
     private readonly resendService: ResendService,
+    private readonly pushNotificationService: PushNotificationService,
   ) {
     super();
   }
@@ -60,6 +62,19 @@ export class NotificationProcessor extends WorkerHost {
           notification.id,
           result.success ? NotificationStatus.SENT : NotificationStatus.FAILED,
           result.id,
+        );
+      } else if (job.data.type === "push") {
+        // Push notification — send via push service
+        const sent = await this.pushNotificationService.send({
+          userId: job.data.userId,
+          title: job.data.title,
+          body: job.data.message,
+          data: job.data.metadata,
+        });
+
+        await this.notificationRepo.updateStatus(
+          notification.id,
+          sent ? NotificationStatus.SENT : NotificationStatus.FAILED,
         );
       } else {
         // In-app notification — mark as sent immediately

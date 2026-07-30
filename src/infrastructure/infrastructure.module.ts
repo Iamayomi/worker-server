@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
+import { PasswordUtils } from "@/common/utils/password.utils";
 import {
   BearerTokenGuard,
   JwtGenerationService,
@@ -14,10 +15,12 @@ import { CloudinaryModule } from "./cloudinary/cloudinary.module";
 import { DatabaseModule } from "./database";
 import { ResendModule } from "./resend/resend.module";
 import { QueueModule } from "./queue/queue.module";
+import { SeedModule } from "./seed/seed.module";
 
 @Module({
   imports: [
     DatabaseModule,
+    SeedModule,
 
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
@@ -41,6 +44,7 @@ import { QueueModule } from "./queue/queue.module";
     BearerTokenGuard,
     WsJwtGuard,
     WsRateLimitGuard,
+    PasswordUtils,
   ],
   exports: [
     DatabaseModule,
@@ -50,11 +54,13 @@ import { QueueModule } from "./queue/queue.module";
     BearerTokenGuard,
     WsJwtGuard,
     WsRateLimitGuard,
+    PasswordUtils,
     JwtModule,
     CacheModule,
     CloudinaryModule,
     ResendModule,
     QueueModule,
+    SeedModule,
   ],
 })
 export class InfrastructureModule {}

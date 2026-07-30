@@ -1,28 +1,37 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { OtpType, OtpStatus, UserStatus } from "@/common";
+import { Injectable } from "@nestjs/common";
+import { OtpType, OtpStatus, UserStatus, AuthProvider } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
+import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
+import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { ResponseBuilder, createBadRequestError } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
-import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { VerifyEmailDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
+import { AuthMetadata, VerifyEmailData } from "../interface/auth.interface";
 
+/**
+ * VerifyEmailUseCase
+ * Verifies user email using OTP code, marks email as verified
+ * Validates OTP reference/code/email match, updates user status to active, emits verified event
+ */
 @Injectable()
 export class VerifyEmailUseCase {
   private readonly logger = new StructuredLogger(VerifyEmailUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
+    private readonly jwtService: JwtGenerationService,
+    private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
   ) {}
 
-  async execute(payload: VerifyEmailDto): Promise<IApiResponse<null>> {
+  async execute(
+    payload: VerifyEmailDto,
+    metadata?: AuthMetadata,
+  ): Promise<IApiResponse<VerifyEmailData>> {
     try {
       const { reference, otp, email } = payload;
 
@@ -73,23 +82,75 @@ export class VerifyEmailUseCase {
 
       // Update user email verification status
       const user = await this.userRepo.findByIdDomain(otpEntity.userId);
-      if (user) {
-        await this.userRepo.save(
-          user.update({
-            email_verified: true,
-            status: UserStatus.ACTIVE,
-          }),
-        );
+      if (!user) {
+        return ResponseBuilder.error(createBadRequestError("User not found"));
       }
 
-      // Emit event
-      await this.authPublisher.emailVerified(otpEntity.userId, email);
+      await this.userRepo.save(
+        user.update({
+          email_verified: true,
+          status: UserStatus.ACTIVE,
+        }),
+      );
 
-      this.logger.info("Email verified successfully", {
-        userId: otpEntity.userId,
+      // Generate tokens and create session (sign the user in)
+      const tokens = await this.jwtService.generateTokens({
+        id: user.id,
+        email: user.email,
+        accountType: user.account_type,
+        roles: user.roles,
       });
 
-      return ResponseBuilder.success(null, "Email verified successfully");
+      const deviceInfo = metadata?.device_info || "email-verification";
+      const ipAddress = metadata?.ip_address || "";
+
+      const knownDevice = await this.sessionService.isKnownDevice(
+        user.id,
+        deviceInfo,
+      );
+      const isNewDevice = !knownDevice;
+
+      const session = await this.sessionService.createSession({
+        user_id: user.id,
+        device_info: deviceInfo,
+        ip_address: ipAddress,
+        refresh_token: tokens.refresh_token,
+      });
+
+      await this.sessionService.mapTokenToSession(
+        session.session_id,
+        tokens.access_jti,
+        tokens.expires_in,
+      );
+
+      // Emit events
+      await this.authPublisher.emailVerified(user.id, email);
+      await this.authPublisher.userLogin(
+        user.id,
+        email,
+        AuthProvider.EMAIL,
+        ipAddress,
+        deviceInfo,
+        isNewDevice,
+      );
+
+      this.logger.info("Email verified and user signed in", {
+        userId: user.id,
+      });
+
+      return ResponseBuilder.success(
+        {
+          user: user.toJSON(),
+          tokens: {
+            access_token: tokens.access_token,
+            refresh_token: tokens.refresh_token,
+            expires_in: tokens.expires_in,
+            token_type: tokens.token_type,
+          },
+          session_id: session.session_id,
+        },
+        "Email verified successfully",
+      );
     } catch (error) {
       this.logger.error("Verify email failed", error);
       return ResponseBuilder.internalError("Failed to verify email");

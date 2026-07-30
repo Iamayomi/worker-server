@@ -22,9 +22,10 @@ import { ForgotPasswordUseCase } from "@/domain/auth/use-cases/forgot-password.u
 import { ResetPasswordUseCase } from "@/domain/auth/use-cases/reset-password.usecase";
 import { VerifyEmailUseCase } from "@/domain/auth/use-cases/verify-email.usecase";
 import { GoogleAuthUseCase } from "@/domain/auth/use-cases/google-auth.usecase";
-import { InviteUserUseCase } from "@/domain/auth/use-cases/invite-user.usecase";
+import { InviteUserUseCase } from "@/domain/user/use-cases/invite-user.usecase";
 import { AcceptInviteUseCase } from "@/domain/auth/use-cases/accept-invite.usecase";
 import { RegisterTalentUseCase } from "@/domain/auth/use-cases/register-talent.usecase";
+import { ResendVerificationUseCase } from "@/domain/auth/use-cases/resend-verification.usecase";
 import { CompleteTalentProfileUseCase } from "@/domain/auth/use-cases/complete-talent-profile.usecase";
 import { RegisterClientUseCase } from "@/domain/auth/use-cases/register-client.usecase";
 import { CompleteClientProfileUseCase } from "@/domain/auth/use-cases/complete-client-profile.usecase";
@@ -49,6 +50,8 @@ import {
   RegisterPartnerDto,
   CompleteTalentProfileDto,
   CompleteClientProfileDto,
+  ResendVerificationDto,
+  LogoutDto,
 } from "./dto";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
 
@@ -70,6 +73,7 @@ export class AuthController {
     private readonly registerClientUseCase: RegisterClientUseCase,
     private readonly completeClientProfileUseCase: CompleteClientProfileUseCase,
     private readonly registerPartnerUseCase: RegisterPartnerUseCase,
+    private readonly resendVerificationUseCase: ResendVerificationUseCase,
   ) {}
 
   // =====================================
@@ -79,22 +83,19 @@ export class AuthController {
   @Public()
   @Post("register/talent")
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Register as a talent (step 1)" })
+  @ApiOperation({ summary: "Register as a talent (step 1)", description: "Creates a new talent user account with email/password, generates an email verification OTP, and queues a verification email. Returns a registration reference for step 2 profile completion." })
   @ApiBody({ type: RegisterTalentDto })
   @ApiResponse({ status: HttpStatus.CREATED, description: "Talent registered successfully" })
   @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
-  async registerTalent(@Body() dto: RegisterTalentDto, @Req() req: Request) {
-    return this.registerTalentUseCase.execute(dto, {
-      ip_address: req.ip,
-      device_info: req.headers["user-agent"],
-    });
+  async registerTalent(@Body() dto: RegisterTalentDto) {
+    return this.registerTalentUseCase.execute(dto);
   }
 
   @Post("register/talent/profile")
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Complete talent profile (step 2)" })
+  @ApiOperation({ summary: "Complete talent profile (step 2)", description: "Completes the talent profile with professional details (title, experience, skills, preferences). Advances registration step and issues JWT tokens for the authenticated user." })
   @ApiBody({ type: CompleteTalentProfileDto })
   async completeTalentProfile(
     @Body() dto: CompleteTalentProfileDto,
@@ -110,22 +111,19 @@ export class AuthController {
   @Public()
   @Post("register/client")
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Register as a client (step 1)" })
+  @ApiOperation({ summary: "Register as a client (step 1)", description: "Creates a new client user account with email/password, generates an email verification OTP, and queues a verification email. Returns a registration reference for step 2 company profile completion." })
   @ApiBody({ type: RegisterClientDto })
   @ApiResponse({ status: HttpStatus.CREATED, description: "Client registered successfully" })
   @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
-  async registerClient(@Body() dto: RegisterClientDto, @Req() req: Request) {
-    return this.registerClientUseCase.execute(dto, {
-      ip_address: req.ip,
-      device_info: req.headers["user-agent"],
-    });
+  async registerClient(@Body() dto: RegisterClientDto) {
+    return this.registerClientUseCase.execute(dto);
   }
 
   @Post("register/client/company")
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Complete client profile (step 2)" })
+  @ApiOperation({ summary: "Complete client profile (step 2)", description: "Completes the client profile with company details (name, industry, size, website, description). Advances registration step and issues JWT tokens for the authenticated user." })
   @ApiBody({ type: CompleteClientProfileDto })
   async completeClientProfile(
     @Body() dto: CompleteClientProfileDto,
@@ -141,15 +139,12 @@ export class AuthController {
   @Public()
   @Post("register/partner")
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Register as a partner (single step)" })
+  @ApiOperation({ summary: "Register as a partner (step 1)", description: "Creates a new partner user account with email/password, generates an email verification OTP, and queues a verification email. Returns a registration reference for next steps." })
   @ApiBody({ type: RegisterPartnerDto })
   @ApiResponse({ status: HttpStatus.CREATED, description: "Partner registered successfully" })
   @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
-  async registerPartner(@Body() dto: RegisterPartnerDto, @Req() req: Request) {
-    return this.registerPartnerUseCase.execute(dto, {
-      ip_address: req.ip,
-      device_info: req.headers["user-agent"],
-    });
+  async registerPartner(@Body() dto: RegisterPartnerDto) {
+    return this.registerPartnerUseCase.execute(dto);
   }
 
   // =====================================
@@ -432,7 +427,7 @@ export class AuthController {
   async logout(@Req() req: Request) {
     const authHeader = req.headers.authorization;
     const token = authHeader?.replace("Bearer ", "") || "";
-    return this.logoutUseCase.execute({ access_token: token });
+    return this.logoutUseCase.execute({ access_token: token } as LogoutDto);
   }
 
   // =====================================
@@ -625,8 +620,28 @@ export class AuthController {
     status: HttpStatus.BAD_REQUEST,
     description: "Invalid or expired OTP",
   })
-  async verifyEmail(@Body() dto: VerifyEmailDto) {
-    return this.verifyEmailUseCase.execute(dto);
+  async verifyEmail(@Body() dto: VerifyEmailDto, @Req() req: Request) {
+    return this.verifyEmailUseCase.execute(dto, {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
+  }
+
+  // =====================================
+  // RESEND VERIFICATION
+  // =====================================
+
+  @Public()
+  @Post("resend-verification")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Resend email verification OTP", description: "Resends the email verification OTP to the user's email address. Invalidates any existing pending verification OTPs and generates a new one. Always returns success to prevent email enumeration." })
+  @ApiBody({ type: ResendVerificationDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Verification email resent if email exists",
+  })
+  async resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.resendVerificationUseCase.execute(dto.email);
   }
 
   // =====================================

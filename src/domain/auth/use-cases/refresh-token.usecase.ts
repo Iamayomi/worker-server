@@ -1,22 +1,29 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { JwtValidationService } from "@/infrastructure/auth/jwt/jwt-validation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { RedisCacheService } from "@/infrastructure/cache/redis-cache.service";
-import { ResponseBuilder } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
+import {
+  ResponseBuilder,
+  createUnauthenticatedError,
+  createNotFoundError,
+} from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { RefreshTokenDto } from "@/presentation/auth/dto/refresh-token.dto";
 import { RefreshTokenData } from "../interface/auth.interface";
 
+/**
+ * RefreshTokenUseCase
+ * Issues new access token using a valid refresh token
+ * Validates refresh token, blacklists old one, generates new token pair, and updates session
+ */
 @Injectable()
 export class RefreshTokenUseCase {
   private readonly logger = new StructuredLogger(RefreshTokenUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
     private readonly jwtService: JwtGenerationService,
     private readonly jwtValidation: JwtValidationService,
@@ -33,11 +40,9 @@ export class RefreshTokenUseCase {
       );
 
       if (payload.token_type !== "refresh") {
-        return ResponseBuilder.error({
-          message: "Invalid token type",
-          code: "UNAUTHENTICATED",
-          statusCode: 401,
-        });
+        return ResponseBuilder.error(
+          createUnauthenticatedError("Invalid token type"),
+        );
       }
 
       // Blacklist the old refresh token
@@ -50,11 +55,9 @@ export class RefreshTokenUseCase {
 
       const user = await this.userRepo.findByIdDomain(payload.sub);
       if (!user) {
-        return ResponseBuilder.error({
-          message: "User not found",
-          code: "NOT_FOUND",
-          statusCode: 404,
-        });
+        return ResponseBuilder.error(
+          createNotFoundError("User", "id", "User not found"),
+        );
       }
 
       const tokens = await this.jwtService.generateTokens({
@@ -89,7 +92,7 @@ export class RefreshTokenUseCase {
       );
     } catch (error) {
       this.logger.error("Token refresh failed", error);
-      return ResponseBuilder.error("Invalid or expired refresh token");
+      return ResponseBuilder.internalError("Token refresh failed");
     }
   }
 }

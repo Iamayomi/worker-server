@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import {
   ConversationRepository,
@@ -10,22 +10,20 @@ import {
   ResponseBuilder,
 } from "@/common/responses";
 import { MarkAsReadDto } from "@/presentation/gateways/dto/chat.dto";
-import {
-  MESSAGE_REPOSITORY,
-  CONVERSATION_REPOSITORY,
-} from "@/infrastructure/database/database.module";
 import { ChatEventPublisher } from "@/infrastructure/events/publishers/chat.publisher";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { MarkAsReadData } from "../interface/chat.interface";
 
+/**
+ * MarkAsReadUseCase
+ * Marks messages as read for the authenticated user in a conversation
+ */
 @Injectable()
 export class MarkAsReadUseCase {
   private readonly logger = new StructuredLogger(MarkAsReadUseCase.name);
 
   constructor(
-    @Inject(MESSAGE_REPOSITORY)
     private readonly messageRepo: MessageRepository,
-    @Inject(CONVERSATION_REPOSITORY)
     private readonly conversationRepo: ConversationRepository,
     private readonly chatPublisher: ChatEventPublisher,
   ) {}

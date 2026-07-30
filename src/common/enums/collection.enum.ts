@@ -10,4 +10,14 @@ export enum Collections {
   CLIENT_PROFILES = "client_profiles",
   PARTNER_PROFILES = "partner_profiles",
   AUDIT_LOGS = "audit_logs",
+  JOBS = "jobs",
+  APPLICATIONS = "applications",
+  RESUMES = "resumes",
+  DEVICE_TOKENS = "device_tokens",
+  COMMUNITIES = "communities",
+  COMMUNITY_MEMBERS = "community_members",
+  POSTS = "posts",
+  COMMENTS = "comments",
+  REFERRALS = "referrals",
+
 }

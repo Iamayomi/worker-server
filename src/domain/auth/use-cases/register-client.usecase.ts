@@ -1,36 +1,39 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { OtpType, UserRole, UserStatus, AccountType, RegistrationStatus, EmailTemplateName } from "@/common";
+import { Injectable } from "@nestjs/common";
+import {
+  OtpType,
+  UserRole,
+  UserStatus,
+  AccountType,
+  RegistrationStatus,
+  EmailTemplateName,
+} from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
-import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
+import { ClientRepository } from "@/infrastructure/database/client/client.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
-import {
-  USER_REPOSITORY,
-  OTP_REPOSITORY,
-  CLIENT_PROFILE_REPOSITORY,
-} from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { QueueService } from "@/infrastructure/queue/queue.service";
 import { RegisterClientDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { AuthMetadata } from "../interface/auth.interface";
 import { RegisterClientData } from "../interface/auth.interface";
 
+/**
+ * RegisterClientUseCase
+ * Registers a new client user with email/password, creates auth tokens
+ * Creates user, client profile, generates email verification OTP, and queues verification email
+ */
 @Injectable()
 export class RegisterClientUseCase {
   private readonly logger = new StructuredLogger(RegisterClientUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
-    @Inject(CLIENT_PROFILE_REPOSITORY)
-    private readonly clientProfileRepo: ClientProfileRepository,
+    private readonly clientRepo: ClientRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
@@ -39,10 +42,16 @@ export class RegisterClientUseCase {
 
   async execute(
     data: RegisterClientDto,
-    payload?: AuthMetadata,
   ): Promise<IApiResponse<RegisterClientData>> {
     try {
-      const { email, password, contactFirstName, contactLastName, phone, country } = data;
+      const {
+        email,
+        password,
+        contactFirstName,
+        contactLastName,
+        phone,
+        country,
+      } = data;
 
       const existingUser = await this.userRepo.findByEmail(email);
       if (existingUser) {
@@ -66,15 +75,13 @@ export class RegisterClientUseCase {
       });
       const user = this.userRepo.toDomain(userEntity);
 
-      const entity = await this.clientProfileRepo.create({
+      await this.clientRepo.create({
         user_id: user.id,
-        company_name: "",
         contact_first_name: contactFirstName,
         contact_last_name: contactLastName,
         phone,
         country,
       });
-      const clientProfile = this.clientProfileRepo.toDomain(entity);
 
       const code = this.otpUtil.generate6DigitOtp();
       const reference = this.otpUtil.generateOtpReference(
@@ -86,22 +93,22 @@ export class RegisterClientUseCase {
       const otpEntity = Otp.create({
         reference,
         otp: code,
-        userId: user.id,
+        user_id: user.id,
         email,
         type: OtpType.EMAIL_VERIFICATION,
-        expiresAt,
+        expires_at: expiresAt,
       });
       const otpProps = otpEntity.snapshot();
       await this.otpRepo.create({
         reference: otpProps.reference,
         otp: otpProps.otp,
-        userId: otpProps.userId,
+        userId: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
         status: otpProps.status,
         attempts: otpProps.attempts,
-        maxAttempts: otpProps.maxAttempts,
-        expiresAt: otpProps.expiresAt,
+        maxAttempts: otpProps.max_attempts,
+        expiresAt: otpProps.expires_at,
       });
 
       await this.queueService.addEmailJob({
@@ -110,7 +117,12 @@ export class RegisterClientUseCase {
         templateData: { code, name: contactFirstName },
       });
 
-      await this.authPublisher.userRegistered(user.id, email, AccountType.CLIENT, contactFirstName);
+      await this.authPublisher.userRegistered(
+        user.id,
+        email,
+        AccountType.CLIENT,
+        contactFirstName,
+      );
       await this.authPublisher.otpGenerated(
         user.id,
         email,

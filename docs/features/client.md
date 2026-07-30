@@ -30,7 +30,6 @@ The Client module handles company profiles, job posting, talent search, and cand
 | contact_first_name | String | Yes | Primary contact first name |
 | contact_last_name | String | Yes | Primary contact last name |
 | phone | String | No | Contact phone number |
-| verification_status | Enum | No | Verification status |
 
 ## Features
 
@@ -74,7 +73,6 @@ GET    /client/profile
 PATCH  /client/profile
 PATCH  /client/company
 PATCH  /client/logo
-POST   /client/verification
 GET    /client/search-talent
 GET    /client/saved-candidates
 POST   /client/saved-candidates

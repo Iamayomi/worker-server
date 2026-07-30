@@ -18,6 +18,7 @@ import { Request } from "express";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { ResponseBuilder } from "@/common/responses";
+import { SessionIdParamsDto } from "./dto/session.dto";
 
 @ApiTags("Sessions")
 @Controller("sessions")
@@ -85,15 +86,15 @@ export class SessionController {
   })
   async revokeSession(
     @Req() req: Request,
-    @Param("sessionId") sessionId: string,
+    @Param() params: SessionIdParamsDto,
   ) {
     // Verify session belongs to the requesting user
-    const session = await this.sessionService.validateSession(sessionId);
+    const session = await this.sessionService.validateSession(params.sessionId);
     if (!session || session.user_id !== req.user.userId) {
       return ResponseBuilder.error({ message: "Session not found" });
     }
 
-    await this.sessionService.invalidateSession(sessionId);
+    await this.sessionService.invalidateSession(params.sessionId);
     return ResponseBuilder.success(null, "Session revoked successfully");
   }
 

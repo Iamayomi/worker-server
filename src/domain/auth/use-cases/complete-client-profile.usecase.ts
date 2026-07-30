@@ -1,29 +1,33 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { AccountType, RegistrationStatus } from "@/common";
+import { Injectable } from "@nestjs/common";
+import { RegistrationStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
-import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
+import { ClientRepository } from "@/infrastructure/database/client/client.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
-import {
-  USER_REPOSITORY,
-  CLIENT_PROFILE_REPOSITORY,
-} from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { CompleteClientProfileDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { AuthMetadata, CompleteClientProfileData } from "../interface/auth.interface";
+import {
+  AuthMetadata,
+  CompleteClientProfileData,
+} from "../interface/auth.interface";
 
+/**
+ * CompleteClientProfileUseCase
+ * Completes client profile after registration with company details
+ * Updates client company profile, advances registration step, generates tokens and session
+ */
 @Injectable()
 export class CompleteClientProfileUseCase {
-  private readonly logger = new StructuredLogger(CompleteClientProfileUseCase.name);
+  private readonly logger = new StructuredLogger(
+    CompleteClientProfileUseCase.name,
+  );
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
-    @Inject(CLIENT_PROFILE_REPOSITORY)
-    private readonly clientProfileRepo: ClientProfileRepository,
+    private readonly clientRepo: ClientRepository,
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
@@ -41,18 +45,22 @@ export class CompleteClientProfileUseCase {
         );
       }
 
-      if (user.registration_step !== 1 || user.registration_status !== RegistrationStatus.IN_PROGRESS) {
+      if (
+        user.registration_step !== 1 ||
+        user.registration_status !== RegistrationStatus.IN_PROGRESS
+      ) {
         return ResponseBuilder.error({
-          message: "Profile completion not allowed at current registration stage",
+          message:
+            "Profile completion not allowed at current registration stage",
           code: "BAD_REQUEST",
           statusCode: 400,
         });
       }
 
-      const profile = await this.clientProfileRepo.findByUserId(data.userId);
+      const profile = await this.clientRepo.findByUserId(data.userId);
       if (!profile) {
         return ResponseBuilder.error(
-          createNotFoundError("ClientProfile", "userId", "Profile not found"),
+          createNotFoundError("Client", "userId", "Profile not found"),
         );
       }
 
@@ -63,7 +71,7 @@ export class CompleteClientProfileUseCase {
         website: data.website,
         company_description: data.companyDescription,
       });
-      await this.clientProfileRepo.save(updatedProfile);
+      await this.clientRepo.save(updatedProfile);
 
       const updatedUser = user.update({
         registration_step: 2,
@@ -109,7 +117,7 @@ export class CompleteClientProfileUseCase {
           token_type: tokens.token_type,
         },
         session_id: session.session_id,
-        nextStep: 0,
+        next_step: 0,
       });
     } catch (error) {
       this.logger.error("Complete client profile failed", error);

@@ -29,6 +29,7 @@ export interface LoginData {
   user: UserData;
   tokens: AuthTokensData;
   session_id: string;
+  temp_password?: boolean;
 }
 
 export interface GoogleAuthData {
@@ -43,11 +44,6 @@ export interface RefreshTokenData {
 
 export interface ForgotPasswordData {
   reference: string;
-}
-
-export interface InviteUserData {
-  user: UserData;
-  otp_reference: string;
 }
 
 export interface AcceptInviteData {
@@ -77,11 +73,20 @@ export interface CompleteClientProfileData {
   user: UserData;
   tokens: AuthTokensData;
   session_id: string;
-  nextStep: number;
+  next_step: number;
 }
 
 export interface RegisterPartnerData {
+  registration_Id: string;
+  next_step: number;
+}
+
+export interface VerifyEmailData {
   user: UserData;
   tokens: AuthTokensData;
   session_id: string;
+}
+
+export interface ResendVerificationData {
+  reference: string;
 }

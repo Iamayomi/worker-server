@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
@@ -9,7 +9,6 @@ import {
   ResponseBuilder,
   createUnauthenticatedError,
 } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { canUserLogin } from "@/common";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { LoginDto } from "@/presentation/auth/dto";
@@ -17,14 +16,16 @@ import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata } from "../interface/auth.interface";
 import { LoginData } from "../interface/auth.interface";
 
-
-
+/**
+ * LoginUseCase
+ * Authenticates user credentials and returns JWT tokens
+ * Validates email/password, checks account status, creates session, and emits login event
+ */
 @Injectable()
 export class LoginUseCase {
   private readonly logger = new StructuredLogger(LoginUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly jwtService: JwtGenerationService,
@@ -121,9 +122,11 @@ export class LoginUseCase {
         email: user.email,
       });
 
+      const userData = user.toJSON();
+
       return ResponseBuilder.success(
         {
-          user: user.toJSON(),
+          user: userData,
           tokens: {
             access_token: tokens.access_token,
             refresh_token: tokens.refresh_token,
@@ -131,6 +134,7 @@ export class LoginUseCase {
             token_type: tokens.token_type,
           },
           session_id: session.session_id,
+          temp_password: userData.tempPassword,
         },
         "Login successful",
       );
@@ -140,5 +144,3 @@ export class LoginUseCase {
     }
   }
 }
-
-

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { OtpType, OtpStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
@@ -6,20 +6,21 @@ import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { ResponseBuilder, createBadRequestError } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
-import { OTP_REPOSITORY } from "@/infrastructure/database/database.module";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { ResetPasswordDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 
+/**
+ * ResetPasswordUseCase
+ * Resets user password using verified OTP reference
+ * Validates OTP, hashes new password, invalidates all user sessions, emits password reset event
+ */
 @Injectable()
 export class ResetPasswordUseCase {
   private readonly logger = new StructuredLogger(ResetPasswordUseCase.name);
 
   constructor(
-    @Inject(USER_REPOSITORY)
     private readonly userRepo: UserRepository,
-    @Inject(OTP_REPOSITORY)
     private readonly otpRepo: OtpRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly sessionService: SessionService,

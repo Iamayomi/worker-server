@@ -1,26 +1,37 @@
 import { Module } from "@nestjs/common";
+import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
+import { UploadModule } from "../upload/upload.module";
+import { OtpUtil } from "@/common/utils/otp.util";
 import { GetUserUseCase } from "./use-cases/get-user.usecase";
 import { GetCurrentUserUseCase } from "./use-cases/get-current-user.usecase";
-import { UpdateUserUseCase } from "./use-cases/update-user.usecase";
 import { GetUserByEmailUseCase } from "./use-cases/get-user-by-email.usecase";
 import { GetAllUsersUseCase } from "./use-cases/get-all-users.usecase";
 import { SuspendUserUseCase } from "./use-cases/suspend-user.usecase";
 import { ActivateUserUseCase } from "./use-cases/activate-user.usecase";
 import { ListInviteesUseCase } from "./use-cases/list-invitees.usecase";
+import { GetAdminDashboardUseCase } from "./use-cases/get-admin-dashboard.usecase";
+import { InviteTeamMemberUseCase } from "./use-cases/invite-team-member.usecase";
+import { InviteUserUseCase } from "./use-cases/invite-user.usecase";
+import { DeleteAccountUseCase } from "./use-cases/delete-account.usecase";
+import { UserPolicy } from "./policies/user.policy";
 
 const useCases = [
   GetUserUseCase,
   GetCurrentUserUseCase,
-  UpdateUserUseCase,
   GetUserByEmailUseCase,
   GetAllUsersUseCase,
   SuspendUserUseCase,
   ActivateUserUseCase,
   ListInviteesUseCase,
+  GetAdminDashboardUseCase,
+  InviteTeamMemberUseCase,
+  InviteUserUseCase,
+  DeleteAccountUseCase,
 ];
 
 @Module({
-  providers: [...useCases],
-  exports: [...useCases],
+  imports: [InfrastructureModule, UploadModule],
+  providers: [...useCases, UserPolicy, OtpUtil],
+  exports: [...useCases, UserPolicy],
 })
 export class UserModule {}

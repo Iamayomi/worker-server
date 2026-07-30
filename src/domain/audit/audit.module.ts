@@ -1,15 +1,11 @@
 import { Module } from "@nestjs/common";
-import { TypeOrmModule } from "@nestjs/typeorm";
-import { AuditLogEntity } from "@/infrastructure/database/audit-log/audit-log.entity";
-import { AuditLogRepository } from "@/infrastructure/database/audit-log/audit-log.repository";
-import { AuditLogService } from "./audit-log.service";
+import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
+import { QueryAuditUseCase } from "./use-cases/query-audit.usecase";
+import { CreateAuditUseCase } from "./use-cases/create-audit.usecase";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([AuditLogEntity])],
-  providers: [
-    AuditLogRepository,
-    AuditLogService,
-  ],
-  exports: [AuditLogService],
+  imports: [InfrastructureModule],
+  providers: [QueryAuditUseCase, CreateAuditUseCase],
+  exports: [QueryAuditUseCase, CreateAuditUseCase],
 })
 export class AuditModule {}

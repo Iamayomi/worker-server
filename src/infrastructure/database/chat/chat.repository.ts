@@ -28,6 +28,11 @@ import { Conversation as ConversationEntity } from "./conversation.entity";
 import { ConversationParticipant as ParticipantEntity } from "./conversationParticipant.entity";
 import { Conversation } from "@/domain/chat/entities/conversation.entity";
 import { Message } from "@/domain/chat/entities/message.entity";
+import {
+  ConversationData,
+  ConversationParticipantData,
+  MessageData,
+} from "@/domain/chat/interface/chat.interface";
 import { ConversationParticipant } from "@/domain/chat/entities/conversation-participant.entity";
 import { ConversationType, MessageStatus } from "@/common";
 import { TypeOrmBaseRepository } from "../base";
@@ -45,17 +50,6 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
     super(conversationRepository);
   }
 
-  async findById(id: string): Promise<Conversation | null> {
-    const entity = await this.conversationRepository.findOne({ where: { id } });
-    if (!entity) return null;
-    return Conversation.fromPersistence({
-      id: entity.id,
-      type: entity.type,
-      created_at: entity.createdAt,
-      updated_at: entity.updatedAt,
-    });
-  }
-
   /**
    * Find conversation between two users
    */
@@ -68,13 +62,13 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
       .innerJoin(
         ParticipantEntity,
         "cp1",
-        "cp1.conversationId = c.id AND cp1.userId = :userId1",
+        "cp1.conversation_id = c.id AND cp1.user_id = :userId1",
         { userId1 },
       )
       .innerJoin(
         ParticipantEntity,
         "cp2",
-        "cp2.conversationId = c.id AND cp2.userId = :userId2",
+        "cp2.conversation_id = c.id AND cp2.user_id = :userId2",
         { userId2 },
       )
       .where("c.type = :type", { type: ConversationType.DIRECT })
@@ -84,8 +78,8 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
     return Conversation.fromPersistence({
       id: entity.id,
       type: entity.type,
-      created_at: entity.createdAt,
-      updated_at: entity.updatedAt,
+      created_at: entity.created_at,
+      updated_at: entity.updated_at,
     });
   }
 
@@ -104,15 +98,15 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
       const saved = await convRepo.save(entity);
 
       await partRepo.save([
-        partRepo.create({ conversationId: saved.id, userId: userId1 }),
-        partRepo.create({ conversationId: saved.id, userId: userId2 }),
+        partRepo.create({ conversation_id: saved.id, user_id: userId1 }),
+        partRepo.create({ conversation_id: saved.id, user_id: userId2 }),
       ]);
 
       return Conversation.fromPersistence({
         id: saved.id,
         type: saved.type,
-        created_at: saved.createdAt,
-        updated_at: saved.updatedAt,
+        created_at: saved.created_at,
+        updated_at: saved.updated_at,
       });
     });
   }
@@ -139,25 +133,27 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
   /**
    * Get all conversations for a user
    */
-  async getConversationsForUser(userId: string): Promise<Conversation[]> {
+  async getConversationsForUser(
+    userId: string,
+  ): Promise<ConversationData[]> {
     const entities = await this.conversationRepository
       .createQueryBuilder("c")
       .innerJoin(
         ParticipantEntity,
         "cp",
-        "cp.conversationId = c.id AND cp.userId = :userId",
+        "cp.conversation_id = c.id AND cp.user_id = :userId",
         { userId },
       )
-      .orderBy("c.updatedAt", "DESC")
+      .orderBy("c.updated_at", "DESC")
       .getMany();
 
     return entities.map(e =>
       Conversation.fromPersistence({
         id: e.id,
         type: e.type,
-        created_at: e.createdAt,
-        updated_at: e.updatedAt,
-      }),
+        created_at: e.created_at,
+        updated_at: e.updated_at,
+      }).toJSON(),
     );
   }
 
@@ -166,19 +162,19 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
    */
   async getParticipants(
     conversationId: string,
-  ): Promise<ConversationParticipant[]> {
+  ): Promise<ConversationParticipantData[]> {
     const entities = await this.participantRepository.find({
-      where: { conversationId },
+      where: { conversation_id: conversationId },
     });
 
-    return entities.map((e): ConversationParticipant =>
+    return entities.map(e =>
       ConversationParticipant.fromPersistence({
         id: e.id,
-        conversationId: e.conversationId,
-        userId: e.userId,
-        lastReadAt: e.lastReadAt,
-        created_at: e.createdAt,
-      }),
+        conversation_id: e.conversation_id,
+        user_id: e.user_id,
+        last_read_at: e.last_read_at,
+        created_at: e.created_at,
+      }).toJSON(),
     );
   }
 
@@ -190,9 +186,55 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
     userId: string,
   ): Promise<boolean> {
     const count = await this.participantRepository.count({
-      where: { conversationId, userId },
+      where: { conversation_id: conversationId, user_id: userId },
     });
     return count > 0;
+  }
+
+  toDomain(entity: ConversationEntity): Conversation {
+    return Conversation.fromPersistence({
+      id: entity.id,
+      type: entity.type,
+      created_at: entity.created_at,
+      updated_at: entity.updated_at,
+    });
+  }
+
+  toPersistence(domain: Conversation): Partial<ConversationEntity> {
+    const props = domain.snapshot();
+    return {
+      type: props.type,
+    };
+  }
+
+  async save(domain: Conversation): Promise<Conversation> {
+    const props = domain.snapshot();
+    const entity = await this.conversationRepository.findOne({ where: { id: props.id } });
+    if (!entity) throw new Error("Conversation not found");
+    Object.assign(entity, this.toPersistence(domain));
+    const saved = await this.conversationRepository.save(entity);
+    return this.toDomain(saved);
+  }
+
+    async findOtherParticipant(
+    conversationId: string,
+    userId: string,
+  ): Promise<ConversationParticipant | null> {
+    const entity = await this.participantRepository
+      .createQueryBuilder("cp")
+      .where("cp.conversation_id = :conversationId", { conversationId })
+      .andWhere("cp.user_id != :userId", { userId })
+      .getOne();
+
+    if (!entity) return null;
+
+    return ConversationParticipant.fromPersistence({
+      id: entity.id,
+      conversation_id: entity.conversation_id,
+      user_id: entity.user_id,
+      last_read_at: entity.last_read_at,
+      created_at: entity.created_at,
+    });
   }
 
   /**
@@ -204,7 +246,7 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
       .innerJoin(
         ParticipantEntity,
         "cp",
-        "cp.conversationId = c.id AND cp.userId = :userId",
+        "cp.conversation_id = c.id AND cp.user_id = :userId",
         { userId },
       )
       .getCount();
@@ -248,15 +290,15 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
   /**
    * Convert persistence entity to domain entity
    */
-  private toDomain(entity: MessageEntity): Message {
+  toDomain(entity: MessageEntity): Message {
     return Message.fromPersistence({
       id: entity.id,
-      conversationId: entity.conversationId,
-      senderId: entity.senderId,
+      conversation_id: entity.conversation_id,
+      sender_id: entity.sender_id,
       content: entity.content,
       status: entity.status,
-      created_at: entity.createdAt,
-      updated_at: entity.updatedAt,
+      created_at: entity.created_at,
+      updated_at: entity.updated_at,
     });
   }
 
@@ -269,6 +311,25 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
     return this.toDomain(entity);
   }
 
+  toPersistence(domain: Message): Partial<MessageEntity> {
+    const props = domain.snapshot();
+    return {
+      conversation_id: props.conversation_id,
+      sender_id: props.sender_id,
+      content: props.content,
+      status: props.status,
+    };
+  }
+
+  async save(domain: Message): Promise<Message> {
+    const props = domain.snapshot();
+    const entity = await this.messageRepository.findOne({ where: { id: props.id } });
+    if (!entity) throw new Error("Message not found");
+    Object.assign(entity, this.toPersistence(domain));
+    const saved = await this.messageRepository.save(entity);
+    return this.toDomain(saved);
+  }
+
   /**
    * Create a new message
    */
@@ -278,8 +339,8 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
     content: string,
   ): Promise<Message> {
     const entity = this.messageRepository.create({
-      conversationId,
-      senderId,
+      conversation_id: conversationId,
+      sender_id: senderId,
       content,
       status: MessageStatus.SENT,
     });
@@ -294,15 +355,14 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
     conversationId: string,
     page: number = 1,
     limit: number = 50,
-  ): Promise<{ messages: Message[]; total: number }> {
+  ): Promise<{ messages: MessageData[]; total: number }> {
     const [entities, total] = await this.messageRepository.findAndCount({
-      where: { conversationId },
-      order: { createdAt: "DESC" },
+      where: { conversation_id: conversationId },
+      order: { created_at: "DESC" },
       skip: (page - 1) * limit,
       take: limit,
     });
-
-    return { messages: entities.map(e => this.toDomain(e)), total };
+    return { messages: entities.map(e => this.toDomain(e).toJSON()), total };
   }
 
   /**
@@ -326,17 +386,17 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
       .createQueryBuilder()
       .update(MessageEntity)
       .set({ status: MessageStatus.READ })
-      .where("conversationId = :conversationId", { conversationId })
-      .andWhere("senderId != :userId", { userId })
+      .where("conversation_id = :conversationId", { conversationId })
+      .andWhere("sender_id != :userId", { userId })
       .andWhere("status != :status", { status: MessageStatus.READ })
       .execute();
 
     await this.participantRepository
       .createQueryBuilder()
       .update(ParticipantEntity)
-      .set({ lastReadAt: () => "NOW()" })
-      .where("conversationId = :conversationId", { conversationId })
-      .andWhere("userId = :userId", { userId })
+      .set({ last_read_at: () => "NOW()" })
+      .where("conversation_id = :conversationId", { conversationId })
+      .andWhere("user_id = :userId", { userId })
       .execute();
 
     return result.affected || 0;
@@ -347,7 +407,7 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
    */
   async getMessageCount(conversationId: string): Promise<number> {
     return await this.messageRepository.count({
-      where: { conversationId },
+      where: { conversation_id: conversationId },
     });
   }
 
@@ -360,8 +420,8 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
   ): Promise<number> {
     return await this.messageRepository
       .createQueryBuilder("m")
-      .where("m.conversationId = :conversationId", { conversationId })
-      .andWhere("m.senderId != :userId", { userId })
+      .where("m.conversation_id = :conversationId", { conversationId })
+      .andWhere("m.sender_id != :userId", { userId })
       .andWhere("m.status != :status", { status: MessageStatus.READ })
       .getCount();
   }
@@ -371,8 +431,8 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
    */
   async findBySender(senderId: string): Promise<Message[]> {
     const entities = await this.messageRepository.find({
-      where: { senderId },
-      order: { createdAt: "DESC" },
+      where: { sender_id: senderId },
+      order: { created_at: "DESC" },
     });
     return entities.map(e => this.toDomain(e));
   }

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import {
   ConversationRepository,
@@ -10,22 +10,20 @@ import {
   ResponseBuilder,
 } from "@/common/responses";
 import { SendMessageDto } from "@/presentation/gateways/dto/chat.dto";
-import {
-  MESSAGE_REPOSITORY,
-  CONVERSATION_REPOSITORY,
-} from "@/infrastructure/database/database.module";
 import { ChatEventPublisher } from "@/infrastructure/events/publishers/chat.publisher";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { SendMessageData } from "../interface/chat.interface";
 
+/**
+ * SendMessageUseCase
+ * Sends a message in an existing conversation
+ */
 @Injectable()
 export class SendMessageUseCase {
   private readonly logger = new StructuredLogger(SendMessageUseCase.name);
 
   constructor(
-    @Inject(MESSAGE_REPOSITORY)
     private readonly messageRepo: MessageRepository,
-    @Inject(CONVERSATION_REPOSITORY)
     private readonly conversationRepo: ConversationRepository,
     private readonly chatPublisher: ChatEventPublisher,
   ) {}

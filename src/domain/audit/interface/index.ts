@@ -1,1 +1,1 @@
-export * from "./audit-log.interface";
+export * from "./audit.interface";

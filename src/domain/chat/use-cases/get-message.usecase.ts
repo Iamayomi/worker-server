@@ -1,5 +1,6 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "../../../common/logging/structured-logger";
+import { buildPaginationMeta } from "@/common/utils/query-builder.util";
 import { MessageRepository } from "@/infrastructure/database/chat/chat.repository";
 import {
   createInternalError,
@@ -7,20 +8,22 @@ import {
   ResponseBuilder,
 } from "@/common/responses";
 import { GetMessagesDto } from "@/presentation/gateways/dto/chat.dto";
-import { MESSAGE_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { GetMessagesData } from "../interface/chat.interface";
 
+/**
+ * GetMessagesUseCase
+ * Retrieves a single message by ID within a conversation
+ */
 @Injectable()
 export class GetMessagesUseCase {
   private readonly logger = new StructuredLogger(GetMessagesUseCase.name);
 
-  constructor(
-    @Inject(MESSAGE_REPOSITORY)
-    private readonly messageRepo: MessageRepository,
-  ) {}
+  constructor(private readonly messageRepo: MessageRepository) {}
 
-  async execute(payload: GetMessagesDto): Promise<IApiResponse<GetMessagesData>> {
+  async execute(
+    payload: GetMessagesDto,
+  ): Promise<IApiResponse<GetMessagesData>> {
     try {
       this.logger.info("Processing get messages", {
         conversationId: payload.conversationId,
@@ -46,10 +49,8 @@ export class GetMessagesUseCase {
 
       return ResponseBuilder.success(
         {
-          messages: messages.map(m => m.toJSON()),
-          total,
-          page,
-          limit,
+          messages,
+          pagination: buildPaginationMeta(total, page, limit),
         },
         "Messages retrieved successfully",
         200,

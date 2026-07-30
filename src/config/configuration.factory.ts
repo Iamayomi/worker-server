@@ -5,6 +5,7 @@ import {
   DatabaseConfig,
   DevelopmentConfig,
   EnvironmentConfig,
+  FirebaseConfig,
   GoogleConfig,
   HealthConfig,
   JwtConfig,
@@ -251,6 +252,13 @@ export const configurationFactory = (): EnvironmentConfig => {
       }
     : undefined;
 
+  // Firebase Cloud Messaging Configuration
+  const firebase: FirebaseConfig = {
+    project_id: process.env.FIREBASE_PROJECT_ID || "",
+    private_key: (process.env.FIREBASE_PRIVATE_KEY || "").replace(/\\n/g, "\n"),
+    client_email: process.env.FIREBASE_CLIENT_EMAIL || "",
+  };
+
   // Resend Email Configuration
   const resend: ResendConfig = {
     api_key: process.env.RESEND_API_KEY || "",
@@ -275,6 +283,7 @@ export const configurationFactory = (): EnvironmentConfig => {
     seeding,
     google,
     resend,
+    firebase,
   };
 
   return config;

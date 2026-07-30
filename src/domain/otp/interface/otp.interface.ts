@@ -4,14 +4,14 @@ export interface OtpProps {
   id?: string;
   reference: string;
   otp: string;
-  userId: string;
+  user_id: string;
   email: string;
   type: OtpType;
   status: OtpStatus;
   attempts: number;
-  maxAttempts: number;
-  expiresAt: Date;
-  verifiedAt?: Date;
+  max_attempts: number;
+  expires_at: Date;
+  verified_at?: Date;
   created_at: Date;
   updated_at: Date;
 }
@@ -27,8 +27,8 @@ export interface OtpData {
   maxAttempts: number;
   expiresAt: Date;
   verifiedAt?: Date;
-  created_at: Date;
-  updated_at: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface StoreOtpData {

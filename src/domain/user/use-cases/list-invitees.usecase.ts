@@ -1,20 +1,20 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
-import { USER_REPOSITORY } from "@/infrastructure/database/database.module";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ListInviteesDto } from "@/presentation/user/dto/user.dto";
 import { ListInviteesData } from "../interface/user.interface";
 
+/**
+ * ListInviteesUseCase
+ * Lists team members invited by the authenticated user
+ */
 @Injectable()
 export class ListInviteesUseCase {
   private readonly logger = new StructuredLogger(ListInviteesUseCase.name);
 
-  constructor(
-    @Inject(USER_REPOSITORY)
-    private readonly userRepo: UserRepository,
-  ) {}
+  constructor(private readonly userRepo: UserRepository) {}
 
   async execute(
     data: ListInviteesDto,
@@ -27,7 +27,7 @@ export class ListInviteesUseCase {
 
       const safePage = Math.max(1, data.page ?? 1);
       const safeLimit = Math.min(Math.max(1, data.limit ?? 10), 100);
-      const { users, total } = await this.userRepo.findByInviterId(
+      const { invitees, total } = await this.userRepo.findInviteesByInviterId(
         data.userId,
         safePage,
         safeLimit,
@@ -37,7 +37,7 @@ export class ListInviteesUseCase {
 
       return ResponseBuilder.success(
         {
-          invitees: users.map(u => u.toJSON()),
+          invitees,
           pagination: {
             page: safePage,
             limit: safeLimit,

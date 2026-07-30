@@ -182,6 +182,15 @@ export interface GoogleConfig {
 }
 
 /**
+ * Firebase Cloud Messaging Configuration
+ */
+export interface FirebaseConfig {
+  project_id: string;
+  private_key: string;
+  client_email: string;
+}
+
+/**
  * Resend Email Configuration
  */
 export interface ResendConfig {
@@ -210,6 +219,7 @@ export interface EnvironmentConfig {
   seeding: SeedingConfig;
   google: GoogleConfig;
   resend: ResendConfig;
+  firebase: FirebaseConfig;
 }
 
 /**
