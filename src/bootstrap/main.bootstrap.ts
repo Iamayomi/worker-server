@@ -10,7 +10,7 @@ import { EnvironmentConfig } from "../config";
 
 /**
  * Main Bootstrap Module
- * Lightweight bootstrap for Worker API
+ * Lightweight bootstrap for Worker Server API
  */
 @Global()
 @Module({
@@ -33,14 +33,16 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
    * Module initialization
    */
   async onModuleInit(): Promise<void> {
-    this.logger.log("Initializing Worker App API...");
+    this.logger.log("Initializing Worker Server App API...");
 
     try {
       this.initializeConfiguration();
-      this.logger.log("Worker API initialization completed successfully");
+      this.logger.log(
+        "Worker Server API initialization completed successfully",
+      );
       await Promise.resolve();
     } catch (error) {
-      this.logger.error("Worker API initialization failed:", error);
+      this.logger.error("Worker Server API initialization failed:", error);
       throw error;
     }
   }
@@ -49,8 +51,8 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
    * Module destruction
    */
   onModuleDestroy(): void {
-    this.logger.log("Shutting down Worker API...");
-    this.logger.log("Worker API shutdown completed successfully");
+    this.logger.log("Shutting down Worker Server API...");
+    this.logger.log("Worker Server API shutdown completed successfully");
   }
 
   /**
@@ -62,7 +64,7 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
     const port = process.env.PORT || 3000;
     const nodeEnv = process.env.NODE_ENV || "development";
 
-    this.logger.log(`Worker API...`);
+    this.logger.log(`Worker Server API...`);
     this.logger.log(`🌍 Environment: ${nodeEnv}`);
     this.logger.log(`🔌 Port: ${port}`);
   }

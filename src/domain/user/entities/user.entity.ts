@@ -1,33 +1,20 @@
-import {
-  UserStatus,
-  UserRole,
-  AccountType,
-  RegistrationStatus,
-} from "@/common";
+import { UserStatus, UserRole, AccountType } from "@/common";
 import { UserProps, UserData } from "../interface/user.interface";
 
 export class User {
   private constructor(private readonly props: UserProps) {}
 
   static create(
-    props: Omit<
-      UserProps,
-      "id" | "created_at" | "updated_at" | "total_invited"
-    > & {
-      total_invited?: number;
-    },
+    props: Omit<UserProps, "id" | "created_at" | "updated_at">,
   ): User {
     const now = new Date();
     return new User({
       ...props,
       status: props.status || UserStatus.PENDING_VERIFICATION,
-      registration_step: props.registration_step || 1,
-      registration_status:
-        props.registration_status || RegistrationStatus.IN_PROGRESS,
       email_verified: props.email_verified ?? false,
       phone_verified: props.phone_verified ?? false,
       temp_password: props.temp_password ?? false,
-      total_invited: props.total_invited ?? 0,
+      terms_accepted: props.terms_accepted ?? false,
       created_at: now,
       updated_at: now,
     });
@@ -57,14 +44,6 @@ export class User {
     return this.props.status;
   }
 
-  get registration_step(): number {
-    return this.props.registration_step;
-  }
-
-  get registration_status(): RegistrationStatus {
-    return this.props.registration_status;
-  }
-
   get email_verified(): boolean {
     return this.props.email_verified;
   }
@@ -81,12 +60,16 @@ export class User {
     return this.props.invited_by;
   }
 
+  get terms_accepted(): boolean {
+    return this.props.terms_accepted ?? false;
+  }
+
   get invited_at(): Date | undefined {
     return this.props.invited_at;
   }
 
-  get total_invited(): number {
-    return this.props.total_invited;
+  get referral_code(): string | undefined {
+    return this.props.referral_code;
   }
 
   get last_login_at(): Date | undefined {
@@ -111,16 +94,15 @@ export class User {
       email: this.props.email,
       accountType: this.props.account_type,
       roles: this.props.roles,
-      registrationStep: this.props.registration_step,
-      registrationStatus: this.props.registration_status,
       emailVerified: this.props.email_verified,
       phoneVerified: this.props.phone_verified,
       status: this.props.status,
       tempPassword: this.props.temp_password,
+      termsAccepted: this.props.terms_accepted ?? false,
       invitedBy: this.props.invited_by,
       invitedAt: this.props.invited_at,
       lastLoginAt: this.props.last_login_at,
-      totalInvited: this.props.total_invited,
+      referralCode: this.props.referral_code,
       createdAt: this.props.created_at,
       updatedAt: this.props.updated_at,
     };

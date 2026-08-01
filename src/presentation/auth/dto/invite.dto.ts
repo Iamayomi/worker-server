@@ -1,11 +1,13 @@
 import {
+  IsArray,
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsString,
   IsOptional,
   MinLength,
   MaxLength,
-  Matches,
+  Equals,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { AccountType, UserRole } from "@/common";
@@ -28,12 +30,14 @@ export class InviteUserDto {
   account_type!: AccountType;
 
   @ApiProperty({
-    description: "Role to assign to the invited user",
+    description: "Roles to assign to the invited user",
     enum: UserRole,
-    example: UserRole.CLIENT_RECRUITER,
+    isArray: true,
+    example: [UserRole.CLIENT_RECRUITER],
   })
-  @IsEnum(UserRole)
-  role!: UserRole;
+  @IsArray()
+  @IsEnum(UserRole, { each: true })
+  roles!: UserRole[];
 }
 
 export class AcceptInviteDto {
@@ -92,4 +96,14 @@ export class AcceptInviteDto {
   @IsString()
   @MaxLength(20)
   phone?: string;
+
+  @ApiProperty({
+    description: "User must accept the Terms & Conditions and Privacy Policy",
+    example: true,
+  })
+  @IsBoolean()
+  @Equals(true, {
+    message: "You must accept the Terms & Conditions and Privacy Policy",
+  })
+  termsAccepted!: boolean;
 }

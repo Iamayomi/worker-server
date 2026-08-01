@@ -1,8 +1,8 @@
 export * from "./base";
 export * from "./user";
 export * from "./otp";
-export * from "./chat";
-export * from "./audit";
 export * from "./notification";
+export * from "./talent-profile";
+export * from "./client-profile";
 
 export { DatabaseModule } from "./database.module";

@@ -18,7 +18,7 @@ export class EmailHandler {
       templateData: {
         name: name || email.split("@")[0],
         accountType,
-        appName: "Worker",
+        appName: "Worker Server",
         year: new Date().getFullYear(),
       },
     });
@@ -33,7 +33,7 @@ export class EmailHandler {
       templateData: {
         code,
         name,
-        appName: "Worker",
+        appName: "Worker Server",
         year: new Date().getFullYear(),
       },
     });
@@ -48,76 +48,7 @@ export class EmailHandler {
       templateData: {
         code,
         name,
-        appName: "Worker",
-        year: new Date().getFullYear(),
-      },
-    });
-  }
-
-  async sendApplicationConfirmation(
-    email: string,
-    name: string,
-    jobTitle: string,
-    companyName: string,
-  ) {
-    this.logger.info("Sending application confirmation email", { email });
-
-    await this.resendService.sendEmail({
-      to: email,
-      template: EmailTemplateName.APPLICATION_CONFIRMATION,
-      templateData: {
-        name,
-        jobTitle,
-        companyName,
-        appName: "Worker",
-        year: new Date().getFullYear(),
-      },
-    });
-  }
-
-  async sendInterviewInvitation(
-    email: string,
-    name: string,
-    jobTitle: string,
-    companyName: string,
-    date: string,
-    time: string,
-    interviewType: string,
-  ) {
-    this.logger.info("Sending interview invitation email", { email });
-
-    await this.resendService.sendEmail({
-      to: email,
-      template: EmailTemplateName.INTERVIEW_INVITATION,
-      templateData: {
-        name,
-        jobTitle,
-        companyName,
-        date,
-        time,
-        interviewType,
-        appName: "Worker",
-        year: new Date().getFullYear(),
-      },
-    });
-  }
-
-  async sendOfferLetter(
-    email: string,
-    name: string,
-    jobTitle: string,
-    companyName: string,
-  ) {
-    this.logger.info("Sending offer letter email", { email });
-
-    await this.resendService.sendEmail({
-      to: email,
-      template: EmailTemplateName.OFFER_LETTER,
-      templateData: {
-        name,
-        jobTitle,
-        companyName,
-        appName: "Worker",
+        appName: "Worker Server",
         year: new Date().getFullYear(),
       },
     });
@@ -139,28 +70,7 @@ export class EmailHandler {
         deviceInfo,
         loginTime: new Date().toLocaleString(),
         ipAddress,
-        appName: "Worker",
-        year: new Date().getFullYear(),
-      },
-    });
-  }
-
-  async sendRejectionEmail(
-    email: string,
-    name: string,
-    jobTitle: string,
-    companyName: string,
-  ) {
-    this.logger.info("Sending rejection email", { email });
-
-    await this.resendService.sendEmail({
-      to: email,
-      template: EmailTemplateName.REJECTION,
-      templateData: {
-        name,
-        jobTitle,
-        companyName,
-        appName: "Worker",
+        appName: "Worker Server",
         year: new Date().getFullYear(),
       },
     });

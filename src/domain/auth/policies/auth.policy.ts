@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRole } from "@/common";
+import { UserPolicy } from "@/domain/user/policies/user.policy";
 
 @Injectable()
 export class AuthPolicy {
@@ -19,7 +20,10 @@ export class AuthPolicy {
     }
   }
 
-  async canLogin(accountActive: boolean, emailVerified: boolean): Promise<boolean> {
+  async canLogin(
+    accountActive: boolean,
+    emailVerified: boolean,
+  ): Promise<boolean> {
     try {
       if (!accountActive) {
         this.logger.warn("Login denied: account not active");
@@ -49,34 +53,12 @@ export class AuthPolicy {
     }
   }
 
-  async canInvite(inviterRoles: UserRole[], targetRole: UserRole): Promise<boolean> {
+  async canInvite(
+    inviterRoles: UserRole[],
+    targetRole: UserRole,
+  ): Promise<boolean> {
     try {
-      const validInvitations: Record<string, UserRole[]> = {
-        [UserRole.TALENT]: [UserRole.USER, UserRole.TALENT],
-        [UserRole.CLIENT_OWNER]: [
-          UserRole.USER,
-          UserRole.TALENT,
-          UserRole.CLIENT_ADMIN,
-          UserRole.CLIENT_RECRUITER,
-        ],
-        [UserRole.CLIENT_ADMIN]: [
-          UserRole.USER,
-          UserRole.TALENT,
-          UserRole.CLIENT_RECRUITER,
-        ],
-        [UserRole.PARTNER_OWNER]: [
-          UserRole.USER,
-          UserRole.TALENT,
-          UserRole.PARTNER_ADMIN,
-          UserRole.PARTNER_MEMBER,
-        ],
-        [UserRole.PARTNER_ADMIN]: [
-          UserRole.USER,
-          UserRole.TALENT,
-          UserRole.PARTNER_MEMBER,
-        ],
-        [UserRole.SUPER_ADMIN]: Object.values(UserRole),
-      };
+      const validInvitations = UserPolicy.VALID_INVITATIONS;
 
       const allowed = inviterRoles.some(role =>
         validInvitations[role]?.includes(targetRole),

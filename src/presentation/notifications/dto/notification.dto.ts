@@ -1,4 +1,14 @@
-import { IsString, IsEnum, IsOptional, IsBoolean, IsNumber, IsUUID, IsNotEmpty, Min, Max } from "class-validator";
+import {
+  IsString,
+  IsEnum,
+  IsOptional,
+  IsBoolean,
+  IsNumber,
+  IsUUID,
+  IsNotEmpty,
+  Min,
+  Max,
+} from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { DevicePlatform } from "@/infrastructure/database/device-token/device-token.entity";

@@ -3,12 +3,7 @@ import { hash } from "bcryptjs";
 import { DataSource } from "typeorm";
 import { dataSourceOptions } from "../src/infrastructure/database/database.config";
 import { User } from "../src/infrastructure/database/user/user.entity";
-import {
-  UserRole,
-  AccountType,
-  RegistrationStatus,
-  UserStatus,
-} from "../src/common";
+import { UserRole, AccountType, UserStatus, buildDefaultRoles } from "../src/common";
 
 async function seedSuperAdmin() {
   const email = process.env.SUPER_ADMIN_EMAIL;
@@ -27,6 +22,17 @@ async function seedSuperAdmin() {
 
     const existing = await userRepo.findOne({ where: { email } });
     if (existing) {
+      const targetRoles = buildDefaultRoles([UserRole.SUPER_ADMIN]);
+      if (
+        existing.account_type !== AccountType.ADMIN ||
+        JSON.stringify(existing.roles) !== JSON.stringify(targetRoles)
+      ) {
+        existing.account_type = AccountType.ADMIN;
+        existing.roles = targetRoles;
+        await userRepo.save(existing);
+        console.log(`Super admin updated: ${email}`);
+        return;
+      }
       console.log(`Super admin already exists: ${email}`);
       return;
     }
@@ -36,9 +42,9 @@ async function seedSuperAdmin() {
     const admin = userRepo.create({
       email,
       password_hash: passwordHash,
-      account_type: AccountType.CLIENT,
-      roles: [UserRole.SUPER_ADMIN],
-      registration_status: RegistrationStatus.COMPLETED,
+      account_type: AccountType.ADMIN,
+      roles: buildDefaultRoles([UserRole.SUPER_ADMIN]),
+      email_verified: true,
       status: UserStatus.ACTIVE,
     });
 

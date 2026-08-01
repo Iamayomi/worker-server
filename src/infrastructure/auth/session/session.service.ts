@@ -22,6 +22,7 @@ export interface CreateSessionRequest {
   device_info: string;
   ip_address: string;
   refresh_token?: string;
+  ttl_seconds?: number;
 }
 
 /**
@@ -47,7 +48,8 @@ export class SessionService {
    */
   async createSession(request: CreateSessionRequest): Promise<SessionData> {
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + this.sessionTtlSeconds * 1000);
+    const ttlSeconds = request.ttl_seconds || this.sessionTtlSeconds;
+    const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
 
     const sessionId = this.generateSessionId();
 
@@ -78,7 +80,7 @@ export class SessionService {
           expires_at: new Date(session.expires_at),
           is_active: session.is_active,
         },
-        this.sessionTtlSeconds,
+        ttlSeconds,
       );
     } catch (e) {
       this.logger.warn("Failed to persist session in Redis", e);

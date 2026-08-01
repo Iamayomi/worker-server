@@ -5,7 +5,7 @@ import { AppModule } from "./app.module";
 import { ApplicationBootstrap } from "./bootstrap/application.bootstrap";
 
 /**
- * Bootstrap the Worker API Service application
+ * Bootstrap the Worker Server API Service application
  * Lightweight entry point that delegates to bootstrap services
  */
 async function bootstrap() {
@@ -29,7 +29,7 @@ async function bootstrap() {
     // Start application
     await applicationBootstrap.start(app);
   } catch (error) {
-    logger.error("Failed to start Worker API Service:", error);
+    logger.error("Failed to start Worker Server API Service:", error);
     process.exit(1);
   }
 }

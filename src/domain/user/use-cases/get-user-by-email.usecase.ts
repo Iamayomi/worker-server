@@ -14,11 +14,11 @@ import { GetUserByEmailData } from "../interface/user.interface";
 export class GetUserByEmailUseCase {
   private readonly logger = new StructuredLogger(GetUserByEmailUseCase.name);
 
-  constructor(
-    private readonly userRepo: UserRepository,
-  ) {}
+  constructor(private readonly userRepo: UserRepository) {}
 
-  async execute(data: GetUserByEmailDto): Promise<IApiResponse<GetUserByEmailData>> {
+  async execute(
+    data: GetUserByEmailDto,
+  ): Promise<IApiResponse<GetUserByEmailData>> {
     try {
       const user = await this.userRepo.findByEmail(data.email);
       if (!user) {

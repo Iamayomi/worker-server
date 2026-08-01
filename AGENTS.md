@@ -55,3 +55,26 @@ Use cases without metadata just take `data`.
 - Migrations: SQL files in `migrations/`.
 - `pnpm migration:run` to apply.
 - Table names from `Collections` enum.
+
+## Current state (July 2026)
+
+### Worker Server API cleanup
+Worker Server API `src/` now only keeps **auth, user, otp, upload** domain modules. Removed modules:
+- applications, audit, chat, client, community, jobs, partner, talent, talent-cert, talent-edu, talent-experience, talent-resume
+
+Corresponding presentation controllers/DTOs cleaned up (auth controller no longer references removed use cases).
+
+Domain auth module use cases kept: login, refresh-token, logout, forgot-password, reset-password, verify-email, google-auth, accept-invite, resend-verification
+User module use cases kept: get-user, get-current-user, get-user-by-email, suspend-user, activate-user, list-invitees, get-admin-dashboard, invite-team-member, invite-user, delete-account
+
+### Worker web stripped
+Worker web stripped to only the landing page:
+- `app/(landing)/page.tsx` + `header.tsx`
+- Deleted: `app/(dashboard)/`, `app/(auth)/`, `lib/{api,auth,constants,hooks,schemas,types,animation}`, `components/{shared,providers,common}`, most `components/ui/`, `middleware.ts`, `docs/`
+- Root `app/layout.tsx` simplified (no AuthProvider/QueryProvider)
+- Landing page features: hero section with images, features section, jobs/talent sections, CTA, Apple-style dropdown header
+- Only shadcn component kept: `button.tsx`
+- Shared component kept: `components/layout/footer.tsx`
+
+### Build
+Both `worker_server` (API) and `worker-web` (frontend) TypeScript builds pass clean.

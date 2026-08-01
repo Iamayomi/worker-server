@@ -1,83 +1,31 @@
-import { Injectable, OnModuleDestroy } from "@nestjs/common";
-import { EventEmitter2, ListenerFn } from "eventemitter2";
-import Redis from "ioredis";
-import { ConfigService } from "@nestjs/config";
+import { Injectable } from "@nestjs/common";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
 import { DomainEvent } from "@/common/events/domain-event";
 import { IEventBus } from "@/common/interface/event-bus.interface";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { EnvironmentConfig } from "@/config";
+import { QueueName, JobName } from "@/common";
 
-const REDIS_EVENT_CHANNEL = "app:events";
-
-interface SerializedEvent {
+export interface SerializedEvent {
   eventName: string;
   timestamp: string;
   correlationId?: string;
   payload: Record<string, any>;
 }
 
+type EventHandler<T extends DomainEvent = DomainEvent> = (
+  event: T,
+) => Promise<void> | void;
+
 @Injectable()
-export class EventBus implements IEventBus, OnModuleDestroy {
+export class EventBus implements IEventBus {
   private readonly logger = new StructuredLogger(EventBus.name);
-  private readonly pubClient: Redis;
-  private readonly subClient: Redis;
-  private isSubscribed = false;
+  private readonly handlers = new Map<string, EventHandler[]>();
 
   constructor(
-    private readonly emitter: EventEmitter2,
-    private readonly configService: ConfigService<EnvironmentConfig>,
-  ) {
-    const cacheConfig = this.configService.get("cache.redis", { infer: true });
-    const uri = cacheConfig?.uri || "redis://localhost:6379";
-
-    // Separate connections for Pub/Sub (Redis requires dedicated connections)
-    this.pubClient = new Redis(uri, {
-      password: cacheConfig?.password,
-      db: cacheConfig?.db,
-      maxRetriesPerRequest: null,
-    });
-
-    this.subClient = new Redis(uri, {
-      password: cacheConfig?.password,
-      db: cacheConfig?.db,
-      maxRetriesPerRequest: null,
-    });
-
-    this.subClient.on("message", (channel, message) => {
-      if (channel === REDIS_EVENT_CHANNEL) {
-        this.handleIncomingEvent(message);
-      }
-    });
-
-    this.subClient.on("error", error => {
-      this.logger.error("Redis Pub/Sub subscriber error", error);
-    });
-
-    this.pubClient.on("error", error => {
-      this.logger.error("Redis Pub/Sub publisher error", error);
-    });
-
-    this.subscribeToRedis();
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.subClient.unsubscribe(REDIS_EVENT_CHANNEL);
-    await this.subClient.quit();
-    await this.pubClient.quit();
-    this.logger.info("Redis Pub/Sub connections closed");
-  }
-
-  private async subscribeToRedis(): Promise<void> {
-    try {
-      await this.subClient.subscribe(REDIS_EVENT_CHANNEL);
-      this.isSubscribed = true;
-      this.logger.info("Subscribed to Redis event channel", {
-        channel: REDIS_EVENT_CHANNEL,
-      });
-    } catch (error) {
-      this.logger.error("Failed to subscribe to Redis channel", error);
-    }
-  }
+    @InjectQueue(QueueName.EVENTS)
+    private readonly eventsQueue: Queue<SerializedEvent>,
+  ) {}
 
   async publish<T extends DomainEvent>(event: T): Promise<void> {
     this.logger.debug("Publishing event", {
@@ -85,9 +33,7 @@ export class EventBus implements IEventBus, OnModuleDestroy {
       timestamp: event.timestamp,
     });
 
-    // Publish to Redis — the subscriber on this and other instances
-    // will receive the message and emit locally via @OnEvent handlers.
-    await this.publishToRedis(event);
+    await this.enqueue(event);
   }
 
   async publishAsync<T extends DomainEvent>(event: T): Promise<void> {
@@ -95,31 +41,10 @@ export class EventBus implements IEventBus, OnModuleDestroy {
       event_name: event.eventName,
     });
 
-    await this.publishToRedis(event);
+    await this.enqueue(event);
   }
 
-  on<T extends DomainEvent>(
-    eventName: string,
-    handler: (event: T) => Promise<void>,
-  ): void {
-    this.logger.debug("Subscribing to event", { event_name: eventName });
-    this.emitter.on(eventName, handler as ListenerFn);
-  }
-
-  once<T extends DomainEvent>(
-    eventName: string,
-    handler: (event: T) => Promise<void>,
-  ): void {
-    this.emitter.once(eventName, handler as ListenerFn);
-  }
-
-  removeListener(eventName: string, handler: (...args: any[]) => void): void {
-    this.emitter.removeListener(eventName, handler as ListenerFn);
-  }
-
-  private async publishToRedis(event: DomainEvent): Promise<void> {
-    if (!this.isSubscribed) return;
-
+  private async enqueue(event: DomainEvent): Promise<void> {
     try {
       const serialized: SerializedEvent = {
         eventName: event.eventName,
@@ -128,16 +53,15 @@ export class EventBus implements IEventBus, OnModuleDestroy {
         payload: this.serializeEvent(event),
       };
 
-      await this.pubClient.publish(
-        REDIS_EVENT_CHANNEL,
-        JSON.stringify(serialized),
-      );
+      await this.eventsQueue.add(JobName.PROCESS_EVENT, serialized, {
+        removeOnComplete: 100,
+        removeOnFail: 1000,
+      });
     } catch (error) {
-      // Non-fatal: the event failed to propagate to other instances.
-      // Log and continue — the originating instance will still receive
-      // the event via its own Redis subscriber.
+      // Non-fatal: the event failed to be enqueued. Log and continue —
+      // the caller's business logic must not fail because of event delivery.
       this.logger.error(
-        "Failed to publish event to Redis",
+        "Failed to enqueue event",
         error instanceof Error
           ? error
           : new Error(
@@ -150,27 +74,29 @@ export class EventBus implements IEventBus, OnModuleDestroy {
     }
   }
 
-  private handleIncomingEvent(message: string): void {
+  /**
+   * Dispatches a serialized event to the in-memory registered handlers.
+   * Called by the EVENTS queue worker after a job is consumed.
+   */
+  async dispatch(serialized: SerializedEvent): Promise<void> {
     try {
-      const serialized: SerializedEvent = JSON.parse(message);
       const event = this.deserializeEvent(serialized);
 
       if (!event) {
-        this.logger.warn("Failed to deserialize Redis event", {
+        this.logger.warn("Failed to deserialize event", {
           event_name: serialized.eventName,
         });
         return;
       }
 
-      this.logger.debug("Received event from Redis", {
+      this.logger.debug("Dispatching event to local handlers", {
         event_name: serialized.eventName,
       });
 
-      // Emit locally so @OnEvent subscribers handle it
-      this.emitter.emit(serialized.eventName, event);
+      await this.dispatchToLocalHandlers(serialized.eventName, event);
     } catch (error) {
       this.logger.error(
-        "Failed to handle incoming Redis event",
+        "Failed to dispatch event",
         error instanceof Error
           ? error
           : new Error(
@@ -178,8 +104,54 @@ export class EventBus implements IEventBus, OnModuleDestroy {
                 ? error
                 : (JSON.stringify(error) ?? "Unknown error"),
             ),
+        { event_name: serialized.eventName },
       );
     }
+  }
+
+  on<T extends DomainEvent>(
+    eventName: string,
+    handler: (event: T) => Promise<void> | void,
+  ): void {
+    this.logger.debug("Subscribing to event", { event_name: eventName });
+
+    const existing = this.handlers.get(eventName) || [];
+    existing.push(handler as EventHandler);
+    this.handlers.set(eventName, existing);
+  }
+
+  once<T extends DomainEvent>(
+    eventName: string,
+    handler: (event: T) => Promise<void> | void,
+  ): void {
+    const wrapped: EventHandler = async event => {
+      this.removeListener(eventName, wrapped);
+      await handler(event as T);
+    };
+
+    this.on(eventName, wrapped);
+  }
+
+  removeListener(eventName: string, handler: EventHandler): void {
+    const existing = this.handlers.get(eventName) || [];
+    this.handlers.set(
+      eventName,
+      existing.filter(h => h !== handler),
+    );
+  }
+
+  private async dispatchToLocalHandlers(
+    eventName: string,
+    event: DomainEvent,
+  ): Promise<void> {
+    const handlers = this.handlers.get(eventName) || [];
+    await Promise.all(
+      handlers.map(handler =>
+        Promise.resolve(handler(event)).catch(error => {
+          this.logger.error(`Handler for ${eventName} failed`, error);
+        }),
+      ),
+    );
   }
 
   private serializeEvent(event: DomainEvent): Record<string, any> {

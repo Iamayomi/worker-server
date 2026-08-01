@@ -24,10 +24,6 @@ export enum NotificationStatus {
 
 export enum NotificationCategory {
   AUTH = "auth",
-  APPLICATION = "application",
-  INTERVIEW = "interview",
-  OFFER = "offer",
-  REJECTION = "rejection",
   SYSTEM = "system",
 }
 

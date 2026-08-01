@@ -73,3 +73,25 @@ export class ListInviteesQueryDto {
   @Max(100)
   limit?: number;
 }
+
+export class ListUsersQueryDto {
+  @ApiPropertyOptional({ example: "user@example.com" })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}

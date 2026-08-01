@@ -31,7 +31,7 @@ export class RolesGuard implements CanActivate {
 
     // Array-based role check
     const userRoles: string[] = user.roles || [];
-    const allowed = userRoles.some((role) => requiredRoles.includes(role));
+    const allowed = userRoles.some(role => requiredRoles.includes(role));
 
     if (!allowed) {
       throw new ForbiddenException("Insufficient role");

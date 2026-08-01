@@ -1,8 +1,8 @@
-import { Injectable } from "@nestjs/common";
-import { OnEvent } from "@nestjs/event-emitter";
+import { Injectable, OnModuleInit } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EventName } from "@/common/enums/event.enum";
 import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { EventBus } from "../event-bus";
 import { EmailHandler } from "../handlers/email.handler";
 import { NotificationHandler } from "../handlers/notification.handler";
 import {
@@ -15,15 +15,38 @@ import {
 } from "../event.interface";
 
 @Injectable()
-export class AuthSubscriber {
+export class AuthSubscriber implements OnModuleInit {
   private readonly logger = new StructuredLogger(AuthSubscriber.name);
 
   constructor(
+    private readonly eventBus: EventBus,
     private readonly emailHandler: EmailHandler,
     private readonly notificationHandler: NotificationHandler,
   ) {}
 
-  @OnEvent(EventName.USER_LOGIN)
+  onModuleInit(): void {
+    this.eventBus.on(EventName.USER_LOGIN, (event: UserLoginEvent) =>
+      this.handleUserLogin(event),
+    );
+    this.eventBus.on(EventName.USER_REGISTERED, (event: UserRegisteredEvent) =>
+      this.handleUserRegistered(event),
+    );
+    this.eventBus.on(EventName.USER_SUSPENDED, (event: UserSuspendedEvent) =>
+      this.handleUserSuspended(event),
+    );
+    this.eventBus.on(EventName.USER_ACTIVATED, (event: UserActivatedEvent) =>
+      this.handleUserActivated(event),
+    );
+    this.eventBus.on(
+      EventName.AUTH_EMAIL_VERIFIED,
+      (event: EmailVerifiedEvent) => this.handleEmailVerified(event),
+    );
+    this.eventBus.on(
+      EventName.AUTH_PASSWORD_RESET,
+      (event: PasswordResetEvent) => this.handlePasswordReset(event),
+    );
+  }
+
   async handleUserLogin(event: UserLoginEvent) {
     this.logger.info("Handling user.login", {
       user_id: event.userId,
@@ -47,20 +70,24 @@ export class AuthSubscriber {
     }
   }
 
-  @OnEvent(EventName.USER_REGISTERED)
   async handleUserRegistered(event: UserRegisteredEvent) {
     this.logger.info("Handling user.registered", { user_id: event.userId });
+
+    await this.emailHandler.sendWelcomeEmail(
+      event.email,
+      event.accountType,
+      event.fullName,
+    );
 
     await this.notificationHandler.createInAppNotification({
       userId: event.userId,
       category: NotificationCategory.AUTH,
-      title: "Welcome to Worker!",
+      title: "Welcome to Worker Server!",
       message:
         "Your account has been created. Complete your profile to get started.",
     });
   }
 
-  @OnEvent(EventName.USER_SUSPENDED)
   async handleUserSuspended(event: UserSuspendedEvent) {
     this.logger.info("Handling user.suspended", { user_id: event.userId });
 
@@ -74,7 +101,6 @@ export class AuthSubscriber {
     });
   }
 
-  @OnEvent(EventName.USER_ACTIVATED)
   async handleUserActivated(event: UserActivatedEvent) {
     this.logger.info("Handling user.activated", { user_id: event.userId });
 
@@ -86,7 +112,6 @@ export class AuthSubscriber {
     });
   }
 
-  @OnEvent(EventName.AUTH_EMAIL_VERIFIED)
   async handleEmailVerified(event: EmailVerifiedEvent) {
     this.logger.info("Handling auth.email.verified", { user_id: event.userId });
 
@@ -100,7 +125,6 @@ export class AuthSubscriber {
     });
   }
 
-  @OnEvent(EventName.AUTH_PASSWORD_RESET)
   async handlePasswordReset(event: PasswordResetEvent) {
     this.logger.info("Handling auth.password.reset", { user_id: event.userId });
 

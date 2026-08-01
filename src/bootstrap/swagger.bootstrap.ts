@@ -5,8 +5,6 @@ import fs from "fs";
 import { AppConfig, EnvironmentConfig, SwaggerConfig } from "../config";
 import { ISwaggerBootstrap } from "./bootstrap.interface";
 
-
-
 /**
  * Swagger Bootstrap Service
  * Handles Swagger/OpenAPI documentation setup
@@ -56,7 +54,7 @@ export class SwaggerBootstrap implements ISwaggerBootstrap {
           tryItOutEnabled: true,
           defaultModelsExpandDepth: -1,
         },
-        customSiteTitle: "Worker API Documentation",
+        customSiteTitle: "Worker Server API Documentation",
         customfavIcon: "/favicon.ico",
         customCss: `
           .swagger-ui .topbar { display: none }
@@ -143,7 +141,7 @@ Every response follows this structure.
       .setDescription(description)
       .setVersion(swaggerConfig.version)
       .setContact(
-        "Worker Development Team",
+        "Worker Server Development Team",
         "https://worker.com",
         "dev@worker.com",
       )

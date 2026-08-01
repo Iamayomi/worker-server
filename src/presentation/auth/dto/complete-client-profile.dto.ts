@@ -1,8 +1,4 @@
-import {
-  IsString,
-  IsOptional,
-  MaxLength,
-} from "class-validator";
+import { IsString, IsOptional, MaxLength } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class CompleteClientProfileDto {
@@ -11,17 +7,15 @@ export class CompleteClientProfileDto {
   @MaxLength(200)
   companyName!: string;
 
-  @ApiPropertyOptional({ example: "Technology", maxLength: 100 })
-  @IsOptional()
+  @ApiProperty({ example: "Technology", maxLength: 100 })
   @IsString()
   @MaxLength(100)
-  industry?: string;
+  industry!: string;
 
-  @ApiPropertyOptional({ example: "50-100", maxLength: 20 })
-  @IsOptional()
+  @ApiProperty({ example: "50-100", maxLength: 20 })
   @IsString()
   @MaxLength(20)
-  companySize?: string;
+  companySize!: string;
 
   @ApiPropertyOptional({ example: "https://acme.com" })
   @IsOptional()
@@ -32,4 +26,9 @@ export class CompleteClientProfileDto {
   @IsOptional()
   @IsString()
   companyDescription?: string;
+
+  @ApiPropertyOptional({ example: "https://acme.com/logo.png" })
+  @IsOptional()
+  @IsString()
+  logoUrl?: string;
 }

@@ -5,13 +5,26 @@ import { OtpType } from "../enums/otp.enum";
 import { StructuredLogger } from "../logging/structured-logger";
 
 /**
+ * Default OTP configuration
+ */
+export const DEFAULT_OTP_LENGTH = 6;
+export const DEFAULT_OTP_LIFETIME_MS = 10 * 60 * 1000;
+
+/**
+ * Alphanumeric OTP character set (digits + uppercase letters)
+ */
+export const ALPHANUMERIC_OTP_CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/**
  * OTP Utilities
  * Generate and manage One-Time Passwords
  */
 @Injectable()
 export class OtpUtil {
   private readonly logger = new StructuredLogger(OtpUtil.name);
+
   constructor(private readonly configService: ConfigService) {}
+
   /**
    * Generate a 6-digit OTP
    */
@@ -34,7 +47,7 @@ export class OtpUtil {
   /**
    * Generate OTP with custom length
    */
-  generateOtp(length: number = 6): string {
+  generateOtp(length: number = DEFAULT_OTP_LENGTH): string {
     const min = Math.pow(10, length - 1);
     const max = Math.pow(10, length) - 1;
     return randomInt(min, max + 1).toString();
@@ -46,7 +59,10 @@ export class OtpUtil {
   generateOtpReference(
     email: string,
     type:
-      OtpType.EMAIL_VERIFICATION | OtpType.LOGIN | OtpType.PASSWORD_RESET | OtpType.INVITATION = OtpType.EMAIL_VERIFICATION,
+      | OtpType.EMAIL_VERIFICATION
+      | OtpType.LOGIN
+      | OtpType.PASSWORD_RESET
+      | OtpType.INVITATION = OtpType.EMAIL_VERIFICATION,
   ): string {
     const timestamp = Date.now().toString(36);
     const random = randomInt(0, 0xffffff).toString(36).padStart(6, "0");
@@ -58,11 +74,12 @@ export class OtpUtil {
   /**
    * Generate alphanumeric OTP (letters + numbers)
    */
-  generateAlphanumericOtp(length: number = 6): string {
-    const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  generateAlphanumericOtp(length: number = DEFAULT_OTP_LENGTH): string {
     let result = "";
     for (let i = 0; i < length; i++) {
-      result += chars.charAt(randomInt(0, chars.length));
+      result += ALPHANUMERIC_OTP_CHARSET.charAt(
+        randomInt(0, ALPHANUMERIC_OTP_CHARSET.length),
+      );
     }
     return result;
   }

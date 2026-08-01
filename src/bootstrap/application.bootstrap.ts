@@ -34,7 +34,7 @@ import { SwaggerBootstrap } from "./swagger.bootstrap";
 
 /**
  * Application Bootstrap Service
- * Main bootstrap orchestrator for the Worker API
+ * Main bootstrap orchestrator for the Worker Server API
  */
 @Injectable()
 export class ApplicationBootstrap
@@ -56,7 +56,7 @@ export class ApplicationBootstrap
    * Initialize the application
    */
   async initialize(app: INestApplication): Promise<void> {
-    this.logger.log("Initializing Worker API ...");
+    this.logger.log("Initializing Worker Server API ...");
 
     try {
       // Configure application
@@ -68,13 +68,15 @@ export class ApplicationBootstrap
         await this.seedService.seed();
       }
 
-      this.logger.log("Worker API initialization completed successfully");
+      this.logger.log(
+        "Worker Server API initialization completed successfully",
+      );
     } catch (error) {
-      this.logger.error("Worker API initialization failed:", error);
+      this.logger.error("Worker Server API initialization failed:", error);
       const message =
         error instanceof Error
           ? error
-          : new Error("Worker API initialization failed");
+          : new Error("Worker Server API initialization failed");
       throw message;
     }
   }
@@ -163,7 +165,7 @@ export class ApplicationBootstrap
 
       this.logStartupInfo();
     } catch (error) {
-      this.logger.error("Failed to start Worker API:", error);
+      this.logger.error("Failed to start Worker Server API:", error);
       throw error;
     }
   }
@@ -172,15 +174,15 @@ export class ApplicationBootstrap
    * Shutdown the application
    */
   async shutdown(app: INestApplication): Promise<void> {
-    this.logger.log("Shutting down Worker API...");
+    this.logger.log("Shutting down Worker Server API...");
 
     try {
       // Shutdown HTTP server
       await app.close();
 
-      this.logger.log("Worker API shutdown completed successfully");
+      this.logger.log("Worker Server API shutdown completed successfully");
     } catch (error) {
-      this.logger.error("Worker API shutdown failed:", error);
+      this.logger.error("Worker Server API shutdown failed:", error);
     }
   }
 
@@ -379,7 +381,7 @@ export class ApplicationBootstrap
   private logStartupInfo(): void {
     const appConfig = this.configService.get<AppConfig>("app");
 
-    this.logger.log("Worker API Service started successfully!");
+    this.logger.log("Worker Server API Service started successfully!");
     this.logger.log(
       `Application running on: http://localhost:${appConfig.port}`,
     );

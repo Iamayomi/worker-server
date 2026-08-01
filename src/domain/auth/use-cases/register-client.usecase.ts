@@ -1,30 +1,30 @@
 import { Injectable } from "@nestjs/common";
 import {
   OtpType,
-  UserRole,
-  UserStatus,
   AccountType,
-  RegistrationStatus,
-  EmailTemplateName,
+  UserStatus,
+  UserRole,
+  VerificationStatus,
 } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
-import { ClientRepository } from "@/infrastructure/database/client/client.repository";
+import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
+import { BusinessEmailUtil } from "@/common/utils/business-email.utils";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
-import { QueueService } from "@/infrastructure/queue/queue.service";
+import { ApplyReferralUseCase } from "@/domain/referral/use-cases/apply-referral.usecase";
 import { RegisterClientDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { RegisterClientData } from "../interface/auth.interface";
+import { AuthMetadata, RegisterClientData } from "../interface/auth.interface";
 
 /**
  * RegisterClientUseCase
- * Registers a new client user with email/password, creates auth tokens
- * Creates user, client profile, generates email verification OTP, and queues verification email
+ * Registers a new client account with a single-page registration flow
+ * Creates the user, creates the client profile, and sends an email verification OTP
  */
 @Injectable()
 export class RegisterClientUseCase {
@@ -32,26 +32,21 @@ export class RegisterClientUseCase {
 
   constructor(
     private readonly userRepo: UserRepository,
+    private readonly clientProfileRepo: ClientProfileRepository,
     private readonly otpRepo: OtpRepository,
-    private readonly clientRepo: ClientRepository,
-    private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
+    private readonly passwordUtils: PasswordUtils,
+    private readonly businessEmailUtil: BusinessEmailUtil,
     private readonly authPublisher: AuthEventPublisher,
-    private readonly queueService: QueueService,
+    private readonly applyReferralUseCase: ApplyReferralUseCase,
   ) {}
 
   async execute(
-    data: RegisterClientDto,
+    dto: RegisterClientDto,
+    payload?: AuthMetadata,
   ): Promise<IApiResponse<RegisterClientData>> {
     try {
-      const {
-        email,
-        password,
-        contactFirstName,
-        contactLastName,
-        phone,
-        country,
-      } = data;
+      const { email, password } = dto;
 
       const existingUser = await this.userRepo.findByEmail(email);
       if (existingUser) {
@@ -66,21 +61,37 @@ export class RegisterClientUseCase {
         email,
         password_hash: passwordHash,
         account_type: AccountType.CLIENT,
-        roles: [UserRole.CLIENT_OWNER],
-        status: UserStatus.PENDING_VERIFICATION,
-        registration_step: 1,
-        registration_status: RegistrationStatus.IN_PROGRESS,
+        roles: [UserRole.USER],
         email_verified: false,
         phone_verified: false,
+        status: UserStatus.PENDING_VERIFICATION,
+        temp_password: false,
+        terms_accepted: dto.termsAccepted,
+        referral_code: await this.userRepo.generateUniqueReferralCode(),
       });
       const user = this.userRepo.toDomain(userEntity);
 
-      await this.clientRepo.create({
+      await this.clientProfileRepo.create({
         user_id: user.id,
-        contact_first_name: contactFirstName,
-        contact_last_name: contactLastName,
-        phone,
-        country,
+        company_name: dto.companyName,
+        industry: dto.industry,
+        company_size: dto.companySize,
+        website: dto.website,
+        country: dto.country,
+        company_description: dto.companyDescription,
+        logo_url: dto.logoUrl,
+        contact_first_name: dto.contactFirstName,
+        contact_last_name: dto.contactLastName,
+        phone: dto.phone,
+        verification_status: this.businessEmailUtil.isBusinessEmail(email)
+          ? VerificationStatus.VERIFIED
+          : VerificationStatus.PENDING,
+      });
+
+      await this.applyReferralUseCase.execute({
+        referralCode: dto.referralCode,
+        referredUserId: user.id,
+        referredEmail: email,
       });
 
       const code = this.otpUtil.generate6DigitOtp();
@@ -111,17 +122,12 @@ export class RegisterClientUseCase {
         expiresAt: otpProps.expires_at,
       });
 
-      await this.queueService.addEmailJob({
-        to: email,
-        template: EmailTemplateName.EMAIL_VERIFICATION,
-        templateData: { code, name: contactFirstName },
-      });
-
       await this.authPublisher.userRegistered(
         user.id,
         email,
         AccountType.CLIENT,
-        contactFirstName,
+        `${dto.contactFirstName} ${dto.contactLastName}`,
+        payload?.ip_address,
       );
       await this.authPublisher.otpGenerated(
         user.id,
@@ -132,20 +138,21 @@ export class RegisterClientUseCase {
 
       this.logger.info("Client registered successfully", {
         userId: user.id,
-        email: user.email,
+        email,
+        ip_address: payload?.ip_address,
       });
 
       return ResponseBuilder.success(
         {
-          registrationId: reference,
-          nextStep: 2,
+          user: user.toJSON(),
+          otp_reference: reference,
         },
-        "Registration successful. Please verify your email.",
+        "Registration successful. Check your email for a verification code.",
         201,
       );
     } catch (error) {
       this.logger.error("Client registration failed", error);
-      return ResponseBuilder.internalError("Registration failed");
+      return ResponseBuilder.internalError("Failed to register account");
     }
   }
 }

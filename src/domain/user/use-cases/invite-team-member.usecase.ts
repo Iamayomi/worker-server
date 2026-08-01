@@ -1,16 +1,13 @@
 import { Injectable } from "@nestjs/common";
-import {
-  UserRole,
-  AccountType,
-  UserStatus,
-  RegistrationStatus,
-} from "@/common";
+import { UserRole, AccountType, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
+import { RolesUtil } from "@/common/utils/roles.util";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { UserData } from "../interface/user.interface";
+import { UserPolicy } from "../policies/user.policy";
 
 interface InviteTeamMemberInput {
   email: string;
@@ -26,6 +23,7 @@ export class InviteTeamMemberUseCase {
   constructor(
     private readonly userRepo: UserRepository,
     private readonly passwordUtils: PasswordUtils,
+    private readonly rolesUtil: RolesUtil,
   ) {}
 
   async execute(
@@ -44,15 +42,51 @@ export class InviteTeamMemberUseCase {
       const canInviteTeam = await this.userRepo.hasAnyRole(invitedBy, [
         UserRole.CLIENT_OWNER,
         UserRole.CLIENT_ADMIN,
-        UserRole.PARTNER_OWNER,
-        UserRole.PARTNER_ADMIN,
       ]);
       if (!canInviteTeam) {
         return ResponseBuilder.error(
           createAlreadyExistsError(
             "User",
             "role",
-            "Only client/partner owners and admins can invite team members",
+            "Only client owners and admins can invite team members",
+          ),
+        );
+      }
+
+      if (accountType !== AccountType.CLIENT) {
+        return ResponseBuilder.error(
+          createAlreadyExistsError(
+            "User",
+            "account_type",
+            "Client team members must have the client account type",
+          ),
+        );
+      }
+
+      const clientTeamRoles = [
+        UserRole.CLIENT_ADMIN,
+        UserRole.CLIENT_RECRUITER,
+      ];
+      if (!clientTeamRoles.includes(role)) {
+        return ResponseBuilder.error(
+          createAlreadyExistsError(
+            "User",
+            "role",
+            "Clients can only invite CLIENT_ADMIN or CLIENT_RECRUITER team members",
+          ),
+        );
+      }
+
+      const inviterRoles = inviter.roles || [];
+      const allowedRoles = inviterRoles.flatMap(
+        inviterRole => UserPolicy.VALID_INVITATIONS[inviterRole] || [],
+      );
+      if (!allowedRoles.includes(role)) {
+        return ResponseBuilder.error(
+          createAlreadyExistsError(
+            "User",
+            "role",
+            "You do not have permission to invite a user with this role",
           ),
         );
       }
@@ -71,11 +105,9 @@ export class InviteTeamMemberUseCase {
         email,
         password_hash: hashed.hash,
         account_type: accountType,
-        roles: [role],
+        roles: this.rolesUtil.buildDefaultRoles([role]),
         invited_by: invitedBy,
         status: UserStatus.ACTIVE,
-        registration_step: 1,
-        registration_status: RegistrationStatus.COMPLETED,
         email_verified: true,
         phone_verified: false,
         temp_password: true,
@@ -84,10 +116,6 @@ export class InviteTeamMemberUseCase {
 
       const updatedUser = await this.userRepo.save(
         user.update({ invited_at: new Date() }),
-      );
-
-      await this.userRepo.save(
-        inviter.update({ total_invited: inviter.total_invited + 1 }),
       );
 
       this.logger.info("Team member invited with temp password", {
