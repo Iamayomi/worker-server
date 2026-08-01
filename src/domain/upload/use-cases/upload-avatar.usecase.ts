@@ -28,7 +28,9 @@ export class UploadAvatarUseCase {
     private readonly queueService: QueueService,
   ) {}
 
-  async execute(data: UploadAvatarDto): Promise<IApiResponse<UploadAvatarData>> {
+  async execute(
+    data: UploadAvatarDto,
+  ): Promise<IApiResponse<UploadAvatarData>> {
     const { userId, file } = data;
 
     this.logger.info("Processing avatar upload", {

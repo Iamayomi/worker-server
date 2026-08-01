@@ -17,7 +17,8 @@ export class HealthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: "Health check",
-    description: "Returns the health status of the application and its dependencies.",
+    description:
+      "Returns the health status of the application and its dependencies.",
   })
   @ApiResponse({
     status: HttpStatus.OK,

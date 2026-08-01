@@ -1,12 +1,30 @@
-import { Controller, Get, Delete, Param, Query, Req, UseGuards, HttpCode, HttpStatus } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Delete,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 import { Request } from "express";
 import { GetUserUseCase } from "@/domain/user/use-cases/get-user.usecase";
 import { GetCurrentUserUseCase } from "@/domain/user/use-cases/get-current-user.usecase";
 import { ListInviteesUseCase } from "@/domain/user/use-cases/list-invitees.usecase";
+import { ListUsersUseCase } from "@/domain/user/use-cases/list-users.usecase";
 import { DeleteAccountUseCase } from "@/domain/user/use-cases/delete-account.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
-import { GetUserDto, ListInviteesQueryDto } from "./dto/user.dto";
+import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
+import { Roles } from "@/common/decorators/roles.decorator";
+import { UserRole } from "@/common";
+import {
+  GetUserDto,
+  ListInviteesQueryDto,
+  ListUsersQueryDto,
+} from "./dto/user.dto";
 
 @ApiTags("Users")
 @Controller("users")
@@ -15,6 +33,7 @@ export class UserController {
     private readonly getUserUseCase: GetUserUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
     private readonly listInviteesUseCase: ListInviteesUseCase,
+    private readonly listUsersUseCase: ListUsersUseCase,
     private readonly deleteAccountUseCase: DeleteAccountUseCase,
   ) {}
 
@@ -49,16 +68,35 @@ export class UserController {
     });
   }
 
-  @Delete("me")
-  @UseGuards(BearerTokenGuard)
+  @Get()
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "List users (admin only)",
+    description:
+      "Returns a paginated list of all users, optionally filtered by email. Restricted to admin roles.",
+  })
+  async listUsers(@Query() query: ListUsersQueryDto) {
+    return this.listUsersUseCase.execute({
+      email: query.email,
+      page: query.page ?? 1,
+      limit: query.limit ?? 10,
+    });
+  }
+
+  @Delete(":id")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: "Delete my account",
-    description: "Permanently deletes the authenticated user's account and associated data.",
+    summary: "Delete a user (super admin only)",
+    description:
+      "Soft-deletes the specified user's account and associated data. Restricted to super admins.",
   })
-  async deleteAccount(@Req() req: Request) {
-    return this.deleteAccountUseCase.execute({ userId: req.user.userId });
+  async deleteUser(@Param() params: GetUserDto) {
+    return this.deleteAccountUseCase.execute({ userId: params.id });
   }
 
   @Get(":id")

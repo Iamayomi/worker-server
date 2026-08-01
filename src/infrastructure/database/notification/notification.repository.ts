@@ -4,7 +4,7 @@
  * =====================================================================================================
  *
  * @fileoverview Repository for Notification entity with notification-specific operations
- * @author Worker Development Team
+ * @author Worker Server Development Team
  * @version 1.0.0
  * @since 2025
  *

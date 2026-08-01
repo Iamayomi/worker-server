@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { AccountType } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { ReferralRepository } from "@/infrastructure/database/referral/referral.repository";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AdminDashboardData } from "../interface/user.interface";
@@ -10,20 +11,27 @@ import { AdminDashboardData } from "../interface/user.interface";
 export class GetAdminDashboardUseCase {
   private readonly logger = new StructuredLogger(GetAdminDashboardUseCase.name);
 
-  constructor(private readonly userRepo: UserRepository) {}
+  constructor(
+    private readonly userRepo: UserRepository,
+    private readonly referralRepo: ReferralRepository,
+  ) {}
 
   async execute(): Promise<IApiResponse<AdminDashboardData>> {
     try {
       const stats = await this.userRepo.getUserStatistics();
       const talents = await this.userRepo.findByAccountType(AccountType.TALENT);
       const clients = await this.userRepo.findByAccountType(AccountType.CLIENT);
-      const partners = await this.userRepo.findByAccountType(
-        AccountType.PARTNER,
-      );
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const newToday = await this.userRepo.countCreatedSince(today);
+
+      const referralCounts = await this.referralRepo.countAllGroupedByStatus();
+      const totalReferrals =
+        referralCounts.pending +
+        referralCounts.active +
+        referralCounts.completed +
+        referralCounts.cancelled;
 
       return ResponseBuilder.success(
         {
@@ -32,7 +40,10 @@ export class GetAdminDashboardUseCase {
           new_users_today: newToday,
           total_talents: talents.length,
           total_clients: clients.length,
-          total_partners: partners.length,
+          referral_stats: {
+            total_referrals: totalReferrals,
+            active_referrals: referralCounts.active,
+          },
           registration_chart: [],
         },
         "Admin dashboard retrieved successfully",

@@ -60,12 +60,24 @@ export class RefreshTokenUseCase {
         );
       }
 
-      const tokens = await this.jwtService.generateTokens({
-        id: user.id,
-        email: user.email,
-        accountType: user.account_type,
-        roles: user.roles,
-      });
+      // Preserve the original refresh token lifetime so "remember me"
+      // sessions (30d) are not shortened to the 7d default on refresh.
+      const remainingSeconds = Math.max(
+        0,
+        Math.floor((payload.exp ?? 0) - Date.now() / 1000),
+      );
+      const refreshExpiresIn =
+        remainingSeconds > 0 ? `${remainingSeconds}s` : undefined;
+
+      const tokens = await this.jwtService.generateTokens(
+        {
+          id: user.id,
+          email: user.email,
+          accountType: user.account_type,
+          roles: user.roles,
+        },
+        refreshExpiresIn,
+      );
 
       // Update session
       const session = await this.sessionService.getSessionByJti(payload.jti);

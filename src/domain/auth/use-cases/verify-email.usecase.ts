@@ -14,7 +14,7 @@ import { AuthMetadata, VerifyEmailData } from "../interface/auth.interface";
 /**
  * VerifyEmailUseCase
  * Verifies user email using OTP code, marks email as verified
- * Validates OTP reference/code/email match, updates user status to active, emits verified event
+ * Validates OTP reference/code/email match, updates user status to active
  */
 @Injectable()
 export class VerifyEmailUseCase {
@@ -123,8 +123,6 @@ export class VerifyEmailUseCase {
         tokens.expires_in,
       );
 
-      // Emit events
-      await this.authPublisher.emailVerified(user.id, email);
       await this.authPublisher.userLogin(
         user.id,
         email,

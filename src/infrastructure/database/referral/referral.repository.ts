@@ -1,9 +1,16 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { ReferralStatus } from "@/common";
+import { AccountType, ReferralStatus } from "@/common";
 import { ReferralEntity } from "./referral.entity";
 import { TypeOrmBaseRepository } from "../base";
+
+export interface ReferredUserRow {
+  email: string;
+  account_type: AccountType | null;
+  status: ReferralStatus;
+  created_at: Date;
+}
 
 @Injectable()
 export class ReferralRepository extends TypeOrmBaseRepository<ReferralEntity> {
@@ -31,5 +38,122 @@ export class ReferralRepository extends TypeOrmBaseRepository<ReferralEntity> {
       .where("r.partner_id = :partnerId", { partnerId })
       .getRawOne();
     return parseFloat(result?.total || "0");
+  }
+
+  /**
+   * Find a pending referral where the referred user is the given user
+   */
+  async findPendingByReferredUserId(
+    referredUserId: string,
+  ): Promise<ReferralEntity | null> {
+    return this.referralRepository.findOne({
+      where: {
+        referred_user_id: referredUserId,
+        status: ReferralStatus.PENDING,
+      },
+    });
+  }
+
+  /**
+   * Find an existing referral by referred email
+   */
+  async findByReferredEmail(
+    referredEmail: string,
+  ): Promise<ReferralEntity | null> {
+    return this.referralRepository.findOne({
+      where: { referred_email: referredEmail },
+    });
+  }
+
+  /**
+   * Count referrals grouped by status across all partners
+   */
+  async countAllGroupedByStatus(): Promise<Record<ReferralStatus, number>> {
+    const rows = await this.referralRepository
+      .createQueryBuilder("r")
+      .select("r.status", "status")
+      .addSelect("COUNT(*)", "count")
+      .groupBy("r.status")
+      .getRawMany();
+
+    const counts: Record<string, number> = {
+      [ReferralStatus.PENDING]: 0,
+      [ReferralStatus.ACTIVE]: 0,
+      [ReferralStatus.COMPLETED]: 0,
+      [ReferralStatus.CANCELLED]: 0,
+    };
+    for (const row of rows) {
+      counts[row.status] = parseInt(row.count, 10);
+    }
+    return counts;
+  }
+
+  /**
+   * Count referrals by partner grouped by status
+   */
+  async countGroupedByStatus(
+    partnerId: string,
+  ): Promise<Record<ReferralStatus, number>> {
+    const rows = await this.referralRepository
+      .createQueryBuilder("r")
+      .select("r.status", "status")
+      .addSelect("COUNT(*)", "count")
+      .where("r.partner_id = :partnerId", { partnerId })
+      .groupBy("r.status")
+      .getRawMany();
+
+    const counts: Record<string, number> = {
+      [ReferralStatus.PENDING]: 0,
+      [ReferralStatus.ACTIVE]: 0,
+      [ReferralStatus.COMPLETED]: 0,
+      [ReferralStatus.CANCELLED]: 0,
+    };
+    for (const row of rows) {
+      counts[row.status] = parseInt(row.count, 10);
+    }
+    return counts;
+  }
+
+  /**
+   * List referred users for a partner, joined with the referred user's account type
+   */
+  async listByPartner(partnerId: string): Promise<ReferredUserRow[]> {
+    return this.referralRepository
+      .createQueryBuilder("r")
+      .leftJoin("users", "u", "u.id = r.referred_user_id")
+      .select("r.referred_email", "email")
+      .addSelect("u.account_type", "account_type")
+      .addSelect("r.status", "status")
+      .addSelect("r.created_at", "created_at")
+      .where("r.partner_id = :partnerId", { partnerId })
+      .orderBy("r.created_at", "DESC")
+      .getRawMany<ReferredUserRow>();
+  }
+
+  /**
+   * Count referrals per day for a partner over the last `days` days
+   */
+  async countByDay(
+    partnerId: string,
+    days = 30,
+  ): Promise<{ date: string; count: number }[]> {
+    const since = new Date();
+    since.setDate(since.getDate() - (days - 1));
+    since.setHours(0, 0, 0, 0);
+
+    const rows = await this.referralRepository
+      .createQueryBuilder("r")
+      .select("TO_CHAR(r.created_at, 'YYYY-MM-DD')", "date")
+      .addSelect("COUNT(*)", "count")
+      .where("r.partner_id = :partnerId", { partnerId })
+      .andWhere("r.created_at >= :since", { since })
+      .groupBy("TO_CHAR(r.created_at, 'YYYY-MM-DD')")
+      .orderBy("date", "ASC")
+      .getRawMany();
+
+    return rows.map(row => ({
+      date: row.date,
+      count: parseInt(row.count, 10),
+    }));
   }
 }

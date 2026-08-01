@@ -8,7 +8,7 @@ import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
-import { QueueService } from "@/infrastructure/queue/queue.service";
+import { ResendService } from "@/infrastructure/resend/resend.service";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ResendVerificationData } from "../interface/auth.interface";
 
@@ -28,7 +28,7 @@ export class ResendVerificationUseCase {
     private readonly otpRepo: OtpRepository,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
-    private readonly queueService: QueueService,
+    private readonly resendService: ResendService,
   ) {}
 
   async execute(email: string): Promise<IApiResponse<ResendVerificationData>> {
@@ -83,7 +83,7 @@ export class ResendVerificationUseCase {
         expiresAt: otpProps.expires_at,
       });
 
-      await this.queueService.addEmailJob({
+      await this.resendService.sendEmail({
         to: email,
         template: EmailTemplateName.EMAIL_VERIFICATION,
         templateData: { code },

@@ -1,5 +1,5 @@
 /**
- * Worker - OPTIMIZED POSTGRESQL CONFIGURATION
+ * Worker Server - OPTIMIZED POSTGRESQL CONFIGURATION
  *
  * Production-ready PostgreSQL configuration for TypeORM
  */

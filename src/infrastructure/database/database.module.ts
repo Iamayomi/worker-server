@@ -8,51 +8,21 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 // Import all entities
 import { User } from "./user/user.entity";
 import { OtpCode } from "./otp/otp.entity";
-import { Conversation } from "./chat/conversation.entity";
-import { ConversationParticipant } from "./chat/conversationParticipant.entity";
-import { Message } from "./chat/message.entity";
 import { Notification } from "./notification/notification.entity";
-import { TalentEntity } from "./talent/talent.entity";
-import { WorkExperienceEntity } from "./talent-experience/work-experience.entity";
-import { EducationEntity } from "./talent-edu/education.entity";
-import { CertificationEntity } from "./talent-cert/certification.entity";
-import { ClientEntity } from "./client/client.entity";
-import { PartnerEntity } from "./partner/partner.entity";
-import { JobEntity } from "./jobs/job.entity";
-import { ApplicationEntity } from "./applications/application.entity";
-import { AuditEntity } from "./audit/audit.entity";
-import { ResumeEntity } from "./talent-resume/resume.entity";
 import { DeviceTokenEntity } from "./device-token/device-token.entity";
-import { CommunityEntity } from "./community/community.entity";
-import { CommunityMemberEntity } from "./community/community-member.entity";
-import { PostEntity } from "./community/post.entity";
-import { CommentEntity } from "./community/comment.entity";
 import { ReferralEntity } from "./referral/referral.entity";
+import { TalentProfileEntity } from "./talent-profile/talent-profile.entity";
+import { ClientProfileEntity } from "./client-profile/client-profile.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
 import { OtpRepository } from "./otp/otp.repository";
 import { NotificationRepository } from "./notification/notification.repository";
-import {
-  ConversationRepository,
-  MessageRepository,
-} from "./chat/chat.repository";
-import { TalentRepository } from "./talent/talent.repository";
-import { WorkExperienceRepository } from "./talent-experience/work-experience.repository";
-import { EducationRepository } from "./talent-edu/education.repository";
-import { CertificationRepository } from "./talent-cert/certification.repository";
-import { ClientRepository } from "./client/client.repository";
-import { PartnerRepository } from "./partner/partner.repository";
-import { JobRepository } from "./jobs/job.repository";
-import { ApplicationRepository } from "./applications/application.repository";
-import { AuditRepository } from "./audit/audit.repository";
-import { ResumeRepository } from "./talent-resume/resume.repository";
 import { DeviceTokenRepository } from "./device-token/device-token.repository";
-import { CommunityRepository } from "./community/community.repository";
-import { CommunityMemberRepository } from "./community/community-member.repository";
-import { PostRepository } from "./community/post.repository";
-import { CommentRepository } from "./community/comment.repository";
 import { ReferralRepository } from "./referral/referral.repository";
+import { TalentProfileRepository } from "./talent-profile/talent-profile.repository";
+import { ClientProfileRepository } from "./client-profile/client-profile.repository";
+import { ReferralUtil } from "@/common/utils/referral.util";
 
 export class DatabaseConnectionLogger implements OnModuleInit {
   private readonly logger = new StructuredLogger("DatabaseModule");
@@ -85,50 +55,23 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     TypeOrmModule.forFeature([
       User,
       OtpCode,
-      Conversation,
-      ConversationParticipant,
-      Message,
       Notification,
-      TalentEntity,
-      WorkExperienceEntity,
-      EducationEntity,
-      CertificationEntity,
-      ClientEntity,
-      PartnerEntity,
-      JobEntity,
-      ApplicationEntity,
-      AuditEntity,
-      ResumeEntity,
       DeviceTokenEntity,
-      CommunityEntity,
-      CommunityMemberEntity,
-      PostEntity,
-      CommentEntity,
       ReferralEntity,
+      TalentProfileEntity,
+      ClientProfileEntity,
     ]),
   ],
   providers: [
     UserRepository,
     OtpRepository,
-    ConversationRepository,
-    MessageRepository,
     NotificationRepository,
-    TalentRepository,
-    WorkExperienceRepository,
-    EducationRepository,
-    CertificationRepository,
-    ClientRepository,
-    PartnerRepository,
-    JobRepository,
-    ApplicationRepository,
-    AuditRepository,
-    ResumeRepository,
     DeviceTokenRepository,
-    CommunityRepository,
-    CommunityMemberRepository,
-    PostRepository,
-    CommentRepository,
     ReferralRepository,
+    TalentProfileRepository,
+    ClientProfileRepository,
+
+    ReferralUtil,
 
     DatabaseConnectionLogger,
   ],
@@ -136,25 +79,13 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     TypeOrmModule,
     UserRepository,
     OtpRepository,
-    ConversationRepository,
-    MessageRepository,
     NotificationRepository,
-    TalentRepository,
-    WorkExperienceRepository,
-    EducationRepository,
-    CertificationRepository,
-    ClientRepository,
-    PartnerRepository,
-    JobRepository,
-    ApplicationRepository,
-    AuditRepository,
-    ResumeRepository,
     DeviceTokenRepository,
-    CommunityRepository,
-    CommunityMemberRepository,
-    PostRepository,
-    CommentRepository,
     ReferralRepository,
+    TalentProfileRepository,
+    ClientProfileRepository,
+
+    ReferralUtil,
 
     DatabaseConnectionLogger,
   ],

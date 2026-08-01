@@ -1,16 +1,24 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable } from "@nestjs/common";
-import { QueueService } from "@/infrastructure/queue/queue.service";
+import { NotificationRepository } from "@/infrastructure/database/notification/notification.repository";
 import {
   NotificationType,
+  NotificationStatus,
   NotificationCategory,
 } from "@/infrastructure/database/notification/notification.entity";
+import { ResendService } from "@/infrastructure/resend/resend.service";
+import { PushNotificationService } from "@/infrastructure/notification/push-notification.service";
+import { EmailTemplateName } from "@/common";
 
 @Injectable()
 export class NotificationHandler {
   private readonly logger = new StructuredLogger(NotificationHandler.name);
 
-  constructor(private readonly queueService: QueueService) {}
+  constructor(
+    private readonly notificationRepo: NotificationRepository,
+    private readonly resendService: ResendService,
+    private readonly pushNotificationService: PushNotificationService,
+  ) {}
 
   async createInAppNotification(data: {
     userId: string;
@@ -24,7 +32,7 @@ export class NotificationHandler {
       category: data.category,
     });
 
-    await this.queueService.addNotificationJob({
+    const notification = await this.notificationRepo.create({
       userId: data.userId,
       type: NotificationType.IN_APP,
       category: data.category,
@@ -32,6 +40,11 @@ export class NotificationHandler {
       message: data.message,
       metadata: data.metadata,
     });
+
+    await this.notificationRepo.updateStatus(
+      notification.id,
+      NotificationStatus.SENT,
+    );
   }
 
   async createPushNotification(data: {
@@ -46,7 +59,7 @@ export class NotificationHandler {
       category: data.category,
     });
 
-    await this.queueService.addNotificationJob({
+    const notification = await this.notificationRepo.create({
       userId: data.userId,
       type: NotificationType.PUSH,
       category: data.category,
@@ -54,6 +67,18 @@ export class NotificationHandler {
       message: data.message,
       metadata: data.metadata,
     });
+
+    const sent = await this.pushNotificationService.send({
+      userId: data.userId,
+      title: data.title,
+      body: data.message,
+      data: data.metadata,
+    });
+
+    await this.notificationRepo.updateStatus(
+      notification.id,
+      sent ? NotificationStatus.SENT : NotificationStatus.FAILED,
+    );
   }
 
   async createEmailNotification(data: {
@@ -62,7 +87,7 @@ export class NotificationHandler {
     category: NotificationCategory;
     title: string;
     message: string;
-    templateName: string;
+    templateName: EmailTemplateName;
     templateData: Record<string, any>;
   }) {
     this.logger.info("Creating email notification", {
@@ -70,15 +95,26 @@ export class NotificationHandler {
       category: data.category,
     });
 
-    await this.queueService.addNotificationJob({
+    const notification = await this.notificationRepo.create({
       userId: data.userId,
       type: NotificationType.EMAIL,
       category: data.category,
       title: data.title,
       message: data.message,
-      email: data.email,
-      templateName: data.templateName as any,
+      templateName: data.templateName,
+      metadata: data.templateData,
+    });
+
+    const result = await this.resendService.sendEmail({
+      to: data.email,
+      template: data.templateName,
       templateData: data.templateData,
     });
+
+    await this.notificationRepo.updateStatus(
+      notification.id,
+      result.success ? NotificationStatus.SENT : NotificationStatus.FAILED,
+      result.id,
+    );
   }
 }

@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { OtpType, AccountType, UserStatus, RegistrationStatus } from "@/common";
+import { OtpType, AccountType, UserRole, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { OtpUtil } from "@/common/utils/otp.util";
+import { RolesUtil } from "@/common/utils/roles.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
@@ -30,6 +31,7 @@ export class InviteUserUseCase {
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
     private readonly userPolicy: UserPolicy,
+    private readonly rolesUtil: RolesUtil,
   ) {}
 
   async execute(
@@ -37,7 +39,7 @@ export class InviteUserUseCase {
     payload: InviteUserMetadata,
   ): Promise<IApiResponse<InviteUserData>> {
     try {
-      const { email, account_type, role } = data;
+      const { email, account_type, roles } = data;
       const { invited_by } = payload;
 
       const inviter = await this.userRepo.findByIdDomain(invited_by);
@@ -51,20 +53,35 @@ export class InviteUserUseCase {
       const allowedRoles = inviterRoles.flatMap(
         role => UserPolicy.VALID_INVITATIONS[role] || [],
       );
-      if (!allowedRoles.includes(role)) {
+      const invalidRoles = roles.filter(role => !allowedRoles.includes(role));
+      if (invalidRoles.length > 0) {
         return ResponseBuilder.error(
           createAlreadyExistsError(
             "User",
-            "role",
-            "You cannot invite users with this role",
+            "roles",
+            `You cannot invite users with role(s): ${invalidRoles.join(", ")}`,
           ),
         );
       }
 
-      if (
-        (account_type === AccountType.CLIENT && !role.startsWith("CLIENT")) ||
-        (account_type === AccountType.PARTNER && !role.startsWith("PARTNER"))
-      ) {
+      const ADMIN_ROLES = [
+        UserRole.ADMIN,
+        UserRole.SUPPORT,
+        UserRole.MODERATOR,
+      ];
+      const CLIENT_ROLES = [
+        UserRole.CLIENT_OWNER,
+        UserRole.CLIENT_ADMIN,
+        UserRole.CLIENT_RECRUITER,
+      ];
+
+      const invalidAccountTypeRoles = roles.filter(
+        role =>
+          (account_type === AccountType.CLIENT &&
+            !CLIENT_ROLES.includes(role)) ||
+          (account_type === AccountType.ADMIN && !ADMIN_ROLES.includes(role)),
+      );
+      if (invalidAccountTypeRoles.length > 0) {
         return ResponseBuilder.error(
           createAlreadyExistsError(
             "User",
@@ -84,11 +101,9 @@ export class InviteUserUseCase {
       const userEntity = await this.userRepo.create({
         email,
         account_type,
-        roles: [role],
+        roles: this.rolesUtil.buildDefaultRoles(roles),
         invited_by,
-        status: UserStatus.PENDING_VERIFICATION,
-        registration_step: 1,
-        registration_status: RegistrationStatus.IN_PROGRESS,
+        status: UserStatus.INVITED,
         email_verified: false,
         phone_verified: false,
       });
@@ -96,10 +111,6 @@ export class InviteUserUseCase {
 
       const updatedUser = await this.userRepo.save(
         user.update({ invited_at: new Date() }),
-      );
-
-      await this.userRepo.save(
-        inviter.update({ total_invited: inviter.total_invited + 1 }),
       );
 
       const code = this.otpUtil.generate6DigitOtp();
@@ -148,7 +159,7 @@ export class InviteUserUseCase {
         userId: user.id,
         email: user.email,
         invitedBy: invited_by,
-        role,
+        roles,
         account_type,
         ip_address: payload.ip_address,
       });

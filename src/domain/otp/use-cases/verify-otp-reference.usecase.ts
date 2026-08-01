@@ -21,11 +21,11 @@ export class VerifyOtpReferenceUseCase {
     VerifyOtpReferenceUseCase.name,
   );
 
-  constructor(
-    private readonly otpRepo: OtpRepository,
-  ) {}
+  constructor(private readonly otpRepo: OtpRepository) {}
 
-  async execute(data: VerifyOtpReferenceDto): Promise<IApiResponse<VerifyOtpReferenceData>> {
+  async execute(
+    data: VerifyOtpReferenceDto,
+  ): Promise<IApiResponse<VerifyOtpReferenceData>> {
     try {
       const { reference, code } = data;
 

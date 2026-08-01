@@ -7,7 +7,12 @@ export class Otp {
   static create(
     props: Omit<
       OtpProps,
-      "id" | "created_at" | "updated_at" | "status" | "attempts" | "max_attempts"
+      | "id"
+      | "created_at"
+      | "updated_at"
+      | "status"
+      | "attempts"
+      | "max_attempts"
     > & {
       status?: OtpStatus;
       attempts?: number;

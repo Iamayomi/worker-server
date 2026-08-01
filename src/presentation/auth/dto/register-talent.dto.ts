@@ -1,13 +1,16 @@
 import {
+  IsBoolean,
   IsEmail,
   IsString,
   IsOptional,
   MinLength,
   MaxLength,
+  Equals,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { CompleteTalentProfileDto } from "./complete-talent-profile.dto";
 
-export class RegisterTalentDto {
+export class RegisterTalentDto extends CompleteTalentProfileDto {
   @ApiProperty({ example: "talent@example.com" })
   @IsEmail()
   email!: string;
@@ -38,4 +41,24 @@ export class RegisterTalentDto {
   @IsString()
   @MaxLength(20)
   phone?: string;
+
+  @ApiProperty({
+    description: "User must accept the Terms & Conditions and Privacy Policy",
+    example: true,
+  })
+  @IsBoolean()
+  @Equals(true, {
+    message: "You must accept the Terms & Conditions and Privacy Policy",
+  })
+  termsAccepted!: boolean;
+
+  @ApiPropertyOptional({
+    description: "Referral code from a friend's invite link",
+    example: "AB12CD34",
+    maxLength: 12,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(12)
+  referralCode?: string;
 }

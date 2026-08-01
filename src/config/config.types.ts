@@ -1,6 +1,6 @@
 /**
  * Configuration Type Definitions
- * Centralized type definitions for Worker API Service configuration
+ * Centralized type definitions for Worker Server API Service configuration
  */
 
 /**
@@ -11,6 +11,7 @@ export interface AppConfig {
   node_env: string;
   app_name: string;
   app_version: string;
+  frontend_url: string;
 }
 
 /**

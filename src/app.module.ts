@@ -87,6 +87,6 @@ export class AppModule {
   private readonly logger = new StructuredLogger(AppModule.name);
 
   constructor() {
-    this.logger.info("Worker API  - Application Module Initialized");
+    this.logger.info("Worker Server API  - Application Module Initialized");
   }
 }

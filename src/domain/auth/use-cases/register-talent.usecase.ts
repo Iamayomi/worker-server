@@ -1,30 +1,23 @@
 import { Injectable } from "@nestjs/common";
-import {
-  OtpType,
-  UserRole,
-  UserStatus,
-  AccountType,
-  RegistrationStatus,
-  EmailTemplateName,
-} from "@/common";
+import { OtpType, AccountType, UserStatus, UserRole } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
-import { TalentRepository } from "@/infrastructure/database/talent/talent.repository";
+import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
-import { QueueService } from "@/infrastructure/queue/queue.service";
+import { ApplyReferralUseCase } from "@/domain/referral/use-cases/apply-referral.usecase";
 import { RegisterTalentDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { RegisterTalentData } from "../interface/auth.interface";
+import { AuthMetadata, RegisterTalentData } from "../interface/auth.interface";
 
 /**
  * RegisterTalentUseCase
- * Registers a new talent user with email/password, creates auth tokens
- * Creates user, talent profile, generates email verification OTP, and queues verification email
+ * Registers a new talent account with a single-page registration flow
+ * Creates the user, creates the talent profile, and sends an email verification OTP
  */
 @Injectable()
 export class RegisterTalentUseCase {
@@ -32,19 +25,20 @@ export class RegisterTalentUseCase {
 
   constructor(
     private readonly userRepo: UserRepository,
+    private readonly talentProfileRepo: TalentProfileRepository,
     private readonly otpRepo: OtpRepository,
-    private readonly talentRepo: TalentRepository,
-    private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
+    private readonly passwordUtils: PasswordUtils,
     private readonly authPublisher: AuthEventPublisher,
-    private readonly queueService: QueueService,
+    private readonly applyReferralUseCase: ApplyReferralUseCase,
   ) {}
 
   async execute(
-    data: RegisterTalentDto,
+    dto: RegisterTalentDto,
+    payload?: AuthMetadata,
   ): Promise<IApiResponse<RegisterTalentData>> {
     try {
-      const { email, password, firstName, lastName, country, phone } = data;
+      const { email, password } = dto;
 
       const existingUser = await this.userRepo.findByEmail(email);
       if (existingUser) {
@@ -59,21 +53,38 @@ export class RegisterTalentUseCase {
         email,
         password_hash: passwordHash,
         account_type: AccountType.TALENT,
-        roles: [UserRole.TALENT],
-        status: UserStatus.PENDING_VERIFICATION,
-        registration_step: 1,
-        registration_status: RegistrationStatus.IN_PROGRESS,
+        roles: [UserRole.USER],
         email_verified: false,
         phone_verified: false,
+        status: UserStatus.PENDING_VERIFICATION,
+        temp_password: false,
+        terms_accepted: dto.termsAccepted,
+        referral_code: await this.userRepo.generateUniqueReferralCode(),
       });
       const user = this.userRepo.toDomain(userEntity);
 
-      await this.talentRepo.create({
+      await this.talentProfileRepo.create({
         user_id: user.id,
-        first_name: firstName,
-        last_name: lastName,
-        country,
-        phone,
+        first_name: dto.firstName,
+        last_name: dto.lastName,
+        country: dto.country,
+        state_of_residence: dto.stateOfResidence,
+        gender: dto.gender,
+        phone: dto.phone,
+        professional_title: dto.professionalTitle,
+        years_of_experience: dto.yearsOfExperience,
+        employment_type: dto.employmentType,
+        work_preference: dto.workPreference,
+        skills: dto.skills,
+        resume_url: dto.resumeUrl,
+        portfolio_url: dto.portfolioUrl,
+        linkedin_url: dto.linkedinUrl,
+      });
+
+      await this.applyReferralUseCase.execute({
+        referralCode: dto.referralCode,
+        referredUserId: user.id,
+        referredEmail: email,
       });
 
       const code = this.otpUtil.generate6DigitOtp();
@@ -91,7 +102,9 @@ export class RegisterTalentUseCase {
         type: OtpType.EMAIL_VERIFICATION,
         expires_at: expiresAt,
       });
+
       const otpProps = otpEntity.snapshot();
+
       await this.otpRepo.create({
         reference: otpProps.reference,
         otp: otpProps.otp,
@@ -104,18 +117,14 @@ export class RegisterTalentUseCase {
         expiresAt: otpProps.expires_at,
       });
 
-      await this.queueService.addEmailJob({
-        to: email,
-        template: EmailTemplateName.EMAIL_VERIFICATION,
-        templateData: { code, name: firstName },
-      });
-
       await this.authPublisher.userRegistered(
         user.id,
         email,
         AccountType.TALENT,
-        firstName,
+        `${dto.firstName} ${dto.lastName}`,
+        payload?.ip_address,
       );
+
       await this.authPublisher.otpGenerated(
         user.id,
         email,
@@ -125,20 +134,21 @@ export class RegisterTalentUseCase {
 
       this.logger.info("Talent registered successfully", {
         userId: user.id,
-        email: user.email,
+        email,
+        ip_address: payload?.ip_address,
       });
 
       return ResponseBuilder.success(
         {
-          registrationId: reference,
-          nextStep: 2,
+          user: user.toJSON(),
+          otp_reference: reference,
         },
-        "Registration successful. Please verify your email.",
+        "Registration successful. Check your email for a verification code.",
         201,
       );
     } catch (error) {
       this.logger.error("Talent registration failed", error);
-      return ResponseBuilder.internalError("Registration failed");
+      return ResponseBuilder.internalError("Failed to register account");
     }
   }
 }

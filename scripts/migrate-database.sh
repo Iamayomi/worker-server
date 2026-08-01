@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ============================================================================
-# Worker Database Migration Script
+# Worker Server Database Migration Script
 # ============================================================================
 # Safe database migration script for staging/production deployments
 # Prevents the TypeORM synchronization issues we experienced in development
@@ -56,7 +56,7 @@ psql_admin_cmd() {
     "$@"
 }
 
-echo -e "${GREEN}Worker Database Migration${NC}"
+echo -e "${GREEN}Worker Server Database Migration${NC}"
 echo "======================================"
 echo "Database: ${DB_NAME}"
 echo "Host: ${DB_HOST}:${DB_PORT}"

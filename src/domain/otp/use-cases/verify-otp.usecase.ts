@@ -19,9 +19,7 @@ import { VerifyOtpData } from "../interface/otp.interface";
 export class VerifyOtpUseCase {
   private readonly logger = new StructuredLogger(VerifyOtpUseCase.name);
 
-  constructor(
-    private readonly otpRepo: OtpRepository,
-  ) {}
+  constructor(private readonly otpRepo: OtpRepository) {}
 
   async execute(data: VerifyOtpDto): Promise<IApiResponse<VerifyOtpData>> {
     try {

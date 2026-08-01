@@ -19,5 +19,4 @@ export enum Collections {
   POSTS = "posts",
   COMMENTS = "comments",
   REFERRALS = "referrals",
-
 }

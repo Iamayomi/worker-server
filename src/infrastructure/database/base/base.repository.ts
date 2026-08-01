@@ -1,17 +1,17 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /**
  * =====================================================================================================
- * WORKER API SERVICE - TYPEORM REPOSITORY IMPLEMENTATIONS
+ * WORKER SERVER API SERVICE - TYPEORM REPOSITORY IMPLEMENTATIONS
  * =====================================================================================================
  *
- * @fileoverview Comprehensive TypeORM repository implementations for the Worker API Service
- * @author Worker Development Team
+ * @fileoverview Comprehensive TypeORM repository implementations for the Worker Server API Service
+ * @author Worker Server Development Team
  * @version 1.0.0
  * @since 2024
  *
  * DESCRIPTION:
  * This file contains complete TypeORM repository implementations that provide a rich set of database
- * operations for the Worker API. It includes repository classes and query builder
+ * operations for the Worker Server API. It includes repository classes and query builder
  * to handle all possible data access patterns for PostgreSQL.
  *
  * ARCHITECTURE:

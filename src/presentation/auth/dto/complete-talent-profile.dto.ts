@@ -24,6 +24,18 @@ export class CompleteTalentProfileDto {
   @IsString({ each: true })
   skills!: string[];
 
+  @ApiPropertyOptional({ example: "Nigeria", maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  stateOfResidence?: string;
+
+  @ApiPropertyOptional({ example: "female", maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  gender?: string;
+
   @ApiProperty({
     example: EmploymentType.FULL_TIME,
     enum: EmploymentType,

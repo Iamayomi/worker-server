@@ -5,7 +5,7 @@
 export interface JwtPayload {
   sub: string; // Subject (User ID) - RFC 7519
   email?: string; // User email
-  accountType?: string; // Account type (TALENT, CLIENT, PARTNER)
+  accountType?: string; // Account type (TALENT, CLIENT, ADMIN)
   roles?: string[]; // User roles array
   scope?: string[]; // Token scopes/permissions
   iss?: string; // Issuer - RFC 7519

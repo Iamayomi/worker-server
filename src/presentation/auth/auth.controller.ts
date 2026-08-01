@@ -24,17 +24,16 @@ import { VerifyEmailUseCase } from "@/domain/auth/use-cases/verify-email.usecase
 import { GoogleAuthUseCase } from "@/domain/auth/use-cases/google-auth.usecase";
 import { InviteUserUseCase } from "@/domain/user/use-cases/invite-user.usecase";
 import { AcceptInviteUseCase } from "@/domain/auth/use-cases/accept-invite.usecase";
-import { RegisterTalentUseCase } from "@/domain/auth/use-cases/register-talent.usecase";
 import { ResendVerificationUseCase } from "@/domain/auth/use-cases/resend-verification.usecase";
-import { CompleteTalentProfileUseCase } from "@/domain/auth/use-cases/complete-talent-profile.usecase";
+import { RegisterTalentUseCase } from "@/domain/auth/use-cases/register-talent.usecase";
 import { RegisterClientUseCase } from "@/domain/auth/use-cases/register-client.usecase";
+import { CompleteTalentProfileUseCase } from "@/domain/auth/use-cases/complete-talent-profile.usecase";
 import { CompleteClientProfileUseCase } from "@/domain/auth/use-cases/complete-client-profile.usecase";
-import { RegisterPartnerUseCase } from "@/domain/auth/use-cases/register-partner.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
 import { Public } from "@/common/decorators/auth.decorator";
-import { HttpUser } from "@/common/decorators/auth.decorator";
+import { HttpUser, HttpUserId } from "@/common/decorators/auth.decorator";
 import { UserRole, UserStatus, AccountType, AuthProvider } from "@/common";
 import {
   LoginDto,
@@ -45,13 +44,12 @@ import {
   GoogleAuthDto,
   InviteUserDto,
   AcceptInviteDto,
-  RegisterTalentDto,
-  RegisterClientDto,
-  RegisterPartnerDto,
-  CompleteTalentProfileDto,
-  CompleteClientProfileDto,
   ResendVerificationDto,
   LogoutDto,
+  RegisterTalentDto,
+  RegisterClientDto,
+  CompleteTalentRegistrationDto,
+  CompleteClientRegistrationDto,
 } from "./dto";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
 
@@ -68,12 +66,12 @@ export class AuthController {
     private readonly googleAuthUseCase: GoogleAuthUseCase,
     private readonly inviteUserUseCase: InviteUserUseCase,
     private readonly acceptInviteUseCase: AcceptInviteUseCase,
-    private readonly registerTalentUseCase: RegisterTalentUseCase,
-    private readonly completeTalentProfileUseCase: CompleteTalentProfileUseCase,
-    private readonly registerClientUseCase: RegisterClientUseCase,
-    private readonly completeClientProfileUseCase: CompleteClientProfileUseCase,
-    private readonly registerPartnerUseCase: RegisterPartnerUseCase,
+
     private readonly resendVerificationUseCase: ResendVerificationUseCase,
+    private readonly registerTalentUseCase: RegisterTalentUseCase,
+    private readonly registerClientUseCase: RegisterClientUseCase,
+    private readonly completeTalentProfileUseCase: CompleteTalentProfileUseCase,
+    private readonly completeClientProfileUseCase: CompleteClientProfileUseCase,
   ) {}
 
   // =====================================
@@ -83,68 +81,129 @@ export class AuthController {
   @Public()
   @Post("register/talent")
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Register as a talent (step 1)", description: "Creates a new talent user account with email/password, generates an email verification OTP, and queues a verification email. Returns a registration reference for step 2 profile completion." })
-  @ApiBody({ type: RegisterTalentDto })
-  @ApiResponse({ status: HttpStatus.CREATED, description: "Talent registered successfully" })
-  @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
-  async registerTalent(@Body() dto: RegisterTalentDto) {
-    return this.registerTalentUseCase.execute(dto);
-  }
+  @ApiOperation({
+    summary: "Register a talent account",
+    description: `
+    **Talent Registration Flow**
 
-  @Post("register/talent/profile")
-  @UseGuards(BearerTokenGuard)
-  @ApiBearerAuth()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Complete talent profile (step 2)", description: "Completes the talent profile with professional details (title, experience, skills, preferences). Advances registration step and issues JWT tokens for the authenticated user." })
-  @ApiBody({ type: CompleteTalentProfileDto })
-  async completeTalentProfile(
-    @Body() dto: CompleteTalentProfileDto,
-    @HttpUser() user: UserContext,
-    @Req() req: Request,
-  ) {
-    return this.completeTalentProfileUseCase.execute(
-      { ...dto, userId: user.userId },
-      { ip_address: req.ip, device_info: req.headers["user-agent"] },
-    );
+    Creates a talent account and profile in a single step, then sends an email verification OTP.
+
+    **Process:**
+    1. Validates personal, authentication, and professional fields
+    2. Checks email is not already registered
+    3. Hashes the password
+    4. Creates the user account (pending_verification)
+    5. Creates the talent profile
+    6. Generates a 6-digit email verification OTP (10-minute expiry)
+    7. Returns the user and OTP reference
+
+    **Next Step:**
+    - Call \`POST /auth/verify-email\` with the \`reference\`, \`otp\`, and \`email\`
+    - The user is automatically logged in after verification
+
+    **Error Handling:**
+    - \`400\`: Validation errors
+    - \`409\`: Email already registered
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiBody({ type: RegisterTalentDto })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: "Talent registered successfully",
+    schema: {
+      example: {
+        success: true,
+        statusCode: 201,
+        message:
+          "Registration successful. Check your email for a verification code.",
+        data: {
+          user: {
+            id: "uuid",
+            email: "talent@example.com",
+            accountType: AccountType.TALENT,
+            roles: [UserRole.USER],
+            status: UserStatus.PENDING_VERIFICATION,
+            emailVerified: false,
+          },
+          otp_reference: "otp_email_verification_...",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: "Email already registered",
+  })
+  async registerTalent(@Body() dto: RegisterTalentDto, @Req() req: Request) {
+    return this.registerTalentUseCase.execute(dto, {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
   }
 
   @Public()
   @Post("register/client")
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Register as a client (step 1)", description: "Creates a new client user account with email/password, generates an email verification OTP, and queues a verification email. Returns a registration reference for step 2 company profile completion." })
+  @ApiOperation({
+    summary: "Register a client account",
+    description: `
+    **Client Registration Flow**
+
+    Creates a client account and company profile in a single step, then sends an email verification OTP.
+
+    **Process:**
+    1. Validates contact, authentication, and company fields
+    2. Checks email is not already registered
+    3. Hashes the password
+    4. Creates the user account (pending_verification)
+    5. Creates the client profile
+    6. Generates a 6-digit email verification OTP (10-minute expiry)
+    7. Returns the user and OTP reference
+
+    **Next Step:**
+    - Call \`POST /auth/verify-email\` with the \`reference\`, \`otp\`, and \`email\`
+    - The user is automatically logged in after verification
+
+    **Error Handling:**
+    - \`400\`: Validation errors
+    - \`409\`: Email already registered
+    - \`500\`: Internal server error
+    `,
+  })
   @ApiBody({ type: RegisterClientDto })
-  @ApiResponse({ status: HttpStatus.CREATED, description: "Client registered successfully" })
-  @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
-  async registerClient(@Body() dto: RegisterClientDto) {
-    return this.registerClientUseCase.execute(dto);
-  }
-
-  @Post("register/client/company")
-  @UseGuards(BearerTokenGuard)
-  @ApiBearerAuth()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Complete client profile (step 2)", description: "Completes the client profile with company details (name, industry, size, website, description). Advances registration step and issues JWT tokens for the authenticated user." })
-  @ApiBody({ type: CompleteClientProfileDto })
-  async completeClientProfile(
-    @Body() dto: CompleteClientProfileDto,
-    @HttpUser() user: UserContext,
-    @Req() req: Request,
-  ) {
-    return this.completeClientProfileUseCase.execute(
-      { ...dto, userId: user.userId },
-      { ip_address: req.ip, device_info: req.headers["user-agent"] },
-    );
-  }
-
-  @Public()
-  @Post("register/partner")
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Register as a partner (step 1)", description: "Creates a new partner user account with email/password, generates an email verification OTP, and queues a verification email. Returns a registration reference for next steps." })
-  @ApiBody({ type: RegisterPartnerDto })
-  @ApiResponse({ status: HttpStatus.CREATED, description: "Partner registered successfully" })
-  @ApiResponse({ status: HttpStatus.CONFLICT, description: "Email already registered" })
-  async registerPartner(@Body() dto: RegisterPartnerDto) {
-    return this.registerPartnerUseCase.execute(dto);
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: "Client registered successfully",
+    schema: {
+      example: {
+        success: true,
+        statusCode: 201,
+        message:
+          "Registration successful. Check your email for a verification code.",
+        data: {
+          user: {
+            id: "uuid",
+            email: "client@company.com",
+            accountType: AccountType.CLIENT,
+            roles: [UserRole.USER],
+            status: UserStatus.PENDING_VERIFICATION,
+            emailVerified: false,
+          },
+          otp_reference: "otp_email_verification_...",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: "Email already registered",
+  })
+  async registerClient(@Body() dto: RegisterClientDto, @Req() req: Request) {
+    return this.registerClientUseCase.execute(dto, {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
   }
 
   // =====================================
@@ -312,6 +371,86 @@ export class AuthController {
     });
   }
 
+  @Post("complete/talent-profile")
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Complete a talent profile after Google sign-up",
+    description: `
+    **Complete Talent Profile Flow**
+
+    Completes the professional profile for a talent account created via Google sign-up.
+
+    **Process:**
+    1. Validates professional fields
+    2. Requires the user to be a TALENT account
+    3. Updates the partial profile seeded at sign-up, or creates one if missing
+    4. Marks terms as accepted
+    5. Returns the updated user and talent profile
+
+    **Error Handling:**
+    - \`400\`: Validation errors, missing names, non-talent account
+    - \`401\`: Missing or invalid bearer token
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiBody({ type: CompleteTalentRegistrationDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Talent profile completed successfully",
+  })
+  async completeTalentProfile(
+    @Body() dto: CompleteTalentRegistrationDto,
+    @HttpUserId() userId: string | undefined,
+    @Req() req: Request,
+  ) {
+    return this.completeTalentProfileUseCase.execute(dto, userId || "", {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
+  }
+
+  @Post("complete/client-profile")
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Complete a client profile after Google sign-up",
+    description: `
+    **Complete Client Profile Flow**
+
+    Completes the company profile for a client account created via Google sign-up.
+
+    **Process:**
+    1. Validates company and contact fields
+    2. Requires the user to be a CLIENT account
+    3. Updates the partial profile seeded at sign-up, or creates one if missing
+    4. Marks terms as accepted
+    5. Returns the updated user and client profile
+
+    **Error Handling:**
+    - \`400\`: Validation errors, missing contact names, non-client account
+    - \`401\`: Missing or invalid bearer token
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiBody({ type: CompleteClientRegistrationDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Client profile completed successfully",
+  })
+  async completeClientProfile(
+    @Body() dto: CompleteClientRegistrationDto,
+    @HttpUserId() userId: string | undefined,
+    @Req() req: Request,
+  ) {
+    return this.completeClientProfileUseCase.execute(dto, userId || "", {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
+  }
+
   // =====================================
   // TOKEN REFRESH
   // =====================================
@@ -427,7 +566,7 @@ export class AuthController {
   async logout(@Req() req: Request) {
     const authHeader = req.headers.authorization;
     const token = authHeader?.replace("Bearer ", "") || "";
-    return this.logoutUseCase.execute({ access_token: token } as LogoutDto);
+    return this.logoutUseCase.execute({ access_token: token });
   }
 
   // =====================================
@@ -634,7 +773,11 @@ export class AuthController {
   @Public()
   @Post("resend-verification")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Resend email verification OTP", description: "Resends the email verification OTP to the user's email address. Invalidates any existing pending verification OTPs and generates a new one. Always returns success to prevent email enumeration." })
+  @ApiOperation({
+    summary: "Resend email verification OTP",
+    description:
+      "Resends the email verification OTP to the user's email address. Invalidates any existing pending verification OTPs and generates a new one. Always returns success to prevent email enumeration.",
+  })
   @ApiBody({ type: ResendVerificationDto })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -653,9 +796,8 @@ export class AuthController {
   @Roles(
     UserRole.CLIENT_OWNER,
     UserRole.CLIENT_ADMIN,
-    UserRole.PARTNER_OWNER,
-    UserRole.PARTNER_ADMIN,
     UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
   )
   @ApiBearerAuth()
   @HttpCode(HttpStatus.CREATED)
@@ -669,9 +811,8 @@ export class AuthController {
     **Allowed Roles:**
     - CLIENT_OWNER: Can invite CLIENT_ADMIN, CLIENT_RECRUITER
     - CLIENT_ADMIN: Can invite CLIENT_RECRUITER
-    - PARTNER_OWNER: Can invite PARTNER_ADMIN, PARTNER_MEMBER
-    - PARTNER_ADMIN: Can invite PARTNER_MEMBER
-    - SUPER_ADMIN: Can invite anyone
+    - ADMIN: Can invite ADMIN, SUPPORT, MODERATOR
+    - SUPER_ADMIN: Can invite anyone except SUPER_ADMIN
 
     **Process:**
     1. Validates email format and role
@@ -709,7 +850,7 @@ export class AuthController {
             id: "uuid",
             email: "recruiter@company.com",
             accountType: AccountType.CLIENT,
-            role: UserRole.CLIENT_RECRUITER,
+            roles: [UserRole.CLIENT_RECRUITER],
             status: UserStatus.INVITED,
           },
           otp_reference: "otp_invitation_...",

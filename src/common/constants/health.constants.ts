@@ -3,7 +3,7 @@
  */
 
 export const HEALTH_CONSTANTS = {
-  APP_NAME: "worker",
+  APP_NAME: "Worker Server",
   HEALTH_CHECK_TIMEOUT: 5000, // 5 seconds
   DEFAULT_VERSION: "1.0.0",
   DEFAULT_ENVIRONMENT: "development",

@@ -1,9 +1,4 @@
-import {
-  UserStatus,
-  UserRole,
-  AccountType,
-  RegistrationStatus,
-} from "@/common";
+import { UserStatus, UserRole, AccountType, VerificationStatus } from "@/common";
 import { PaginationMeta } from "@/common/utils/query-builder.util";
 
 export interface UserProps {
@@ -12,16 +7,15 @@ export interface UserProps {
   password_hash?: string;
   account_type: AccountType;
   roles: UserRole[];
-  registration_step: number;
-  registration_status: RegistrationStatus;
   email_verified: boolean;
   phone_verified: boolean;
   status: UserStatus;
   temp_password: boolean;
+  terms_accepted?: boolean;
   invited_by?: string;
   invited_at?: Date;
   last_login_at?: Date;
-  total_invited: number;
+  referral_code?: string;
   created_at: Date;
   updated_at: Date;
 }
@@ -33,8 +27,6 @@ export type UpdateUserData = Partial<
     | "password_hash"
     | "account_type"
     | "roles"
-    | "registration_step"
-    | "registration_status"
     | "email_verified"
     | "phone_verified"
     | "status"
@@ -42,6 +34,7 @@ export type UpdateUserData = Partial<
     | "invited_by"
     | "invited_at"
     | "last_login_at"
+    | "referral_code"
   >
 >;
 
@@ -50,16 +43,15 @@ export interface UserData {
   email: string;
   accountType: AccountType;
   roles: UserRole[];
-  registrationStep: number;
-  registrationStatus: RegistrationStatus;
   emailVerified: boolean;
   phoneVerified: boolean;
   status: UserStatus;
   tempPassword: boolean;
+  termsAccepted: boolean;
   invitedBy?: string;
   invitedAt?: Date;
   lastLoginAt?: Date;
-  totalInvited: number;
+  referralCode?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +62,7 @@ export interface UserListItem {
   status: string;
   roles: string[];
   email_verified: boolean;
+  verification_status?: VerificationStatus | null;
   created_at: Date;
 }
 
@@ -141,6 +134,9 @@ export interface AdminDashboardData {
   new_users_today: number;
   total_talents: number;
   total_clients: number;
-  total_partners: number;
+  referral_stats: {
+    total_referrals: number;
+    active_referrals: number;
+  };
   registration_chart: RegistrationChartEntry[];
 }

@@ -22,12 +22,15 @@ export class JwtGenerationService {
   /**
    * Generate access and refresh tokens for authenticated user
    */
-  async generateTokens(user: {
-    id: string;
-    email: string;
-    accountType: string;
-    roles: string[];
-  }): Promise<{
+  async generateTokens(
+    user: {
+      id: string;
+      email: string;
+      accountType: string;
+      roles: string[];
+    },
+    refreshExpiresIn?: string,
+  ): Promise<{
     access_token: string;
     refresh_token: string;
     expires_in: number;
@@ -38,7 +41,8 @@ export class JwtGenerationService {
     const now = Math.floor(Date.now() / 1000);
     const jwtCfg = this.configService.get("jwt", { infer: true });
     const accessExpiresIn = jwtCfg?.expires_in || "24h";
-    const refreshExpiresIn = jwtCfg?.refresh_expires_in || "7d";
+    const refreshExpiry =
+      refreshExpiresIn || jwtCfg?.refresh_expires_in || "7d";
 
     // Access token payload - Google Cloud standard claims
     const accessPayload: JwtPayload = {
@@ -67,7 +71,7 @@ export class JwtGenerationService {
           expiresIn: accessExpiresIn as any,
         }),
         this.jwtService.signAsync(refreshPayload, {
-          expiresIn: refreshExpiresIn as any,
+          expiresIn: refreshExpiry as any,
         }),
       ]);
 
@@ -78,7 +82,7 @@ export class JwtGenerationService {
         userId: user.id,
         email: user.email,
         accessExpiresIn,
-        refreshExpiresIn,
+        refreshExpiry,
       });
 
       return {
@@ -86,8 +90,8 @@ export class JwtGenerationService {
         refresh_token: refreshToken,
         expires_in: expiresInSeconds,
         token_type: "Bearer",
-        access_jti: accessPayload.jti as string,
-        refresh_jti: refreshPayload.jti as string,
+        access_jti: accessPayload.jti,
+        refresh_jti: refreshPayload.jti,
       };
     } catch (error) {
       this.logger.error("Failed to generate JWT tokens", {

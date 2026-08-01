@@ -4,5 +4,7 @@ export * from "./token.utils";
 export * from "./request-context.utils";
 export * from "./normalization.util";
 export * from "./admin-privileges.utils";
+export * from "./roles.util";
+export * from "./referral.util";
 
 export { RequestContextUtil as RequestUtils } from "./request-context.utils";

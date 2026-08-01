@@ -1,4 +1,6 @@
 import { UserData } from "@/domain/user/interface/user.interface";
+import { ClientProfileData } from "@/domain/client-profile/interface/client-profile.interface";
+import { TalentProfileData } from "@/domain/talent-profile/interface/talent-profile.interface";
 
 export interface AuthTokens {
   access_token: string;
@@ -36,6 +38,18 @@ export interface GoogleAuthData {
   user: UserData;
   tokens: AuthTokensData;
   session_id: string;
+  is_new_user: boolean;
+  profile_complete: boolean;
+}
+
+export interface CompleteTalentProfileData {
+  user: UserData;
+  profile: TalentProfileData;
+}
+
+export interface CompleteClientProfileData {
+  user: UserData;
+  profile: ClientProfileData;
 }
 
 export interface RefreshTokenData {
@@ -53,32 +67,13 @@ export interface AcceptInviteData {
 }
 
 export interface RegisterTalentData {
-  registrationId: string;
-  nextStep: number;
-}
-
-export interface CompleteTalentProfileData {
   user: UserData;
-  tokens: AuthTokensData;
-  session_id: string;
-  nextStep: number;
+  otp_reference: string;
 }
 
 export interface RegisterClientData {
-  registrationId: string;
-  nextStep: number;
-}
-
-export interface CompleteClientProfileData {
   user: UserData;
-  tokens: AuthTokensData;
-  session_id: string;
-  next_step: number;
-}
-
-export interface RegisterPartnerData {
-  registration_Id: string;
-  next_step: number;
+  otp_reference: string;
 }
 
 export interface VerifyEmailData {

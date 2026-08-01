@@ -4,7 +4,7 @@
  * =====================================================================================================
  *
  * @fileoverview Repository for User entity with user-specific operations
- * @author Worker Development Team
+ * @author Worker Server Development Team
  * @version 1.0.0
  * @since 2025
  *
@@ -32,13 +32,15 @@ import {
   UserData,
 } from "@/domain/user/interface/user.interface";
 import { TypeOrmBaseRepository } from "../base";
-import { UserStatus, UserRole, AccountType } from "@/common";
+import { UserStatus, UserRole, AccountType, Collections } from "@/common";
+import { ReferralUtil } from "@/common/utils/referral.util";
 
 @Injectable()
 export class UserRepository extends TypeOrmBaseRepository<User> {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    private readonly referralUtil: ReferralUtil,
   ) {
     super(userRepository);
   }
@@ -57,6 +59,36 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   async findByEmail(email: string): Promise<DomainUser | null> {
     const entity = await this.userRepository.findOne({ where: { email } });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  /**
+   * Find user by referral code and return domain entity
+   */
+  async findByReferralCode(code: string): Promise<DomainUser | null> {
+    const entity = await this.userRepository.findOne({
+      where: { referral_code: code },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  /**
+   * Check if a referral code is already in use
+   */
+  async existsByReferralCode(code: string): Promise<boolean> {
+    return this.userRepository.exists({ where: { referral_code: code } });
+  }
+
+  /**
+   * Generate a unique referral code for a user
+   */
+  async generateUniqueReferralCode(): Promise<string> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = this.referralUtil.generateCode();
+      if (!(await this.existsByReferralCode(code))) {
+        return code;
+      }
+    }
+    throw new Error("Unable to generate a unique referral code");
   }
 
   /**
@@ -79,16 +111,15 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       password_hash: props.password_hash,
       account_type: props.account_type,
       roles: props.roles,
-      registration_step: props.registration_step,
-      registration_status: props.registration_status,
       email_verified: props.email_verified,
       phone_verified: props.phone_verified,
       status: props.status,
       temp_password: props.temp_password,
+      terms_accepted: props.terms_accepted,
       invited_by: props.invited_by,
       invited_at: props.invited_at,
       last_login_at: props.last_login_at,
-      total_invited: props.total_invited,
+      referral_code: props.referral_code,
     };
   }
 
@@ -238,7 +269,9 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       .addSelect("u.status", "status")
       .addSelect("u.roles", "roles")
       .addSelect("u.email_verified", "email_verified")
-      .addSelect("u.created_at", "created_at");
+      .addSelect("u.created_at", "created_at")
+      .leftJoin(Collections.CLIENT_PROFILES, "cp", "cp.user_id = u.id")
+      .addSelect("cp.verification_status", "verification_status");
 
     if (filters.email) {
       qb.where("u.email = :email", { email: filters.email });
@@ -272,16 +305,14 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       .addSelect("u.email", "email")
       .addSelect("u.account_type", "accountType")
       .addSelect("u.roles", "roles")
-      .addSelect("u.registration_step", "registrationStep")
-      .addSelect("u.registration_status", "registrationStatus")
       .addSelect("u.email_verified", "emailVerified")
       .addSelect("u.phone_verified", "phoneVerified")
       .addSelect("u.status", "status")
       .addSelect("u.temp_password", "tempPassword")
+      .addSelect("u.terms_accepted", "termsAccepted")
       .addSelect("u.invited_by", "invitedBy")
       .addSelect("u.invited_at", "invitedAt")
       .addSelect("u.last_login_at", "lastLoginAt")
-      .addSelect("u.total_invited", "totalInvited")
       .addSelect("u.created_at", "createdAt")
       .addSelect("u.updated_at", "updatedAt")
       .where("u.invited_by = :inviterId", { inviterId })
@@ -324,16 +355,15 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       password_hash: entity.password_hash,
       account_type: entity.account_type,
       roles: entity.roles || [UserRole.USER],
-      registration_step: entity.registration_step,
-      registration_status: entity.registration_status,
       email_verified: entity.email_verified,
       phone_verified: entity.phone_verified,
       status: entity.status,
       temp_password: entity.temp_password,
+      terms_accepted: entity.terms_accepted,
       invited_by: entity.invited_by,
       invited_at: entity.invited_at,
       last_login_at: entity.last_login_at,
-      total_invited: entity.total_invited,
+      referral_code: entity.referral_code,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     });

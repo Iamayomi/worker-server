@@ -38,9 +38,13 @@ export class LoginUseCase {
     payload?: AuthMetadata,
   ): Promise<IApiResponse<LoginData>> {
     try {
-      const { email, password } = data;
+      const { email, password, rememberMe } = data;
       const ip_address = payload?.ip_address;
       const device_info = payload?.device_info;
+      const refreshExpiresIn = rememberMe ? "30d" : "7d";
+      const sessionTtlSeconds = rememberMe
+        ? 30 * 24 * 60 * 60
+        : 7 * 24 * 60 * 60;
 
       const user = await this.userRepo.findByEmail(email);
       if (!user) {
@@ -79,18 +83,22 @@ export class LoginUseCase {
       // Update last login
       await this.userRepo.save(user.update({ last_login_at: new Date() }));
 
-      const tokens = await this.jwtService.generateTokens({
-        id: user.id,
-        email: user.email,
-        accountType: user.account_type,
-        roles: user.roles,
-      });
+      const tokens = await this.jwtService.generateTokens(
+        {
+          id: user.id,
+          email: user.email,
+          accountType: user.account_type,
+          roles: user.roles,
+        },
+        refreshExpiresIn,
+      );
 
       const session = await this.sessionService.createSession({
         user_id: user.id,
         device_info: device_info || "unknown",
         ip_address: ip_address || "unknown",
         refresh_token: tokens.refresh_token,
+        ttl_seconds: sessionTtlSeconds,
       });
 
       await this.sessionService.mapTokenToSession(

@@ -4,7 +4,7 @@
  * =====================================================================================================
  *
  * @fileoverview Repository for OtpCode entity with OTP-specific operations
- * @author Worker Development Team
+ * @author Worker Server Development Team
  * @version 1.0.0
  * @since 2025
  *
@@ -59,7 +59,9 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
    */
   async save(domain: Otp): Promise<Otp> {
     const props = domain.snapshot();
-    const entity = await this.otpRepository.findOne({ where: { id: props.id } });
+    const entity = await this.otpRepository.findOne({
+      where: { id: props.id },
+    });
     if (!entity) throw new Error("OTP not found");
     Object.assign(entity, this.toPersistence(domain));
     const saved = await this.otpRepository.save(entity);

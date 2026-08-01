@@ -17,29 +17,17 @@ export class UserPolicy {
       UserRole.TALENT,
       UserRole.CLIENT_RECRUITER,
     ],
-    [UserRole.PARTNER_OWNER]: [
-      UserRole.USER,
-      UserRole.TALENT,
-      UserRole.PARTNER_ADMIN,
-      UserRole.PARTNER_MEMBER,
-    ],
-    [UserRole.PARTNER_ADMIN]: [
-      UserRole.USER,
-      UserRole.TALENT,
-      UserRole.PARTNER_MEMBER,
-    ],
     [UserRole.SUPER_ADMIN]: [
       UserRole.USER,
       UserRole.TALENT,
       UserRole.CLIENT_OWNER,
       UserRole.CLIENT_ADMIN,
       UserRole.CLIENT_RECRUITER,
-      UserRole.PARTNER_OWNER,
-      UserRole.PARTNER_ADMIN,
-      UserRole.PARTNER_MEMBER,
+      UserRole.ADMIN,
       UserRole.SUPPORT,
       UserRole.MODERATOR,
     ],
+    [UserRole.ADMIN]: [UserRole.ADMIN, UserRole.SUPPORT, UserRole.MODERATOR],
   };
 
   private readonly logger = new StructuredLogger(UserPolicy.name);
@@ -52,7 +40,9 @@ export class UserPolicy {
     try {
       if (requestorUserId === targetUserId) return true;
       const allowed = requestorRoles.some(role =>
-        [UserRole.SUPER_ADMIN, UserRole.SUPPORT, UserRole.MODERATOR].includes(role),
+        [UserRole.SUPER_ADMIN, UserRole.SUPPORT, UserRole.MODERATOR].includes(
+          role,
+        ),
       );
       if (!allowed) {
         this.logger.warn("View profile denied: insufficient permissions", {
@@ -70,7 +60,9 @@ export class UserPolicy {
   async canListUsers(roles: UserRole[]): Promise<boolean> {
     try {
       const allowed = roles.some(role =>
-        [UserRole.SUPER_ADMIN, UserRole.SUPPORT, UserRole.MODERATOR].includes(role),
+        [UserRole.SUPER_ADMIN, UserRole.SUPPORT, UserRole.MODERATOR].includes(
+          role,
+        ),
       );
       if (!allowed) {
         this.logger.warn("List users denied: insufficient permissions");

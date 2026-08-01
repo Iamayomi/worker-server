@@ -18,15 +18,15 @@ export interface PasswordConfig {
 }
 
 /**
- * Default password configuration following Google's 2025 security recommendations
+ * Default password configuration
  * - Prioritizes length over character complexity
- * - Minimum 12 characters for better entropy
+ * - Minimum 8 characters with a strong maximum length cap
  * - Optional character requirements for flexibility
  */
 export const DEFAULT_PASSWORD_CONFIG: PasswordConfig = {
   saltRounds: 12, // Google recommends 12+ for bcrypt
   algorithm: "bcrypt",
-  minLength: 12, // Google recommends 12+ characters
+  minLength: 8,
   maxLength: 128,
   requireUppercase: false, // Google prioritizes length over character types
   requireLowercase: false,
@@ -94,15 +94,11 @@ export class PasswordUtils {
 
       return result;
     } catch (error) {
-      this.logger.error(
-        "Password hashing failed",
-        error instanceof Error ? error : new Error(String(error)),
-        {
-          algorithm: this.config.algorithm,
-          salt_rounds: this.config.saltRounds,
-          duration_ms: Date.now() - startTime,
-        },
-      );
+      this.logger.error("Password hashing failed", error, {
+        algorithm: this.config.algorithm,
+        salt_rounds: this.config.saltRounds,
+        duration_ms: Date.now() - startTime,
+      });
       throw error;
     }
   }
@@ -144,14 +140,10 @@ export class PasswordUtils {
     } catch (error) {
       const timingMs = Date.now() - startTime;
 
-      this.logger.error(
-        "Password comparison failed",
-        error instanceof Error ? error : new Error(String(error)),
-        {
-          timing_ms: timingMs,
-          algorithm: this.config.algorithm,
-        },
-      );
+      this.logger.error("Password comparison failed", error, {
+        timing_ms: timingMs,
+        algorithm: this.config.algorithm,
+      });
 
       // Return false for security (fail closed)
       return {

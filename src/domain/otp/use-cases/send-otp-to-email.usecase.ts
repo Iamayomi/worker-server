@@ -5,7 +5,7 @@ import { OtpUtil } from "@/common/utils/otp.util";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
-import { QueueService } from "@/infrastructure/queue/queue.service";
+import { ResendService } from "@/infrastructure/resend/resend.service";
 import { EmailTemplateName } from "@/common";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { SendOtpToEmailDto } from "@/presentation/otp/dto/otp.dto";
@@ -29,10 +29,12 @@ export class SendOtpToEmailUseCase {
   constructor(
     private readonly otpRepo: OtpRepository,
     private readonly otpUtil: OtpUtil,
-    private readonly queueService: QueueService,
+    private readonly resendService: ResendService,
   ) {}
 
-  async execute(data: SendOtpToEmailDto): Promise<IApiResponse<SendOtpToEmailData>> {
+  async execute(
+    data: SendOtpToEmailDto,
+  ): Promise<IApiResponse<SendOtpToEmailData>> {
     try {
       const { userId, email, type } = data;
 
@@ -71,13 +73,13 @@ export class SendOtpToEmailUseCase {
       const template =
         this.otpTemplateMap[type] || EmailTemplateName.EMAIL_VERIFICATION;
 
-      await this.queueService.addEmailJob({
+      await this.resendService.sendEmail({
         to: email,
         template,
         templateData: { code, name: email.split("@")[0] },
       });
 
-      this.logger.info("OTP email queued", {
+      this.logger.info("OTP email sent", {
         userId,
         email,
         type,

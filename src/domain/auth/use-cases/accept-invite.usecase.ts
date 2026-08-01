@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { OtpType, UserStatus, RegistrationStatus } from "@/common";
+import { OtpType, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
@@ -94,8 +94,8 @@ export class AcceptInviteUseCase {
       const updatedUser = user.update({
         password_hash: passwordHash,
         status: UserStatus.ACTIVE,
-        registration_status: RegistrationStatus.COMPLETED,
         email_verified: true,
+        terms_accepted: data.termsAccepted,
       });
 
       const savedUser = await this.userRepo.save(updatedUser);
