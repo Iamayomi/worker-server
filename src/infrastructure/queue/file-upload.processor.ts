@@ -45,6 +45,7 @@ export class FileUploadProcessor extends WorkerHost {
   private readonly logger = new StructuredLogger(FileUploadProcessor.name);
 
   constructor(
+    @Inject(CloudinaryService)
     private readonly cloudinaryService: CloudinaryService,
     @Inject(VIRUS_SCANNER) private readonly virusScanner: IVirusScanner,
   ) {

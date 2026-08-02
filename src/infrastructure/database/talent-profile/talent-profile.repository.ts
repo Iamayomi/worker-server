@@ -4,6 +4,7 @@ import { Repository } from "typeorm";
 import { TalentProfileEntity } from "./talent-profile.entity";
 import { TalentProfile } from "@/domain/talent-profile/entities/talent-profile.entity";
 import { TypeOrmBaseRepository } from "../base";
+import { ProfileVisibility } from "@/common";
 
 @Injectable()
 export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfileEntity> {
@@ -34,6 +35,7 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
       portfolio_url: props.portfolio_url,
       linkedin_url: props.linkedin_url,
       avatar_url: props.avatar_url,
+      visibility: props.visibility ?? ProfileVisibility.PUBLIC,
     };
   }
 
@@ -75,6 +77,7 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
       portfolio_url: entity.portfolio_url,
       linkedin_url: entity.linkedin_url,
       avatar_url: entity.avatar_url,
+      visibility: entity.visibility,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     });

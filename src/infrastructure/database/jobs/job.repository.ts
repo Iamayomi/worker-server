@@ -1,0 +1,500 @@
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { JobEntity } from "./job.entity";
+import { Job } from "@/domain/jobs/entities/job.entity";
+import { JobData } from "@/domain/jobs/interface/job.interface";
+import { TypeOrmBaseRepository } from "../base";
+import { JobStatus, EmploymentType, WorkPreference } from "@/common";
+
+export interface JobSearchParams {
+  query?: string;
+  category?: string;
+  location?: string;
+  employmentType?: EmploymentType;
+  workPreference?: WorkPreference;
+  experience?: string;
+  status?: JobStatus;
+  clientProfileId?: string;
+  page: number;
+  limit: number;
+  sort?: "newest" | "salary";
+}
+
+export interface JobListRow {
+  id: string;
+  clientProfileId: string;
+  companyName?: string;
+  title: string;
+  description: string;
+  category?: string;
+  employmentType: EmploymentType;
+  workPreference: WorkPreference;
+  location: string;
+  country?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  currency?: string;
+  skillsRequired: string[];
+  experienceRequired?: string;
+  status: JobStatus;
+  expiresAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
+  matchScore?: number;
+}
+
+export interface RecommendParams {
+  skills?: string[];
+  workPreference?: WorkPreference;
+  employmentType?: EmploymentType;
+  yearsOfExperience?: number;
+  page: number;
+  limit: number;
+}
+
+@Injectable()
+export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
+  constructor(
+    @InjectRepository(JobEntity)
+    private readonly repo: Repository<JobEntity>,
+  ) {
+    super(repo);
+  }
+
+  async findByClientId(profileId: string): Promise<JobEntity[]> {
+    return this.repo.find({
+      where: { client_profile_id: profileId },
+      order: { created_at: "DESC" },
+    });
+  }
+
+  async countByClientId(clientId: string): Promise<number> {
+    return this.repo.count({
+      where: { client_profile_id: clientId },
+    });
+  }
+
+  async countByClientIdAndStatus(
+    clientId: string,
+    status: JobStatus,
+  ): Promise<number> {
+    return this.repo.count({
+      where: { client_profile_id: clientId, status },
+    });
+  }
+
+  async countByStatusForClient(
+    clientId: string,
+    status?: JobStatus,
+  ): Promise<{ status: JobStatus; count: string }[]> {
+    const qb = this.repo
+      .createQueryBuilder("job")
+      .select("job.status", "status")
+      .addSelect("COUNT(*)::int", "count")
+      .where("job.client_profile_id = :clientId", { clientId })
+      .andWhere("job.deleted_at IS NULL");
+
+    if (status) {
+      qb.andWhere("job.status = :status", { status });
+    }
+
+    return qb
+      .groupBy("job.status")
+      .getRawMany<{ status: JobStatus; count: string }>();
+  }
+
+  async countCreatedByDayForClient(
+    clientId: string,
+    days: number,
+    status?: JobStatus,
+  ): Promise<{ date: string; count: string }[]> {
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - (days - 1));
+
+    const qb = this.repo
+      .createQueryBuilder("job")
+      .select("TO_CHAR(job.created_at, 'YYYY-MM-DD')", "date")
+      .addSelect("COUNT(*)::int", "count")
+      .where("job.client_profile_id = :clientId", { clientId })
+      .andWhere("job.deleted_at IS NULL")
+      .andWhere("job.created_at >= :since", { since });
+
+    if (status) {
+      qb.andWhere("job.status = :status", { status });
+    }
+
+    return qb
+      .groupBy("date")
+      .orderBy("date", "ASC")
+      .getRawMany<{ date: string; count: string }>();
+  }
+
+  async expireOverdue(): Promise<number> {
+    const result = await this.repo
+      .createQueryBuilder()
+      .update(JobEntity)
+      .set({ status: JobStatus.EXPIRED })
+      .where("status = :status", { status: JobStatus.PUBLISHED })
+      .andWhere("expires_at < NOW()")
+      .execute();
+    return result.affected ?? 0;
+  }
+
+  /**
+   * Searches jobs with optional filters. When `clientProfileId` is provided,
+   * returns that client's own jobs across all statuses; otherwise returns
+   * published, non-expired jobs visible to the public.
+   */
+  async search(
+    params: JobSearchParams,
+  ): Promise<{ items: JobListRow[]; total: number }> {
+    const qb = this.repo
+      .createQueryBuilder("job")
+      .leftJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .where("job.deleted_at IS NULL");
+
+    if (params.clientProfileId) {
+      qb.andWhere("job.client_profile_id = :clientProfileId", {
+        clientProfileId: params.clientProfileId,
+      });
+      if (params.status) {
+        qb.andWhere("job.status = :status", { status: params.status });
+      }
+    } else {
+      qb.andWhere("job.status = :status", { status: JobStatus.PUBLISHED });
+      qb.andWhere("job.expires_at > NOW()");
+    }
+
+    if (params.query) {
+      qb.andWhere(
+        "(job.title ILIKE :q OR job.description ILIKE :q OR job.skills_required ILIKE :q)",
+        { q: `%${params.query}%` },
+      );
+    }
+    if (params.category) {
+      qb.andWhere("job.category = :category", {
+        category: params.category,
+      });
+    }
+    if (params.location) {
+      qb.andWhere("job.location ILIKE :location", {
+        location: `%${params.location}%`,
+      });
+    }
+    if (params.employmentType) {
+      qb.andWhere("job.employment_type = :employmentType", {
+        employmentType: params.employmentType,
+      });
+    }
+    if (params.workPreference) {
+      qb.andWhere("job.work_preference = :workPreference", {
+        workPreference: params.workPreference,
+      });
+    }
+    if (params.experience) {
+      qb.andWhere("job.experience_required ILIKE :experience", {
+        experience: `%${params.experience}%`,
+      });
+    }
+
+    const total = await qb.clone().getCount();
+
+    if (params.sort === "salary") {
+      qb.orderBy("job.salary_max", "DESC", "NULLS LAST")
+        .addOrderBy("job.salary_min", "DESC", "NULLS LAST")
+        .addOrderBy("job.created_at", "DESC");
+    } else {
+      qb.orderBy("job.created_at", "DESC");
+    }
+
+    const rows = await qb
+      .select([
+        "job.id AS id",
+        'job.client_profile_id AS "clientProfileId"',
+        'cp.company_name AS "companyName"',
+        "job.title AS title",
+        "job.description AS description",
+        "job.category AS category",
+        'job.employment_type AS "employmentType"',
+        'job.work_preference AS "workPreference"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+        'job.skills_required AS "skillsRequired"',
+        'job.experience_required AS "experienceRequired"',
+        "job.status AS status",
+        'job.expires_at AS "expiresAt"',
+        'job.created_at AS "createdAt"',
+        'job.updated_at AS "updatedAt"',
+      ])
+      .offset((params.page - 1) * params.limit)
+      .limit(params.limit)
+      .getRawMany();
+
+    return { items: rows.map(row => this.mapRow(row)), total };
+  }
+
+  async findByIdDomain(id: string): Promise<Job | null> {
+    const entity = await this.findById(id);
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  /**
+   * Retrieves a single job joined with its client's company name, mapped to
+   * the public `JobData` shape (including matchScore when present).
+   */
+  async findJobDataById(id: string): Promise<JobData | null> {
+    const row = await this.repo
+      .createQueryBuilder("job")
+      .leftJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .where("job.id = :id", { id })
+      .andWhere("job.deleted_at IS NULL")
+      .select([
+        "job.id AS id",
+        'job.client_profile_id AS "clientProfileId"',
+        'cp.company_name AS "companyName"',
+        "job.title AS title",
+        "job.description AS description",
+        "job.category AS category",
+        'job.employment_type AS "employmentType"',
+        'job.work_preference AS "workPreference"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+        'job.skills_required AS "skillsRequired"',
+        'job.experience_required AS "experienceRequired"',
+        "job.status AS status",
+        'job.expires_at AS "expiresAt"',
+        'job.created_at AS "createdAt"',
+        'job.updated_at AS "updatedAt"',
+      ])
+      .getRawOne();
+
+    if (!row) return null;
+    return this.toData(this.mapRow(row));
+  }
+
+  /**
+   * Maps a raw job row to the public `JobData` shape consumed by use cases.
+   */
+  toData(row: JobListRow): JobData {
+    return {
+      id: row.id,
+      clientProfileId: row.clientProfileId,
+      companyName: row.companyName,
+      title: row.title,
+      description: row.description,
+      category: row.category,
+      employmentType: row.employmentType,
+      workPreference: row.workPreference,
+      location: row.location,
+      country: row.country,
+      salaryMin: row.salaryMin,
+      salaryMax: row.salaryMax,
+      currency: row.currency,
+      skillsRequired: row.skillsRequired,
+      experienceRequired: row.experienceRequired,
+      status: row.status,
+      expiresAt: row.expiresAt,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      matchScore: row.matchScore,
+    };
+  }
+
+  /**
+   * Recommends published jobs for a talent by scoring the match entirely in
+   * SQL: skill overlap (50), work-preference match (15), employment-type
+   * match (10), experience satisfaction (15) and a remote bonus (10).
+   * Ordering and pagination happen in the database, not in JS.
+   */
+  async recommendForTalent(
+    params: RecommendParams,
+  ): Promise<{ items: JobListRow[]; total: number }> {
+    const qb = this.repo
+      .createQueryBuilder("job")
+      .leftJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .where("job.deleted_at IS NULL")
+      .andWhere("job.status = :status", { status: JobStatus.PUBLISHED })
+      .andWhere("job.expires_at > NOW()")
+      .setParameters({
+        talentSkills: params.skills ?? [],
+        workPreference: params.workPreference ?? null,
+        employmentType: params.employmentType ?? null,
+        yearsOfExperience: params.yearsOfExperience ?? null,
+      });
+
+    const skillsScore = `
+      CASE
+        WHEN cardinality(job.skills_required) > 0
+          THEN (
+            SELECT COUNT(*)::float
+            FROM unnest(job.skills_required) AS s(skill)
+            WHERE s.skill ILIKE ANY(CAST(:talentSkills AS text[]))
+          ) / cardinality(job.skills_required) * 50
+        ELSE 0
+      END`;
+
+    const experienceScore = `
+      CASE
+        WHEN :yearsOfExperience IS NOT NULL
+          AND job.experience_required IS NOT NULL
+          AND job.experience_required ~ '(\\d+)\\s*(?:\\+)?\\s*years?'
+          AND :yearsOfExperience >=
+            (regexp_match(job.experience_required, '(\\d+)\\s*(?:\\+)?\\s*years?'))[1]::int
+          THEN 15
+        ELSE 0
+      END`;
+
+    qb.addSelect(
+      `(
+        ${skillsScore}
+        + CASE WHEN job.work_preference = :workPreference THEN 15 ELSE 0 END
+        + CASE WHEN job.employment_type = :employmentType THEN 10 ELSE 0 END
+        + ${experienceScore}
+        + CASE WHEN job.work_preference = 'remote' THEN 10 ELSE 0 END
+      )`,
+      "matchScore",
+    );
+
+    const total = await qb.clone().getCount();
+
+    qb.orderBy("matchScore", "DESC")
+      .addOrderBy("job.created_at", "DESC")
+      .select([
+        "job.id AS id",
+        'job.client_profile_id AS "clientProfileId"',
+        'cp.company_name AS "companyName"',
+        "job.title AS title",
+        "job.description AS description",
+        "job.category AS category",
+        'job.employment_type AS "employmentType"',
+        'job.work_preference AS "workPreference"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+        'job.skills_required AS "skillsRequired"',
+        'job.experience_required AS "experienceRequired"',
+        "job.status AS status",
+        'job.expires_at AS "expiresAt"',
+        'job.created_at AS "createdAt"',
+        'job.updated_at AS "updatedAt"',
+      ])
+      .offset((params.page - 1) * params.limit)
+      .limit(params.limit);
+
+    const rows = await qb.getRawMany();
+
+    return { items: rows.map(row => this.mapRow(row)), total };
+  }
+
+  toPersistence(domain: Job): Partial<JobEntity> {
+    const props = domain.snapshot();
+    return {
+      client_profile_id: props.client_id,
+      title: props.title,
+      description: props.description,
+      category: props.category,
+      employment_type: props.employment_type,
+      work_preference: props.work_preference,
+      location: props.location,
+      country: props.country,
+      salary_min: props.salary_min,
+      salary_max: props.salary_max,
+      currency: props.currency,
+      skills_required: props.skills_required,
+      experience_required: props.experience_required,
+      status: props.status,
+      expires_at: props.expires_at,
+    };
+  }
+
+  async save(domain: Job): Promise<Job> {
+    const props = domain.snapshot();
+    const entity = await this.repo.findOne({ where: { id: props.id } });
+    if (!entity) throw new Error("Job not found");
+    Object.assign(entity, this.toPersistence(domain));
+    const saved = await this.repo.save(entity);
+    return this.toDomain(saved);
+  }
+
+  async softDelete(id: string): Promise<boolean> {
+    const result = await this.repo.softDelete({ id });
+    return (result.affected || 0) > 0;
+  }
+
+  toDomain(entity: JobEntity): Job {
+    return Job.fromPersistence({
+      id: entity.id,
+      client_id: entity.client_profile_id,
+      title: entity.title,
+      description: entity.description,
+      category: entity.category,
+      employment_type: entity.employment_type,
+      work_preference: entity.work_preference,
+      location: entity.location,
+      country: entity.country,
+      salary_min:
+        entity.salary_min != null ? Number(entity.salary_min) : undefined,
+      salary_max:
+        entity.salary_max != null ? Number(entity.salary_max) : undefined,
+      currency: entity.currency,
+      skills_required: entity.skills_required,
+      experience_required: entity.experience_required,
+      status: entity.status,
+      expires_at: entity.expires_at,
+      created_at: entity.created_at,
+      updated_at: entity.updated_at,
+    });
+  }
+
+  private mapRow(row: any): JobListRow {
+    return {
+      id: row.id,
+      clientProfileId: row.clientProfileId,
+      companyName: row.companyName ?? undefined,
+      title: row.title,
+      description: row.description,
+      category: row.category ?? undefined,
+      employmentType: row.employmentType,
+      workPreference: row.workPreference,
+      location: row.location,
+      country: row.country ?? undefined,
+      salaryMin: row.salaryMin != null ? Number(row.salaryMin) : undefined,
+      salaryMax: row.salaryMax != null ? Number(row.salaryMax) : undefined,
+      currency: row.currency ?? undefined,
+      skillsRequired: row.skillsRequired
+        ? String(row.skillsRequired)
+            .split(",")
+            .map((s: string) => s.trim())
+            .filter(Boolean)
+        : [],
+      experienceRequired: row.experienceRequired ?? undefined,
+      status: row.status,
+      expiresAt: new Date(row.expiresAt),
+      createdAt: new Date(row.createdAt),
+      updatedAt: new Date(row.updatedAt),
+      matchScore: row.matchScore != null ? Number(row.matchScore) : undefined,
+    };
+  }
+}

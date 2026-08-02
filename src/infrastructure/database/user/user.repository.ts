@@ -238,18 +238,26 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   /**
    * Get user statistics
    */
-  async getUserStatistics(): Promise<{
+  async getUserStatistics(accountType?: AccountType): Promise<{
     totalUsers: number;
     activeUsers: number;
     pendingUsers: number;
     suspendedUsers: number;
   }> {
-    const totalUsers = await this.count();
-    const activeUsers = await this.count({ status: UserStatus.ACTIVE });
+    const where = accountType ? { account_type: accountType } : {};
+    const totalUsers = await this.count(where);
+    const activeUsers = await this.count({
+      ...where,
+      status: UserStatus.ACTIVE,
+    });
     const pendingUsers = await this.count({
+      ...where,
       status: UserStatus.PENDING_VERIFICATION,
     });
-    const suspendedUsers = await this.count({ status: UserStatus.SUSPENDED });
+    const suspendedUsers = await this.count({
+      ...where,
+      status: UserStatus.SUSPENDED,
+    });
 
     return { totalUsers, activeUsers, pendingUsers, suspendedUsers };
   }
@@ -258,7 +266,7 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
    * Find users with pagination, returning UserListItem[]
    */
   async findAllPaginated(
-    filters: { email?: string },
+    filters: { email?: string; status?: string; accountType?: string },
     page: number,
     limit: number,
   ): Promise<{ users: UserListItem[]; total: number }> {
@@ -274,7 +282,15 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       .addSelect("cp.verification_status", "verification_status");
 
     if (filters.email) {
-      qb.where("u.email = :email", { email: filters.email });
+      qb.andWhere("u.email = :email", { email: filters.email });
+    }
+    if (filters.status) {
+      qb.andWhere("u.status = :status", { status: filters.status });
+    }
+    if (filters.accountType) {
+      qb.andWhere("u.account_type = :accountType", {
+        accountType: filters.accountType,
+      });
     }
 
     const total = await qb.clone().getCount();
@@ -285,7 +301,13 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       .limit(limit)
       .getRawMany();
 
-    return { users, total };
+    return {
+      users: users.map((row) => ({
+        ...row,
+        roles: this.normalizeRoles(row.roles),
+      })),
+      total,
+    };
   }
 
   /**
@@ -339,10 +361,40 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   /**
    * Count users created since a given date
    */
-  async countCreatedSince(date: Date): Promise<number> {
+  async countCreatedSince(date: Date, accountType?: AccountType): Promise<number> {
     return this.userRepository.count({
-      where: { created_at: MoreThanOrEqual(date) },
+      where: {
+        created_at: MoreThanOrEqual(date),
+        ...(accountType ? { account_type: accountType } : {}),
+      },
     });
+  }
+
+  /**
+   * Count new user registrations grouped by day for the last `days` days.
+   */
+  async countRegistrationsByDay(
+    days: number,
+    accountType?: AccountType,
+  ): Promise<{ date: string; count: string }[]> {
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - (days - 1));
+
+    const qb = this.userRepository
+      .createQueryBuilder("u")
+      .select("TO_CHAR(u.created_at, 'YYYY-MM-DD')", "date")
+      .addSelect("COUNT(*)::int", "count")
+      .where("u.created_at >= :since", { since });
+
+    if (accountType) {
+      qb.andWhere("u.account_type = :accountType", { accountType });
+    }
+
+    return qb
+      .groupBy("date")
+      .orderBy("date", "ASC")
+      .getRawMany<{ date: string; count: string }>();
   }
 
   /**
@@ -367,5 +419,24 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     });
+  }
+
+  /**
+   * Normalize roles read from a raw query. `simple-array` columns are stored
+   * as comma-separated text, so getRawMany returns a string (or Postgres
+   * array literal) rather than a JS array.
+   */
+  private normalizeRoles(value: unknown): string[] {
+    if (Array.isArray(value)) {
+      return value.filter(Boolean);
+    }
+    if (typeof value === "string") {
+      const inner = value.trim().replace(/^\{|\}$/g, "");
+      return inner
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+    return [];
   }
 }

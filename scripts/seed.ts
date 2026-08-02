@@ -1,12 +1,25 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import { ConfigModule } from "@nestjs/config";
+import { Module } from "@nestjs/common";
+import { InfrastructureModule } from "../src/infrastructure/infrastructure.module";
 import { SeedModule } from "../src/infrastructure/seed/seed.module";
 import { SeedService } from "../src/infrastructure/seed/seed.service";
-import { InfrastructureModule } from "../src/infrastructure/infrastructure.module";
-import { Module } from "@nestjs/common";
+import { configurationFactory } from "../src/config";
 
 @Module({
-  imports: [InfrastructureModule],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [configurationFactory],
+      envFilePath: [".env.local", ".env"],
+      validationOptions: {
+        allowUnknown: true,
+        abortEarly: false,
+      },
+    }),
+    InfrastructureModule,
+  ],
 })
 class SeedRunnerModule {}
 

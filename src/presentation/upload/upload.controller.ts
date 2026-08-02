@@ -21,20 +21,24 @@ import {
 import { Request } from "express";
 import { UploadAvatarUseCase } from "@/domain/upload/use-cases/upload-avatar.usecase";
 import { UploadDocumentUseCase } from "@/domain/upload/use-cases/upload-document.usecase";
+import { UploadCvUseCase } from "@/domain/upload/use-cases/upload-cv.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { OptionalBearerTokenGuard } from "@/infrastructure/auth/guards/optional-bearer-token.guard";
+import { HttpUserId } from "@/common/decorators/auth.decorator";
 import { UploadedFileData } from "@/common";
 
 @ApiTags("Upload")
 @Controller("upload")
-@UseGuards(BearerTokenGuard)
 @ApiBearerAuth()
 export class UploadController {
   constructor(
     private readonly uploadAvatarUseCase: UploadAvatarUseCase,
     private readonly uploadDocumentUseCase: UploadDocumentUseCase,
+    private readonly uploadCvUseCase: UploadCvUseCase,
   ) {}
 
   @Post("avatar")
+  @UseGuards(BearerTokenGuard)
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor("file", {
@@ -105,6 +109,7 @@ export class UploadController {
   }
 
   @Post("document")
+  @UseGuards(BearerTokenGuard)
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor("file", {
@@ -165,6 +170,73 @@ export class UploadController {
 
     return this.uploadDocumentUseCase.execute({
       userId: req.user.userId,
+      file: fileData,
+    });
+  }
+
+  @Post("cv")
+  @UseGuards(OptionalBearerTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+      fileFilter: (_req, file, cb) => {
+        if (file.mimetype !== "application/pdf") {
+          return cb(
+            new BadRequestException("Invalid file type. Only PDF files are allowed"),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  @ApiOperation({
+    summary: "Upload CV (PDF)",
+    description:
+      "Uploads a CV as a PDF and returns its URL. Works for guests (no token) as well as authenticated users.",
+  })
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["file"],
+      properties: {
+        file: {
+          type: "string",
+          format: "binary",
+          description: "PDF file - Max 10MB",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "CV uploaded successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid file type or size",
+  })
+  async uploadCv(
+    @UploadedFile() file: Express.Multer.File,
+    @HttpUserId() userId: string | undefined,
+  ) {
+    if (!file) {
+      throw new BadRequestException("No file uploaded");
+    }
+
+    const fileData: UploadedFileData = {
+      fieldname: file.fieldname,
+      originalname: file.originalname,
+      encoding: file.encoding,
+      mimetype: file.mimetype,
+      buffer: file.buffer,
+      size: file.size,
+    };
+
+    return this.uploadCvUseCase.execute({
+      userId,
       file: fileData,
     });
   }

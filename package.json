@@ -20,7 +20,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "docs:serve": "swagger-ui-serve docs/openapi.json",
     "seed:super-admin": "node --env-file .env --import tsx scripts/seed-super-admin.ts",
-    "seed": "NODE_ENV=local node --import tsx scripts/seed.ts",
+    "seed": "NODE_ENV=local node -r ts-node/register/transpile-only -r tsconfig-paths/register scripts/seed.ts",
     "migrate": "./scripts/migrate-database.sh",
     "migrate:fresh": "FORCE_RESEED=true ./scripts/migrate-database.sh"
   },

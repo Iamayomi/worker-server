@@ -4,4 +4,7 @@ export enum EmailTemplateName {
   WELCOME = "welcome-email",
   NEW_DEVICE_LOGIN = "new-device-login",
   TEAM_INVITATION = "team-invitation",
+  OFFER_LETTER = "offer-letter",
+  APPLICATION_RECEIVED = "application-received",
+  APPLICATION_REJECTED = "application-rejected",
 }

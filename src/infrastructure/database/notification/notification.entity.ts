@@ -25,6 +25,9 @@ export enum NotificationStatus {
 export enum NotificationCategory {
   AUTH = "auth",
   SYSTEM = "system",
+  JOB = "job",
+  APPLICATION = "application",
+  OFFER = "offer",
 }
 
 @Entity(Collections.NOTIFICATIONS)

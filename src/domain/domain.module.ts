@@ -5,6 +5,10 @@ import { AuthModule } from "./auth/auth.module";
 import { UploadModule } from "./upload/upload.module";
 import { ReferralModule } from "./referral/referral.module";
 import { ClientProfileModule } from "./client-profile/client-profile.module";
+import { TalentProfileModule } from "./talent-profile/talent-profile.module";
+import { JobsModule } from "./jobs/jobs.module";
+import { ApplicationsModule } from "./applications/applications.module";
+import { ContentModule } from "./content/content.module";
 
 @Module({
   imports: [
@@ -14,6 +18,10 @@ import { ClientProfileModule } from "./client-profile/client-profile.module";
     UploadModule,
     ReferralModule,
     ClientProfileModule,
+    TalentProfileModule,
+    JobsModule,
+    ApplicationsModule,
+    ContentModule,
   ],
   exports: [
     UserModule,
@@ -22,6 +30,10 @@ import { ClientProfileModule } from "./client-profile/client-profile.module";
     UploadModule,
     ReferralModule,
     ClientProfileModule,
+    TalentProfileModule,
+    JobsModule,
+    ApplicationsModule,
+    ContentModule,
   ],
 })
 export class DomainModule {}

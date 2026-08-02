@@ -9,6 +9,11 @@ import { UploadController } from "./upload/upload.controller";
 import { NotificationsController } from "./notifications/notifications.controller";
 import { ReferralController } from "./referral/referral.controller";
 import { ClientProfileController } from "./client-profile/client-profile.controller";
+import { TalentProfileController } from "./talent-profile/talent-profile.controller";
+import { JobsController } from "./jobs/jobs.controller";
+import { ApplicationsController } from "./applications/applications.controller";
+import { ContentController } from "./content/content.controller";
+import { ContentPageController } from "./content/content-page.controller";
 
 @Module({
   imports: [InfrastructureModule, DomainModule],
@@ -21,6 +26,11 @@ import { ClientProfileController } from "./client-profile/client-profile.control
     NotificationsController,
     ReferralController,
     ClientProfileController,
+    TalentProfileController,
+    JobsController,
+    ApplicationsController,
+    ContentController,
+    ContentPageController,
   ],
 })
 export class PresentationModule {}

@@ -1,4 +1,4 @@
-import { EmploymentType, WorkPreference } from "@/common";
+import { EmploymentType, WorkPreference, ProfileVisibility } from "@/common";
 
 export interface TalentProfileProps {
   id?: string;
@@ -19,6 +19,7 @@ export interface TalentProfileProps {
   portfolio_url?: string;
   linkedin_url?: string;
   avatar_url?: string;
+  visibility?: ProfileVisibility;
   created_at: Date;
   updated_at: Date;
 }
@@ -33,6 +34,7 @@ export interface TalentProfileData {
   gender?: string;
   phone?: string;
   professionalTitle?: string;
+  bio?: string;
   yearsOfExperience?: number;
   employmentType?: EmploymentType;
   workPreference?: WorkPreference;
@@ -40,6 +42,8 @@ export interface TalentProfileData {
   resumeUrl?: string;
   portfolioUrl?: string;
   linkedinUrl?: string;
+  avatarUrl?: string;
+  visibility?: ProfileVisibility;
   createdAt: Date;
   updatedAt: Date;
 }

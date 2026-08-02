@@ -1,10 +1,12 @@
 import {
   Controller,
   Get,
+  Patch,
   Delete,
   Param,
   Query,
   Req,
+  Body,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -15,7 +17,11 @@ import { GetUserUseCase } from "@/domain/user/use-cases/get-user.usecase";
 import { GetCurrentUserUseCase } from "@/domain/user/use-cases/get-current-user.usecase";
 import { ListInviteesUseCase } from "@/domain/user/use-cases/list-invitees.usecase";
 import { ListUsersUseCase } from "@/domain/user/use-cases/list-users.usecase";
+import { GetAdminDashboardUseCase } from "@/domain/user/use-cases/get-admin-dashboard.usecase";
 import { DeleteAccountUseCase } from "@/domain/user/use-cases/delete-account.usecase";
+import { SuspendUserUseCase } from "@/domain/user/use-cases/suspend-user.usecase";
+import { ActivateUserUseCase } from "@/domain/user/use-cases/activate-user.usecase";
+import { UpdateUserUseCase } from "@/domain/user/use-cases/update-user.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
@@ -24,6 +30,10 @@ import {
   GetUserDto,
   ListInviteesQueryDto,
   ListUsersQueryDto,
+  AdminDashboardQueryDto,
+  SuspendUserBodyDto,
+  ActivateUserDto,
+  UpdateUserAdminDto,
 } from "./dto/user.dto";
 
 @ApiTags("Users")
@@ -34,7 +44,11 @@ export class UserController {
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
     private readonly listInviteesUseCase: ListInviteesUseCase,
     private readonly listUsersUseCase: ListUsersUseCase,
+    private readonly getAdminDashboardUseCase: GetAdminDashboardUseCase,
     private readonly deleteAccountUseCase: DeleteAccountUseCase,
+    private readonly suspendUserUseCase: SuspendUserUseCase,
+    private readonly activateUserUseCase: ActivateUserUseCase,
+    private readonly updateUserUseCase: UpdateUserUseCase,
   ) {}
 
   @Get("me")
@@ -85,6 +99,22 @@ export class UserController {
     });
   }
 
+  @Get("admin/dashboard")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Get admin dashboard analytics (admin only)",
+    description:
+      "Returns user statistics, referral stats and a registration chart. Restricted to admin roles.",
+  })
+  async getAdminDashboard(@Query() query: AdminDashboardQueryDto) {
+    return this.getAdminDashboardUseCase.execute({
+      days: query.days,
+      accountType: query.accountType,
+    });
+  }
+
   @Delete(":id")
   @UseGuards(BearerTokenGuard, RolesGuard)
   @Roles(UserRole.SUPER_ADMIN)
@@ -97,6 +127,57 @@ export class UserController {
   })
   async deleteUser(@Param() params: GetUserDto) {
     return this.deleteAccountUseCase.execute({ userId: params.id });
+  }
+
+  @Patch(":id/suspend")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Suspend a user (super admin only)",
+    description:
+      "Suspends the specified user's account. Restricted to super admins.",
+  })
+  async suspendUser(
+    @Param() params: GetUserDto,
+    @Body() body: SuspendUserBodyDto,
+  ) {
+    return this.suspendUserUseCase.execute({
+      userId: params.id,
+      reason: body.reason,
+    });
+  }
+
+  @Patch(":id/activate")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Activate a user (super admin only)",
+    description:
+      "Reactivates a suspended user's account. Restricted to super admins.",
+  })
+  async activateUser(
+    @Param() params: GetUserDto,
+    @Body() body: ActivateUserDto,
+  ) {
+    return this.activateUserUseCase.execute({ userId: params.id });
+  }
+
+  @Patch(":id")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Update a user (super admin only)",
+    description:
+      "Updates a user's roles and/or status. Restricted to super admins.",
+  })
+  async updateUser(
+    @Param() params: GetUserDto,
+    @Body() body: UpdateUserAdminDto,
+  ) {
+    return this.updateUserUseCase.execute({ ...body, id: params.id });
   }
 
   @Get(":id")
