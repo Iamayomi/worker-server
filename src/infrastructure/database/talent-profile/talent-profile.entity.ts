@@ -1,5 +1,10 @@
 import { Entity, Column, Unique, Index } from "typeorm";
-import { Collections, EmploymentType, WorkPreference } from "@/common";
+import {
+  Collections,
+  EmploymentType,
+  WorkPreference,
+  ProfileVisibility,
+} from "@/common";
 import { BaseEntity } from "../base";
 
 @Entity(Collections.TALENT_PROFILES)
@@ -9,6 +14,7 @@ import { BaseEntity } from "../base";
 @Index(["work_preference"])
 @Index(["country"])
 @Index(["years_of_experience"])
+@Index(["visibility"])
 export class TalentProfileEntity extends BaseEntity {
   @Column({ type: "uuid" })
   user_id: string;
@@ -60,4 +66,7 @@ export class TalentProfileEntity extends BaseEntity {
 
   @Column({ type: "text", nullable: true })
   avatar_url?: string;
+
+  @Column({ type: "varchar", length: 20, default: ProfileVisibility.PUBLIC })
+  visibility: ProfileVisibility;
 }

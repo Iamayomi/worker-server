@@ -1,4 +1,4 @@
-import { EmploymentType, WorkPreference } from "@/common";
+import { EmploymentType, WorkPreference, ProfileVisibility } from "@/common";
 import {
   TalentProfileProps,
   TalentProfileData,
@@ -86,6 +86,10 @@ export class TalentProfile {
     return this.props.linkedin_url;
   }
 
+  get visibility(): ProfileVisibility | undefined {
+    return this.props.visibility;
+  }
+
   update(patch: Partial<TalentProfileProps>): TalentProfile {
     return new TalentProfile({
       ...this.props,
@@ -109,6 +113,7 @@ export class TalentProfile {
       gender: this.props.gender,
       phone: this.props.phone,
       professionalTitle: this.props.professional_title,
+      bio: this.props.bio,
       yearsOfExperience: this.props.years_of_experience,
       employmentType: this.props.employment_type,
       workPreference: this.props.work_preference,
@@ -116,6 +121,8 @@ export class TalentProfile {
       resumeUrl: this.props.resume_url,
       portfolioUrl: this.props.portfolio_url,
       linkedinUrl: this.props.linkedin_url,
+      avatarUrl: this.props.avatar_url,
+      visibility: this.props.visibility,
       createdAt: this.props.created_at,
       updatedAt: this.props.updated_at,
     };

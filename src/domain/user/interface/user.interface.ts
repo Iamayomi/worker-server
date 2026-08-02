@@ -1,4 +1,9 @@
-import { UserStatus, UserRole, AccountType, VerificationStatus } from "@/common";
+import {
+  UserStatus,
+  UserRole,
+  AccountType,
+  VerificationStatus,
+} from "@/common";
 import { PaginationMeta } from "@/common/utils/query-builder.util";
 
 export interface UserProps {

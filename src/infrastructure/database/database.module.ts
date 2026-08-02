@@ -13,6 +13,11 @@ import { DeviceTokenEntity } from "./device-token/device-token.entity";
 import { ReferralEntity } from "./referral/referral.entity";
 import { TalentProfileEntity } from "./talent-profile/talent-profile.entity";
 import { ClientProfileEntity } from "./client-profile/client-profile.entity";
+import { JobEntity } from "./jobs/job.entity";
+import { ApplicationEntity } from "./applications/application.entity";
+import { ApplicationEventEntity } from "./applications/application-event.entity";
+import { PostEntity } from "./content/post.entity";
+import { PageEntity } from "./content/page.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -22,6 +27,10 @@ import { DeviceTokenRepository } from "./device-token/device-token.repository";
 import { ReferralRepository } from "./referral/referral.repository";
 import { TalentProfileRepository } from "./talent-profile/talent-profile.repository";
 import { ClientProfileRepository } from "./client-profile/client-profile.repository";
+import { JobRepository } from "./jobs/job.repository";
+import { ApplicationRepository } from "./applications/application.repository";
+import { PostRepository } from "./content/post.repository";
+import { PageRepository } from "./content/page.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 
 export class DatabaseConnectionLogger implements OnModuleInit {
@@ -60,6 +69,11 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       ReferralEntity,
       TalentProfileEntity,
       ClientProfileEntity,
+      JobEntity,
+      ApplicationEntity,
+      ApplicationEventEntity,
+      PostEntity,
+      PageEntity,
     ]),
   ],
   providers: [
@@ -70,6 +84,10 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     ReferralRepository,
     TalentProfileRepository,
     ClientProfileRepository,
+    JobRepository,
+    ApplicationRepository,
+    PostRepository,
+    PageRepository,
 
     ReferralUtil,
 
@@ -84,6 +102,10 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     ReferralRepository,
     TalentProfileRepository,
     ClientProfileRepository,
+    JobRepository,
+    ApplicationRepository,
+    PostRepository,
+    PageRepository,
 
     ReferralUtil,
 

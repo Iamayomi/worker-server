@@ -4,7 +4,6 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
-  VersionColumn,
 } from "typeorm";
 
 export abstract class BaseEntity {
@@ -19,7 +18,4 @@ export abstract class BaseEntity {
 
   @DeleteDateColumn({ name: "deleted_at", nullable: true })
   deleted_at?: Date | null;
-
-  @VersionColumn({ default: 1 })
-  version: number;
 }

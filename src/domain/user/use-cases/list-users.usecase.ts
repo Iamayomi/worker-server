@@ -23,7 +23,11 @@ export class ListUsersUseCase {
       const safePage = Math.max(1, data.page ?? 1);
       const safeLimit = Math.min(Math.max(1, data.limit ?? 10), 100);
       const { users, total } = await this.userRepo.findAllPaginated(
-        { email: data.email },
+        {
+          email: data.email,
+          status: data.status,
+          accountType: data.accountType,
+        },
         safePage,
         safeLimit,
       );

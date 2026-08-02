@@ -7,9 +7,13 @@ import {
   IsNumber,
   Min,
   Max,
+  IsIn,
+  IsEnum,
+  IsArray,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { AccountType, UserRole, UserStatus } from "@/common";
 
 export class GetUserDto {
   @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
@@ -37,6 +41,35 @@ export class ActivateUserDto {
   @IsUUID()
   @IsNotEmpty()
   userId!: string;
+}
+
+export class SuspendUserBodyDto {
+  @ApiPropertyOptional({ example: "Violation of terms of service" })
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
+export class UpdateUserAdminDto {
+  @ApiPropertyOptional({ example: "550e8400-e29b-41d4-a716-446655440000" })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
+  @ApiPropertyOptional({
+    enum: UserRole,
+    isArray: true,
+    example: [UserRole.USER, UserRole.TALENT],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsEnum(UserRole, { each: true })
+  roles?: UserRole[];
+
+  @ApiPropertyOptional({ enum: UserStatus })
+  @IsOptional()
+  @IsEnum(UserStatus)
+  status?: UserStatus;
 }
 
 export class ListInviteesDto {
@@ -80,6 +113,16 @@ export class ListUsersQueryDto {
   @IsEmail()
   email?: string;
 
+  @ApiPropertyOptional({ enum: UserStatus })
+  @IsOptional()
+  @IsEnum(UserStatus)
+  status?: UserStatus;
+
+  @ApiPropertyOptional({ enum: AccountType })
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
+
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
   @Type(() => Number)
@@ -94,4 +137,18 @@ export class ListUsersQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+}
+
+export class AdminDashboardQueryDto {
+  @ApiPropertyOptional({ enum: [7, 14, 30], default: 14 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @IsIn([7, 14, 30])
+  days?: number;
+
+  @ApiPropertyOptional({ enum: AccountType })
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
 }

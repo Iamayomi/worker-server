@@ -1,5 +1,13 @@
-import { IsEnum, IsIn, IsNotEmpty, IsUUID } from "class-validator";
-import { ApiProperty } from "@nestjs/swagger";
+import {
+  IsEnum,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { VerificationStatus } from "@/common";
 
 export class ReviewClientVerificationDto {
@@ -17,4 +25,65 @@ export class ReviewClientVerificationDto {
   @IsEnum(VerificationStatus)
   @IsIn([VerificationStatus.VERIFIED, VerificationStatus.REJECTED])
   decision!: VerificationStatus;
+}
+
+export class UpdateClientProfileDto {
+  @ApiPropertyOptional({ example: "NovaTech Solutions", maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  companyName?: string;
+
+  @ApiPropertyOptional({ example: "Fintech", maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  industry?: string;
+
+  @ApiPropertyOptional({ example: "51-200", maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  companySize?: string;
+
+  @ApiPropertyOptional({ example: "https://novatech.example.com" })
+  @IsOptional()
+  @IsString()
+  website?: string;
+
+  @ApiPropertyOptional({ example: "United States", maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  country?: string;
+
+  @ApiPropertyOptional({
+    example: "We build modern payment infrastructure.",
+  })
+  @IsOptional()
+  @IsString()
+  companyDescription?: string;
+
+  @ApiPropertyOptional({ example: "https://logo.example.com/logo.png" })
+  @IsOptional()
+  @IsString()
+  logoUrl?: string;
+
+  @ApiPropertyOptional({ example: "Sarah", maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  contactFirstName?: string;
+
+  @ApiPropertyOptional({ example: "Chen", maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  contactLastName?: string;
+
+  @ApiPropertyOptional({ example: "+14155550123", maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  phone?: string;
 }
