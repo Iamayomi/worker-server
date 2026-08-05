@@ -3,7 +3,7 @@ import { buildPaginationMeta } from "@/common/utils/query-builder.util";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
-import { ResponseBuilder, createNotFoundError } from "@/common/responses";
+import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ListJobsData } from "../interface/job.interface";
 
@@ -27,13 +27,19 @@ export class RecommendJobsUseCase {
     limit?: number;
   }): Promise<IApiResponse<ListJobsData>> {
     try {
-      const talent = await this.talentProfileRepo.findByUserId(data.userId);
-      if (!talent) {
-        return ResponseBuilder.error(createNotFoundError("Talent", "userId"));
-      }
-
       const page = data.page ?? 1;
       const limit = Math.min(data.limit ?? 20, 100);
+
+      const talent = await this.talentProfileRepo.findByUserId(data.userId);
+      if (!talent) {
+        return ResponseBuilder.success(
+          {
+            jobs: [],
+            pagination: buildPaginationMeta(0, page, limit),
+          },
+          "Job recommendations retrieved successfully",
+        );
+      }
 
       const { items, total } = await this.jobRepo.recommendForTalent({
         skills: talent.skills,

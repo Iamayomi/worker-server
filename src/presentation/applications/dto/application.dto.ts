@@ -14,23 +14,9 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { ApplicationStatus, Currency } from "@/common";
+import { ApplicationStatus, Currency, AccountType } from "@/common";
 
-class LazySignupDto {
-  @ApiProperty({ example: "talent@example.com" })
-  @IsEmail()
-  email!: string;
-
-  @ApiProperty({ example: "Jane" })
-  @IsString()
-  @IsNotEmpty()
-  firstName!: string;
-
-  @ApiProperty({ example: "Doe" })
-  @IsString()
-  @IsNotEmpty()
-  lastName!: string;
-
+export class ApplySignupDto {
   @ApiProperty({ example: "strong-password" })
   @IsString()
   @IsNotEmpty()
@@ -42,6 +28,31 @@ class LazySignupDto {
 }
 
 export class ApplyJobDto {
+  @ApiProperty({ example: "Jane" })
+  @IsString()
+  @IsNotEmpty()
+  applicantFirstName!: string;
+
+  @ApiProperty({ example: "Doe" })
+  @IsString()
+  @IsNotEmpty()
+  applicantLastName!: string;
+
+  @ApiProperty({ example: "talent@example.com" })
+  @IsEmail()
+  applicantEmail!: string;
+
+  @ApiPropertyOptional({ example: "+2348000000000" })
+  @IsOptional()
+  @IsString()
+  applicantPhone?: string;
+
+  @ApiPropertyOptional({ example: 4 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  yearsOfExperience?: number;
+
   @ApiPropertyOptional({ example: "I would love to join your team..." })
   @IsOptional()
   @IsString()
@@ -73,9 +84,9 @@ export class ApplyJobDto {
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => LazySignupDto)
+  @Type(() => ApplySignupDto)
   @IsObject()
-  signup?: LazySignupDto;
+  signup?: ApplySignupDto;
 }
 
 export class ApplicationIdParamsDto {
@@ -99,6 +110,52 @@ export class ListApplicationsQueryDto {
   @IsOptional()
   @IsEnum(ApplicationStatus)
   status?: ApplicationStatus;
+
+  @ApiPropertyOptional({
+    description: "Page number",
+    example: 1,
+    minimum: 1,
+    default: 1,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({
+    description: "Items per page",
+    example: 20,
+    minimum: 1,
+    maximum: 100,
+    default: 20,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
+}
+
+export class ListAllApplicationsQueryDto {
+  @ApiPropertyOptional({ enum: ApplicationStatus })
+  @IsOptional()
+  @IsEnum(ApplicationStatus)
+  status?: ApplicationStatus;
+
+  @ApiPropertyOptional({ enum: AccountType })
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
+
+  @ApiPropertyOptional({
+    description: "Search by job title, applicant email or company name",
+    example: "Engineer",
+  })
+  @IsOptional()
+  @IsString()
+  query?: string;
 
   @ApiPropertyOptional({
     description: "Page number",

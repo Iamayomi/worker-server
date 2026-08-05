@@ -4,12 +4,15 @@ import {
   EmploymentType,
   WorkPreference,
   JobStatus,
+  ApplicationType,
 } from "@/common";
 import { BaseEntity } from "../base";
 
 @Entity(Collections.JOBS)
 @Unique(["client_profile_id", "title"])
+@Unique(["slug"])
 @Index(["client_profile_id"])
+@Index(["slug"])
 @Index(["status"])
 @Index(["category"])
 @Index(["employment_type"])
@@ -21,6 +24,9 @@ export class JobEntity extends BaseEntity {
 
   @Column({ type: "varchar", length: 255 })
   title: string;
+
+  @Column({ type: "varchar", length: 255 })
+  slug: string;
 
   @Column({ type: "text" })
   description: string;
@@ -57,6 +63,19 @@ export class JobEntity extends BaseEntity {
 
   @Column({ type: "varchar", length: 20, default: JobStatus.DRAFT })
   status: JobStatus;
+
+  @Column({
+    type: "varchar",
+    length: 30,
+    default: ApplicationType.EASY_APPLY,
+  })
+  application_type: ApplicationType;
+
+  @Column({ type: "varchar", length: 255, nullable: true })
+  application_email?: string;
+
+  @Column({ type: "varchar", length: 500, nullable: true })
+  application_external_url?: string;
 
   @Column({ type: "timestamptz" })
   expires_at: Date;

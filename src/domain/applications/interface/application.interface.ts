@@ -3,13 +3,22 @@ import {
   EmploymentType,
   WorkPreference,
   ProfileVisibility,
+  AccountType,
 } from "@/common";
+import {
+  StatusCountEntry,
+  DailyActivityEntry,
+} from "../../jobs/interface/job.interface";
 
 export interface ApplicationProps {
   id?: string;
   job_id: string;
   talent_profile_id: string;
   status: ApplicationStatus;
+  applicant_name: string;
+  applicant_email: string;
+  applicant_phone?: string;
+  years_of_experience?: number;
   cover_letter?: string;
   proposed_rate?: number;
   currency?: string;
@@ -35,6 +44,10 @@ export interface ApplicationData {
   jobId: string;
   talentId: string;
   status: ApplicationStatus;
+  applicantName: string;
+  applicantEmail: string;
+  applicantPhone?: string;
+  yearsOfExperience?: number;
   coverLetter?: string;
   proposedRate?: number;
   currency?: string;
@@ -92,9 +105,42 @@ export interface ListApplicationsData {
   };
 }
 
+export interface ListAllApplicationsData {
+  applications: {
+    id: string;
+    jobId: string;
+    jobTitle: string;
+    companyName: string | null;
+    clientEmail: string | null;
+    talentProfileId: string;
+    applicantEmail: string | null;
+    applicantAccountType: AccountType | null;
+    status: ApplicationStatus;
+    proposedRate: string | null;
+    currency: string | null;
+    createdAt: Date;
+  }[];
+  stats: {
+    total: number;
+    byStatus: Record<string, number>;
+    byAccountType: Record<string, number>;
+  };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
 export interface ApplyJobData {
   application: ApplicationData;
-  account_created: boolean;
-  requires_verification: boolean;
+  account_created?: boolean;
   otp_reference?: string;
+}
+
+export interface ApplicationAnalyticsData {
+  total_applications: number;
+  applications_by_status: StatusCountEntry[];
+  applications_chart: DailyActivityEntry[];
 }

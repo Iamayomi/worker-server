@@ -3,6 +3,7 @@ export * from "./refresh-token.usecase";
 export * from "./logout.usecase";
 export * from "./forgot-password.usecase";
 export * from "./reset-password.usecase";
+export * from "./change-password.usecase";
 export * from "./verify-email.usecase";
 export * from "./google-auth.usecase";
 export * from "./accept-invite.usecase";

@@ -107,10 +107,22 @@ export class ApplicationViewService {
       application.talent_profile_id,
     );
 
+    const snapshot = application.snapshot();
+    const nameParts = snapshot.applicant_name.trim().split(" ");
+    const [firstName = "", ...rest] = nameParts;
+    const summary: TalentApplicationSummary = talent
+      ? this.toTalentSummary(talent)
+      : {
+          id: snapshot.talent_profile_id,
+          firstName,
+          lastName: rest.join(" "),
+          visibility: ProfileVisibility.PUBLIC,
+        };
+
     return {
       ...application.toJSON(),
       events: events.map(e => e.toJSON()),
-      talent: talent ? this.toTalentSummary(talent) : undefined,
+      talent: summary,
     };
   }
 

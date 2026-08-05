@@ -23,6 +23,18 @@ export class ApplicationEntity extends BaseEntity {
   })
   status!: ApplicationStatus;
 
+  @Column({ name: "applicant_name", type: "varchar", length: 200 })
+  applicant_name!: string;
+
+  @Column({ name: "applicant_email", type: "varchar", length: 255 })
+  applicant_email!: string;
+
+  @Column({ name: "applicant_phone", type: "varchar", length: 20, nullable: true })
+  applicant_phone?: string;
+
+  @Column({ name: "years_of_experience", type: "smallint", nullable: true })
+  years_of_experience?: number;
+
   @Column({ name: "cover_letter", type: "text", nullable: true })
   cover_letter?: string;
 

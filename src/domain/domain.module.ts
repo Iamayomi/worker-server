@@ -8,6 +8,7 @@ import { ClientProfileModule } from "./client-profile/client-profile.module";
 import { TalentProfileModule } from "./talent-profile/talent-profile.module";
 import { JobsModule } from "./jobs/jobs.module";
 import { ApplicationsModule } from "./applications/applications.module";
+import { SavedJobsModule } from "./saved-jobs/saved-jobs.module";
 import { ContentModule } from "./content/content.module";
 
 @Module({
@@ -21,6 +22,7 @@ import { ContentModule } from "./content/content.module";
     TalentProfileModule,
     JobsModule,
     ApplicationsModule,
+    SavedJobsModule,
     ContentModule,
   ],
   exports: [
@@ -33,6 +35,7 @@ import { ContentModule } from "./content/content.module";
     TalentProfileModule,
     JobsModule,
     ApplicationsModule,
+    SavedJobsModule,
     ContentModule,
   ],
 })

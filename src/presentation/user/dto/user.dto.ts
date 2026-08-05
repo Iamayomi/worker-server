@@ -107,6 +107,38 @@ export class ListInviteesQueryDto {
   limit?: number;
 }
 
+export class ListAllInvitesQueryDto {
+  @ApiPropertyOptional({ enum: UserStatus })
+  @IsOptional()
+  @IsEnum(UserStatus)
+  status?: UserStatus;
+
+  @ApiPropertyOptional({ enum: AccountType })
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
+
+  @ApiPropertyOptional({ example: "admin@worker.com" })
+  @IsOptional()
+  @IsEmail()
+  invitedByEmail?: string;
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
 export class ListUsersQueryDto {
   @ApiPropertyOptional({ example: "user@example.com" })
   @IsOptional()

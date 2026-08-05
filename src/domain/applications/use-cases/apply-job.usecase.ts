@@ -31,21 +31,21 @@ import {
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ApplyJobData } from "../interface/application.interface";
 import { AuthMetadata } from "@/domain/auth/interface/auth.interface";
+import { ApplySignupDto } from "@/presentation/applications/dto/application.dto";
 
 export interface ApplyJobInput {
   jobId: string;
   userId?: string;
+  applicantFirstName: string;
+  applicantLastName: string;
+  applicantEmail: string;
+  applicantPhone?: string;
+  yearsOfExperience?: number;
   coverLetter?: string;
   proposedRate?: number;
   currency?: string;
   resumeUrl?: string;
-  signup?: {
-    email: string;
-    firstName: string;
-    lastName: string;
-    password: string;
-    termsAccepted: boolean;
-  };
+  signup?: ApplySignupDto;
   payload?: AuthMetadata;
 }
 
@@ -55,15 +55,15 @@ export class ApplyJobUseCase {
 
   constructor(
     private readonly userRepo: UserRepository,
-    private readonly otpRepo: OtpRepository,
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly jobRepo: JobRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly applicationRepo: ApplicationRepository,
-    private readonly notificationHandler: NotificationHandler,
-    private readonly authPublisher: AuthEventPublisher,
-    private readonly passwordUtils: PasswordUtils,
+    private readonly otpRepo: OtpRepository,
     private readonly otpUtil: OtpUtil,
+    private readonly passwordUtils: PasswordUtils,
+    private readonly authPublisher: AuthEventPublisher,
+    private readonly notificationHandler: NotificationHandler,
     private readonly viewService: ApplicationViewService,
   ) {}
 
@@ -83,27 +83,19 @@ export class ApplyJobUseCase {
       }
 
       let talentProfileId: string;
-      let accountCreated = false;
-      let requiresVerification = false;
+      let applicantUserId: string | undefined;
       let otpReference: string | undefined;
-      let newUserId: string | undefined;
 
       if (data.signup) {
-        if (!this.passwordUtils.isStrong(data.signup.password)) {
-          return ResponseBuilder.error(
-            createBadRequestError(
-              "Password must be at least 8 characters and must not be a common weak pattern",
-            ),
-          );
-        }
-
-        const existingUser = await this.userRepo.findByEmail(data.signup.email);
+        const existingUser = await this.userRepo.findByEmail(
+          data.applicantEmail,
+        );
         if (existingUser) {
           return ResponseBuilder.error(
             createAlreadyExistsError(
               "User",
               "email",
-              "Email already registered. Please sign in to apply.",
+              "Email already registered. Sign in to apply.",
             ),
           );
         }
@@ -113,10 +105,10 @@ export class ApplyJobUseCase {
         );
 
         const userEntity = await this.userRepo.create({
-          email: data.signup.email,
+          email: data.applicantEmail,
           password_hash: passwordHash,
           account_type: AccountType.TALENT,
-          roles: [UserRole.USER],
+          roles: [UserRole.USER, UserRole.TALENT],
           email_verified: false,
           phone_verified: false,
           status: UserStatus.PENDING_VERIFICATION,
@@ -125,12 +117,14 @@ export class ApplyJobUseCase {
           referral_code: await this.userRepo.generateUniqueReferralCode(),
         });
         const user = this.userRepo.toDomain(userEntity);
-        newUserId = user.id;
+        applicantUserId = user.id;
 
         const profileEntity = await this.talentProfileRepo.create({
           user_id: user.id,
-          first_name: data.signup.firstName,
-          last_name: data.signup.lastName,
+          first_name: data.applicantFirstName,
+          last_name: data.applicantLastName,
+          phone: data.applicantPhone,
+          years_of_experience: data.yearsOfExperience,
           resume_url: data.resumeUrl,
         });
         const profile = this.talentProfileRepo.toDomain(profileEntity);
@@ -138,7 +132,7 @@ export class ApplyJobUseCase {
 
         const code = this.otpUtil.generate6DigitOtp();
         const reference = this.otpUtil.generateOtpReference(
-          data.signup.email,
+          data.applicantEmail,
           OtpType.EMAIL_VERIFICATION,
         );
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
@@ -147,7 +141,7 @@ export class ApplyJobUseCase {
           reference,
           otp: code,
           user_id: user.id,
-          email: data.signup.email,
+          email: data.applicantEmail,
           type: OtpType.EMAIL_VERIFICATION,
           expires_at: expiresAt,
         });
@@ -167,31 +161,34 @@ export class ApplyJobUseCase {
 
         await this.authPublisher.userRegistered(
           user.id,
-          data.signup.email,
+          data.applicantEmail,
           AccountType.TALENT,
-          `${data.signup.firstName} ${data.signup.lastName}`,
+          `${data.applicantFirstName} ${data.applicantLastName}`,
           data.payload?.ip_address,
         );
         await this.authPublisher.otpGenerated(
           user.id,
-          data.signup.email,
+          data.applicantEmail,
           OtpType.EMAIL_VERIFICATION,
           reference,
         );
 
-        accountCreated = true;
-        requiresVerification = true;
         otpReference = reference;
       } else {
-        const profile = await this.talentProfileRepo.findByUserId(
-          data.userId || "",
-        );
+        if (!data.userId) {
+          return ResponseBuilder.error(
+            createBadRequestError("Authentication required to apply"),
+          );
+        }
+
+        const profile = await this.talentProfileRepo.findByUserId(data.userId);
         if (!profile) {
           return ResponseBuilder.error(
             createNotFoundError("TalentProfile", "userId"),
           );
         }
         talentProfileId = profile.id!;
+        applicantUserId = data.userId;
 
         if (data.resumeUrl) {
           await this.talentProfileRepo.update(profile.id!, {
@@ -218,6 +215,10 @@ export class ApplyJobUseCase {
         job_id: data.jobId,
         talent_profile_id: talentProfileId,
         status: ApplicationStatus.APPLIED,
+        applicant_name: `${data.applicantFirstName} ${data.applicantLastName}`.trim(),
+        applicant_email: data.applicantEmail,
+        applicant_phone: data.applicantPhone,
+        years_of_experience: data.yearsOfExperience,
         cover_letter: data.coverLetter,
         proposed_rate: data.proposedRate,
         currency: data.currency,
@@ -229,7 +230,7 @@ export class ApplyJobUseCase {
         applicationId: saved.id,
         fromStatus: undefined,
         toStatus: ApplicationStatus.APPLIED,
-        actorId: newUserId ?? data.userId,
+        actorId: applicantUserId,
         actorRole: "talent",
       });
 
@@ -243,18 +244,17 @@ export class ApplyJobUseCase {
       this.logger.info("Job application submitted", {
         jobId: data.jobId,
         talentProfileId,
-        accountCreated,
+        guest: !!data.signup,
       });
 
       return ResponseBuilder.success(
         {
           application: view,
-          account_created: accountCreated,
-          requires_verification: requiresVerification,
+          account_created: !!data.signup,
           otp_reference: otpReference,
         },
-        accountCreated
-          ? "Application submitted. Verify your email to continue."
+        data.signup
+          ? "Application submitted. We've created your account — verify your email to enable full access."
           : "Application submitted successfully",
       );
     } catch (error) {

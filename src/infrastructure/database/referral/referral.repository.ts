@@ -12,6 +12,25 @@ export interface ReferredUserRow {
   created_at: Date;
 }
 
+export interface ReferralAdminRow {
+  id: string;
+  partner_id: string;
+  partner_email: string | null;
+  referred_user_id: string | null;
+  referred_email: string;
+  referred_account_type: AccountType | null;
+  status: ReferralStatus;
+  commission: string;
+  notes: string | null;
+  created_at: Date;
+}
+
+export interface FindAllReferralsFilters {
+  status?: ReferralStatus;
+  accountType?: AccountType;
+  partnerEmail?: string;
+}
+
 @Injectable()
 export class ReferralRepository extends TypeOrmBaseRepository<ReferralEntity> {
   constructor(
@@ -155,5 +174,53 @@ export class ReferralRepository extends TypeOrmBaseRepository<ReferralEntity> {
       date: row.date,
       count: parseInt(row.count, 10),
     }));
+  }
+
+  /**
+   * Paginate all referrals joined with partner and referred user info
+   */
+  async findAllPaginated(
+    filters: FindAllReferralsFilters,
+    page: number,
+    limit: number,
+  ): Promise<{ referrals: ReferralAdminRow[]; total: number }> {
+    const qb = this.referralRepository
+      .createQueryBuilder("r")
+      .leftJoin("users", "p", "p.id = r.partner_id")
+      .leftJoin("users", "u", "u.id = r.referred_user_id")
+      .select("r.id", "id")
+      .addSelect("r.partner_id", "partner_id")
+      .addSelect("p.email", "partner_email")
+      .addSelect("r.referred_user_id", "referred_user_id")
+      .addSelect("r.referred_email", "referred_email")
+      .addSelect("u.account_type", "referred_account_type")
+      .addSelect("r.status", "status")
+      .addSelect("r.commission", "commission")
+      .addSelect("r.notes", "notes")
+      .addSelect("r.created_at", "created_at");
+
+    if (filters.status) {
+      qb.andWhere("r.status = :status", { status: filters.status });
+    }
+    if (filters.accountType) {
+      qb.andWhere("u.account_type = :accountType", {
+        accountType: filters.accountType,
+      });
+    }
+    if (filters.partnerEmail) {
+      qb.andWhere("p.email ILIKE :partnerEmail", {
+        partnerEmail: `%${filters.partnerEmail}%`,
+      });
+    }
+
+    const total = await qb.clone().getCount();
+    const referrals = await qb
+      .clone()
+      .orderBy("r.created_at", "DESC")
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany<ReferralAdminRow>();
+
+    return { referrals, total };
   }
 }

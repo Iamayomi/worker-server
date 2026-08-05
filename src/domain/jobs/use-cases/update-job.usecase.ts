@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import { ApplicationType } from "@/common";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { JobPolicy } from "../policies/job.policy";
@@ -63,7 +64,12 @@ export class UpdateJobUseCase {
       }
 
       const patch: Partial<JobProps> = {};
-      if (data.title !== undefined) patch.title = data.title;
+      if (data.title !== undefined && data.title !== job.title) {
+        patch.title = data.title;
+        patch.slug = await this.jobRepo.generateUniqueSlug(data.title);
+      } else if (data.title !== undefined) {
+        patch.title = data.title;
+      }
       if (data.description !== undefined) patch.description = data.description;
       if (data.category !== undefined) patch.category = data.category;
       if (data.employmentType !== undefined)
@@ -80,8 +86,41 @@ export class UpdateJobUseCase {
       if (data.experienceRequired !== undefined)
         patch.experience_required = data.experienceRequired;
       if (data.status !== undefined) patch.status = data.status;
+      if (data.applicationType !== undefined)
+        patch.application_type = data.applicationType;
+      if (data.applicationEmail !== undefined)
+        patch.application_email = data.applicationEmail;
+      if (data.applicationExternalUrl !== undefined)
+        patch.application_external_url = data.applicationExternalUrl;
       if (data.expiresAt !== undefined)
         patch.expires_at = new Date(data.expiresAt);
+
+      const props = job.snapshot();
+      const resolvedType =
+        patch.application_type ?? props.application_type ?? ApplicationType.EASY_APPLY;
+      const resolvedEmail =
+        patch.application_email !== undefined
+          ? patch.application_email
+          : props.application_email;
+      const resolvedUrl =
+        patch.application_external_url !== undefined
+          ? patch.application_external_url
+          : props.application_external_url;
+
+      if (resolvedType === ApplicationType.EMAIL && !resolvedEmail) {
+        return ResponseBuilder.error(
+          createBadRequestError(
+            "applicationEmail is required when applicationType is email",
+          ),
+        );
+      }
+      if (resolvedType === ApplicationType.EXTERNAL_LINK && !resolvedUrl) {
+        return ResponseBuilder.error(
+          createBadRequestError(
+            "applicationExternalUrl is required when applicationType is external_link",
+          ),
+        );
+      }
 
       const updated = job.update(patch);
       const saved = await this.jobRepo.save(updated);

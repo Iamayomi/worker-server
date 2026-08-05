@@ -61,13 +61,19 @@ export class GetAdminDashboardUseCase {
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const newToday = await this.userRepo.countCreatedSince(today, accountType);
+      const newToday = await this.userRepo.countCreatedSince(
+        today,
+        accountType,
+      );
 
       const registrationRows = await this.userRepo.countRegistrationsByDay(
         days,
         accountType,
       );
-      const registrationChart = this.buildRegistrationChart(registrationRows, days);
+      const registrationChart = this.buildRegistrationChart(
+        registrationRows,
+        days,
+      );
 
       const referralCounts = await this.referralRepo.countAllGroupedByStatus();
       const totalReferrals =
@@ -81,8 +87,10 @@ export class GetAdminDashboardUseCase {
           total_users: stats.totalUsers,
           active_users: stats.activeUsers,
           new_users_today: newToday,
-          total_talents: accountType === AccountType.CLIENT ? 0 : talents.length,
-          total_clients: accountType === AccountType.TALENT ? 0 : clients.length,
+          total_talents:
+            accountType === AccountType.CLIENT ? 0 : talents.length,
+          total_clients:
+            accountType === AccountType.TALENT ? 0 : clients.length,
           referral_stats: {
             total_referrals: totalReferrals,
             active_referrals: referralCounts.active,

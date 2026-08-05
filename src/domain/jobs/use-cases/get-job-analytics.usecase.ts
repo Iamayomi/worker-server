@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { JobStatus, ApplicationStatus } from "@/common";
+import { JobStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
-import { ResponseBuilder, createNotFoundError } from "@/common/responses";
+import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import {
   JobAnalyticsData,
@@ -18,6 +18,7 @@ export interface GetJobAnalyticsInput {
   userId: string;
   days?: number;
   status?: JobStatus;
+  scope?: "mine";
 }
 
 function sumCounts(
@@ -67,21 +68,35 @@ export class GetJobAnalyticsUseCase {
     try {
       const days = data.days ?? DEFAULT_CHART_DAYS;
       const status = data.status;
-
       const profile = await this.clientProfileRepo.findByUserId(data.userId);
-      if (!profile) {
-        return ResponseBuilder.error(createNotFoundError("Client", "userId"));
+
+      if (data.scope === "mine") {
+        if (!profile) {
+          return ResponseBuilder.success(
+            {
+              total_jobs: 0,
+              jobs_by_status: [],
+              total_applications: 0,
+              applications_by_status: [],
+              applications_chart: fillChart([], days),
+            },
+            "Job analytics retrieved successfully",
+          );
+        }
+        return this.buildClientAnalytics(profile.id, days, status);
       }
 
-      const [jobStatusRows, appStatusRows, appDayRows] = await Promise.all([
-        this.jobRepo.countByStatusForClient(profile.id, status),
-        this.applicationRepo.countByStatusForClientJobs(profile.id, status),
-        this.applicationRepo.countCreatedByDayForClientJobs(
-          profile.id,
-          days,
-          status,
-        ),
-      ]);
+      if (profile) {
+        return this.buildClientAnalytics(profile.id, days, status);
+      }
+
+      const [jobStatusRows, appStatusRows, appDayRows, jobDayRows] =
+        await Promise.all([
+          this.jobRepo.countByStatus(status),
+          this.applicationRepo.countByStatus(status),
+          this.applicationRepo.countCreatedByDay(days, status),
+          this.jobRepo.countCreatedByDay(days, status),
+        ]);
 
       const jobsByStatus = sumCounts(jobStatusRows);
       const applicationsByStatus = sumCounts(appStatusRows);
@@ -98,6 +113,7 @@ export class GetJobAnalyticsUseCase {
           total_applications: totalApplications,
           applications_by_status: applicationsByStatus,
           applications_chart: fillChart(appDayRows, days),
+          jobs_chart: fillChart(jobDayRows, days),
         },
         "Job analytics retrieved successfully",
       );
@@ -105,5 +121,40 @@ export class GetJobAnalyticsUseCase {
       this.logger.error("Get job analytics failed", error);
       return ResponseBuilder.internalError("Failed to retrieve job analytics");
     }
+  }
+
+  private async buildClientAnalytics(
+    profileId: string,
+    days: number,
+    status?: JobStatus,
+  ): Promise<IApiResponse<JobAnalyticsData>> {
+    const [jobStatusRows, appStatusRows, appDayRows] = await Promise.all([
+      this.jobRepo.countByStatusForClient(profileId, status),
+      this.applicationRepo.countByStatusForClientJobs(profileId, status),
+      this.applicationRepo.countCreatedByDayForClientJobs(
+        profileId,
+        days,
+        status,
+      ),
+    ]);
+
+    const jobsByStatus = sumCounts(jobStatusRows);
+    const applicationsByStatus = sumCounts(appStatusRows);
+    const totalJobs = jobsByStatus.reduce((sum, s) => sum + s.count, 0);
+    const totalApplications = applicationsByStatus.reduce(
+      (sum, s) => sum + s.count,
+      0,
+    );
+
+    return ResponseBuilder.success(
+      {
+        total_jobs: totalJobs,
+        jobs_by_status: jobsByStatus,
+        total_applications: totalApplications,
+        applications_by_status: applicationsByStatus,
+        applications_chart: fillChart(appDayRows, days),
+      },
+      "Job analytics retrieved successfully",
+    );
   }
 }

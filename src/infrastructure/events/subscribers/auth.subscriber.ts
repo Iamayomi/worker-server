@@ -2,6 +2,11 @@ import { Injectable, OnModuleInit } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EventName } from "@/common/enums/event.enum";
 import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationPreferenceRepository } from "@/infrastructure/database/notification-preference/notification-preference.repository";
+import {
+  resolvePreferences,
+  isChannelEnabled,
+} from "@/domain/notifications/interface/notification-preference.interface";
 import { EventBus } from "../event-bus";
 import { EmailHandler } from "../handlers/email.handler";
 import { NotificationHandler } from "../handlers/notification.handler";
@@ -22,7 +27,20 @@ export class AuthSubscriber implements OnModuleInit {
     private readonly eventBus: EventBus,
     private readonly emailHandler: EmailHandler,
     private readonly notificationHandler: NotificationHandler,
+    private readonly preferenceRepo: NotificationPreferenceRepository,
   ) {}
+
+  private async isEmailEnabledForUser(
+    userId: string,
+    category: NotificationCategory,
+  ): Promise<boolean> {
+    const existing = await this.preferenceRepo.findByUserId(userId);
+    return isChannelEnabled(
+      resolvePreferences(existing?.preferences),
+      category,
+      "email",
+    );
+  }
 
   onModuleInit(): void {
     this.eventBus.on(EventName.USER_LOGIN, (event: UserLoginEvent) =>
@@ -61,23 +79,34 @@ export class AuthSubscriber implements OnModuleInit {
         message: `A login was detected from a new device (${event.deviceInfo || "Unknown"}). If this wasn't you, please change your password immediately.`,
       });
 
-      await this.emailHandler.sendNewDeviceLoginEmail(
-        event.email,
-        "",
-        event.deviceInfo || "Unknown device",
-        event.ipAddress || "Unknown",
-      );
+      if (
+        await this.isEmailEnabledForUser(
+          event.userId,
+          NotificationCategory.AUTH,
+        )
+      ) {
+        await this.emailHandler.sendNewDeviceLoginEmail(
+          event.email,
+          "",
+          event.deviceInfo || "Unknown device",
+          event.ipAddress || "Unknown",
+        );
+      }
     }
   }
 
   async handleUserRegistered(event: UserRegisteredEvent) {
     this.logger.info("Handling user.registered", { user_id: event.userId });
 
-    await this.emailHandler.sendWelcomeEmail(
-      event.email,
-      event.accountType,
-      event.fullName,
-    );
+    if (
+      await this.isEmailEnabledForUser(event.userId, NotificationCategory.AUTH)
+    ) {
+      await this.emailHandler.sendWelcomeEmail(
+        event.email,
+        event.accountType,
+        event.fullName,
+      );
+    }
 
     await this.notificationHandler.createInAppNotification({
       userId: event.userId,
@@ -115,7 +144,11 @@ export class AuthSubscriber implements OnModuleInit {
   async handleEmailVerified(event: EmailVerifiedEvent) {
     this.logger.info("Handling auth.email.verified", { user_id: event.userId });
 
-    await this.emailHandler.sendWelcomeEmail(event.email);
+    if (
+      await this.isEmailEnabledForUser(event.userId, NotificationCategory.AUTH)
+    ) {
+      await this.emailHandler.sendWelcomeEmail(event.email);
+    }
 
     await this.notificationHandler.createInAppNotification({
       userId: event.userId,

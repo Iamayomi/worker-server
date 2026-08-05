@@ -51,6 +51,7 @@ export interface UserData {
   emailVerified: boolean;
   phoneVerified: boolean;
   status: UserStatus;
+  hasPassword: boolean;
   tempPassword: boolean;
   termsAccepted: boolean;
   invitedBy?: string;
@@ -115,6 +116,16 @@ export interface UploadAvatarData {
 export interface ListInviteesData {
   invitees: UserData[];
   pagination: PaginationMeta;
+}
+
+export interface InviteStats {
+  total: number;
+  byStatus: Record<string, number>;
+  byAccountType: Record<string, number>;
+}
+
+export interface ListAllInvitesData extends ListInviteesData {
+  stats: InviteStats;
 }
 
 export interface RegistrationChartEntry {

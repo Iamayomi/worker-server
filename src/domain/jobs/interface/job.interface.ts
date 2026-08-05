@@ -1,10 +1,11 @@
-import { EmploymentType, WorkPreference, JobStatus } from "@/common";
+import { ApplicationType, EmploymentType, WorkPreference, JobStatus } from "@/common";
 import { PaginationMeta } from "@/common/utils/query-builder.util";
 
 export interface JobProps {
   id?: string;
   client_id: string;
   title: string;
+  slug: string;
   description: string;
   category?: string;
   employment_type: EmploymentType;
@@ -17,6 +18,9 @@ export interface JobProps {
   skills_required: string[];
   experience_required?: string;
   status: JobStatus;
+  application_type: ApplicationType;
+  application_email?: string;
+  application_external_url?: string;
   expires_at: Date;
   created_at: Date;
   updated_at: Date;
@@ -27,6 +31,7 @@ export interface JobData {
   clientProfileId: string;
   companyName?: string;
   title: string;
+  slug: string;
   description: string;
   category?: string;
   employmentType: EmploymentType;
@@ -39,6 +44,9 @@ export interface JobData {
   skillsRequired: string[];
   experienceRequired?: string;
   status: JobStatus;
+  applicationType: ApplicationType;
+  applicationEmail?: string;
+  applicationExternalUrl?: string;
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -49,6 +57,36 @@ export interface JobData {
 export interface ListJobsData {
   jobs: JobData[];
   pagination: PaginationMeta;
+}
+
+export interface JobAdminRow {
+  id: string;
+  clientProfileId: string;
+  companyName: string | null;
+  clientEmail: string | null;
+  title: string;
+  category: string | null;
+  employmentType: EmploymentType;
+  workPreference: WorkPreference;
+  location: string;
+  country: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string | null;
+  status: JobStatus;
+  expiresAt: Date;
+  createdAt: Date;
+  applicationsCount: number;
+}
+
+export interface ListAllJobsData {
+  jobs: JobAdminRow[];
+  pagination: PaginationMeta;
+}
+
+export interface AdminJobDetailData extends JobData {
+  clientEmail: string | null;
+  applicationsCount: number;
 }
 
 export interface StatusCountEntry {
@@ -67,6 +105,7 @@ export interface JobAnalyticsData {
   total_applications: number;
   applications_by_status: StatusCountEntry[];
   applications_chart: DailyActivityEntry[];
+  jobs_chart?: DailyActivityEntry[];
 }
 
 export interface CreateJobData extends JobData {

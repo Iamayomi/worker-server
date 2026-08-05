@@ -43,6 +43,22 @@ export class Application {
     return this.props.rejection_reason;
   }
 
+  get applicant_name(): string {
+    return this.props.applicant_name;
+  }
+
+  get applicant_email(): string {
+    return this.props.applicant_email;
+  }
+
+  get applicant_phone(): string | undefined {
+    return this.props.applicant_phone;
+  }
+
+  get years_of_experience(): number | undefined {
+    return this.props.years_of_experience;
+  }
+
   update(patch: Partial<ApplicationProps>): Application {
     return new Application({
       ...this.props,
@@ -61,6 +77,10 @@ export class Application {
       jobId: this.props.job_id,
       talentId: this.props.talent_profile_id,
       status: this.props.status,
+      applicantName: this.props.applicant_name,
+      applicantEmail: this.props.applicant_email,
+      applicantPhone: this.props.applicant_phone,
+      yearsOfExperience: this.props.years_of_experience,
       coverLetter: this.props.cover_letter,
       proposedRate: this.props.proposed_rate,
       currency: this.props.currency,

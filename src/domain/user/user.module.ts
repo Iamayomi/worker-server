@@ -9,6 +9,7 @@ import { GetUserByEmailUseCase } from "./use-cases/get-user-by-email.usecase";
 import { SuspendUserUseCase } from "./use-cases/suspend-user.usecase";
 import { ActivateUserUseCase } from "./use-cases/activate-user.usecase";
 import { ListInviteesUseCase } from "./use-cases/list-invitees.usecase";
+import { ListAllInvitesUseCase } from "./use-cases/list-all-invites.usecase";
 import { ListUsersUseCase } from "./use-cases/list-users.usecase";
 import { GetAdminDashboardUseCase } from "./use-cases/get-admin-dashboard.usecase";
 import { InviteTeamMemberUseCase } from "./use-cases/invite-team-member.usecase";
@@ -24,6 +25,7 @@ const useCases = [
   SuspendUserUseCase,
   ActivateUserUseCase,
   ListInviteesUseCase,
+  ListAllInvitesUseCase,
   ListUsersUseCase,
   GetAdminDashboardUseCase,
   InviteTeamMemberUseCase,

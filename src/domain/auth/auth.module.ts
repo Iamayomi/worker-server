@@ -9,6 +9,7 @@ import { RefreshTokenUseCase } from "./use-cases/refresh-token.usecase";
 import { LogoutUseCase } from "./use-cases/logout.usecase";
 import { ForgotPasswordUseCase } from "./use-cases/forgot-password.usecase";
 import { ResetPasswordUseCase } from "./use-cases/reset-password.usecase";
+import { ChangePasswordUseCase } from "./use-cases/change-password.usecase";
 import { VerifyEmailUseCase } from "./use-cases/verify-email.usecase";
 import { GoogleAuthUseCase } from "./use-cases/google-auth.usecase";
 import { AcceptInviteUseCase } from "./use-cases/accept-invite.usecase";
@@ -25,6 +26,7 @@ const useCases = [
   LogoutUseCase,
   ForgotPasswordUseCase,
   ResetPasswordUseCase,
+  ChangePasswordUseCase,
   VerifyEmailUseCase,
   GoogleAuthUseCase,
   AcceptInviteUseCase,

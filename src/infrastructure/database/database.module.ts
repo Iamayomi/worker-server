@@ -9,6 +9,7 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { User } from "./user/user.entity";
 import { OtpCode } from "./otp/otp.entity";
 import { Notification } from "./notification/notification.entity";
+import { NotificationPreferenceEntity } from "./notification-preference/notification-preference.entity";
 import { DeviceTokenEntity } from "./device-token/device-token.entity";
 import { ReferralEntity } from "./referral/referral.entity";
 import { TalentProfileEntity } from "./talent-profile/talent-profile.entity";
@@ -16,6 +17,7 @@ import { ClientProfileEntity } from "./client-profile/client-profile.entity";
 import { JobEntity } from "./jobs/job.entity";
 import { ApplicationEntity } from "./applications/application.entity";
 import { ApplicationEventEntity } from "./applications/application-event.entity";
+import { SavedJobEntity } from "./saved-jobs/saved-job.entity";
 import { PostEntity } from "./content/post.entity";
 import { PageEntity } from "./content/page.entity";
 
@@ -23,12 +25,14 @@ import { PageEntity } from "./content/page.entity";
 import { UserRepository } from "./user/user.repository";
 import { OtpRepository } from "./otp/otp.repository";
 import { NotificationRepository } from "./notification/notification.repository";
+import { NotificationPreferenceRepository } from "./notification-preference/notification-preference.repository";
 import { DeviceTokenRepository } from "./device-token/device-token.repository";
 import { ReferralRepository } from "./referral/referral.repository";
 import { TalentProfileRepository } from "./talent-profile/talent-profile.repository";
 import { ClientProfileRepository } from "./client-profile/client-profile.repository";
 import { JobRepository } from "./jobs/job.repository";
 import { ApplicationRepository } from "./applications/application.repository";
+import { SavedJobRepository } from "./saved-jobs/saved-job.repository";
 import { PostRepository } from "./content/post.repository";
 import { PageRepository } from "./content/page.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
@@ -65,6 +69,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       User,
       OtpCode,
       Notification,
+      NotificationPreferenceEntity,
       DeviceTokenEntity,
       ReferralEntity,
       TalentProfileEntity,
@@ -72,6 +77,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       JobEntity,
       ApplicationEntity,
       ApplicationEventEntity,
+      SavedJobEntity,
       PostEntity,
       PageEntity,
     ]),
@@ -80,12 +86,14 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     UserRepository,
     OtpRepository,
     NotificationRepository,
+    NotificationPreferenceRepository,
     DeviceTokenRepository,
     ReferralRepository,
     TalentProfileRepository,
     ClientProfileRepository,
     JobRepository,
     ApplicationRepository,
+    SavedJobRepository,
     PostRepository,
     PageRepository,
 
@@ -98,12 +106,14 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     UserRepository,
     OtpRepository,
     NotificationRepository,
+    NotificationPreferenceRepository,
     DeviceTokenRepository,
     ReferralRepository,
     TalentProfileRepository,
     ClientProfileRepository,
     JobRepository,
     ApplicationRepository,
+    SavedJobRepository,
     PostRepository,
     PageRepository,
 
