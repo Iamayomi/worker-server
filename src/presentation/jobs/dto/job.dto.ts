@@ -9,6 +9,7 @@ import {
   IsNotEmpty,
   IsBoolean,
   IsEmail,
+  IsUrl,
   Min,
   Max,
   MaxLength,
@@ -18,7 +19,13 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { EmploymentType, WorkPreference, JobStatus, Currency } from "@/common";
+import {
+  EmploymentType,
+  WorkPreference,
+  JobStatus,
+  Currency,
+  ApplicationType,
+} from "@/common";
 
 export class JobSignupDto {
   @ApiProperty({ example: "client@example.com" })
@@ -118,6 +125,34 @@ export class CreateJobDto {
   @IsEnum(JobStatus)
   status?: JobStatus;
 
+  @ApiPropertyOptional({
+    enum: ApplicationType,
+    example: ApplicationType.EASY_APPLY,
+    description:
+      "How applicants apply: in-app (easy_apply), email, or an external link. Defaults to easy_apply.",
+  })
+  @IsOptional()
+  @IsEnum(ApplicationType)
+  applicationType?: ApplicationType;
+
+  @ApiPropertyOptional({
+    example: "jobs@acme.com",
+    description: "Required when applicationType is email.",
+  })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(255)
+  applicationEmail?: string;
+
+  @ApiPropertyOptional({
+    example: "https://acme.com/careers",
+    description: "Required when applicationType is external_link.",
+  })
+  @IsOptional()
+  @IsUrl()
+  @MaxLength(500)
+  applicationExternalUrl?: string;
+
   @ApiProperty({ example: "2026-12-31" })
   @IsDateString()
   expiresAt!: string;
@@ -206,6 +241,23 @@ export class UpdateJobDto {
   @IsOptional()
   @IsEnum(JobStatus)
   status?: JobStatus;
+
+  @ApiPropertyOptional({ enum: ApplicationType })
+  @IsOptional()
+  @IsEnum(ApplicationType)
+  applicationType?: ApplicationType;
+
+  @ApiPropertyOptional({ example: "jobs@acme.com" })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(255)
+  applicationEmail?: string;
+
+  @ApiPropertyOptional({ example: "https://acme.com/careers" })
+  @IsOptional()
+  @IsUrl()
+  @MaxLength(500)
+  applicationExternalUrl?: string;
 
   @ApiPropertyOptional({ example: "2026-12-31" })
   @IsOptional()
@@ -313,11 +365,60 @@ export class ListMyJobsQueryDto {
   limit?: number = 20;
 }
 
+export class ListAllJobsQueryDto {
+  @ApiPropertyOptional({
+    description: "Search by title, company or owner email",
+    example: "engineer",
+  })
+  @IsOptional()
+  @IsString()
+  query?: string;
+
+  @ApiPropertyOptional({ enum: JobStatus })
+  @IsOptional()
+  @IsEnum(JobStatus)
+  status?: JobStatus;
+
+  @ApiPropertyOptional({
+    description: "Page number",
+    example: 1,
+    minimum: 1,
+    default: 1,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({
+    description: "Items per page",
+    example: 20,
+    minimum: 1,
+    maximum: 100,
+    default: 20,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
+}
+
 export class JobIdParamsDto {
   @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
   @IsUUID()
   @IsNotEmpty()
   id!: string;
+}
+
+export class JobSlugParamsDto {
+  @ApiProperty({ example: "senior-backend-engineer" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  slug!: string;
 }
 
 export class JobAnalyticsQueryDto {
@@ -332,4 +433,9 @@ export class JobAnalyticsQueryDto {
   @IsOptional()
   @IsEnum(JobStatus)
   status?: JobStatus;
+
+  @ApiPropertyOptional({ enum: ["mine"] })
+  @IsOptional()
+  @IsIn(["mine"])
+  scope?: "mine";
 }

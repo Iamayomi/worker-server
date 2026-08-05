@@ -16,6 +16,7 @@ import { Request } from "express";
 import { GetUserUseCase } from "@/domain/user/use-cases/get-user.usecase";
 import { GetCurrentUserUseCase } from "@/domain/user/use-cases/get-current-user.usecase";
 import { ListInviteesUseCase } from "@/domain/user/use-cases/list-invitees.usecase";
+import { ListAllInvitesUseCase } from "@/domain/user/use-cases/list-all-invites.usecase";
 import { ListUsersUseCase } from "@/domain/user/use-cases/list-users.usecase";
 import { GetAdminDashboardUseCase } from "@/domain/user/use-cases/get-admin-dashboard.usecase";
 import { DeleteAccountUseCase } from "@/domain/user/use-cases/delete-account.usecase";
@@ -29,6 +30,7 @@ import { UserRole } from "@/common";
 import {
   GetUserDto,
   ListInviteesQueryDto,
+  ListAllInvitesQueryDto,
   ListUsersQueryDto,
   AdminDashboardQueryDto,
   SuspendUserBodyDto,
@@ -43,6 +45,7 @@ export class UserController {
     private readonly getUserUseCase: GetUserUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
     private readonly listInviteesUseCase: ListInviteesUseCase,
+    private readonly listAllInvitesUseCase: ListAllInvitesUseCase,
     private readonly listUsersUseCase: ListUsersUseCase,
     private readonly getAdminDashboardUseCase: GetAdminDashboardUseCase,
     private readonly deleteAccountUseCase: DeleteAccountUseCase,
@@ -94,6 +97,25 @@ export class UserController {
   async listUsers(@Query() query: ListUsersQueryDto) {
     return this.listUsersUseCase.execute({
       email: query.email,
+      page: query.page ?? 1,
+      limit: query.limit ?? 10,
+    });
+  }
+
+  @Get("invites")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "List all invites (admin only)",
+    description:
+      "Returns a paginated list of every invited user across the platform, optionally filtered by account type, status or inviter email. Restricted to admin roles.",
+  })
+  async listAllInvites(@Query() query: ListAllInvitesQueryDto) {
+    return this.listAllInvitesUseCase.execute({
+      accountType: query.accountType,
+      status: query.status,
+      invitedByEmail: query.invitedByEmail,
       page: query.page ?? 1,
       limit: query.limit ?? 10,
     });

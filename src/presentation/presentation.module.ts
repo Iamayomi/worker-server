@@ -12,6 +12,7 @@ import { ClientProfileController } from "./client-profile/client-profile.control
 import { TalentProfileController } from "./talent-profile/talent-profile.controller";
 import { JobsController } from "./jobs/jobs.controller";
 import { ApplicationsController } from "./applications/applications.controller";
+import { SavedJobsController } from "./saved-jobs/saved-jobs.controller";
 import { ContentController } from "./content/content.controller";
 import { ContentPageController } from "./content/content-page.controller";
 
@@ -29,6 +30,7 @@ import { ContentPageController } from "./content/content-page.controller";
     TalentProfileController,
     JobsController,
     ApplicationsController,
+    SavedJobsController,
     ContentController,
     ContentPageController,
   ],

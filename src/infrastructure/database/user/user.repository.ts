@@ -347,6 +347,94 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   }
 
   /**
+   * Paginate every invited user across the platform, optionally filtered by
+   * account type, status or the inviter's email.
+   */
+  async findAllInvitesPaginated(
+    filters: {
+      accountType?: AccountType;
+      status?: UserStatus;
+      invitedByEmail?: string;
+    },
+    page: number,
+    limit: number,
+  ): Promise<{ invitees: UserData[]; total: number }> {
+    const qb = this.userRepository
+      .createQueryBuilder("u")
+      .where("u.invited_by IS NOT NULL")
+      .leftJoin("users", "inviter", "inviter.id = u.invited_by");
+
+    if (filters.accountType) {
+      qb.andWhere("u.account_type = :accountType", {
+        accountType: filters.accountType,
+      });
+    }
+    if (filters.status) {
+      qb.andWhere("u.status = :status", { status: filters.status });
+    }
+    if (filters.invitedByEmail) {
+      qb.andWhere("LOWER(inviter.email) = LOWER(:invitedByEmail)", {
+        invitedByEmail: filters.invitedByEmail,
+      });
+    }
+
+    const total = await qb.clone().getCount();
+    const invitees = await qb
+      .select("u.id", "id")
+      .addSelect("u.email", "email")
+      .addSelect("u.account_type", "accountType")
+      .addSelect("u.roles", "roles")
+      .addSelect("u.email_verified", "emailVerified")
+      .addSelect("u.phone_verified", "phoneVerified")
+      .addSelect("u.status", "status")
+      .addSelect("u.temp_password", "tempPassword")
+      .addSelect("u.terms_accepted", "termsAccepted")
+      .addSelect("u.invited_by", "invitedBy")
+      .addSelect("inviter.email", "invitedByEmail")
+      .addSelect("u.invited_at", "invitedAt")
+      .addSelect("u.last_login_at", "lastLoginAt")
+      .addSelect("u.created_at", "createdAt")
+      .addSelect("u.updated_at", "updatedAt")
+      .orderBy("u.invited_at", "DESC")
+      .addOrderBy("u.created_at", "DESC")
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany();
+
+    return { invitees, total };
+  }
+
+  /**
+   * Aggregate all invites across the platform by status and account type
+   */
+  async countAllInvitesStats(): Promise<{
+    total: number;
+    byStatus: Record<string, number>;
+    byAccountType: Record<string, number>;
+  }> {
+    const rows = await this.userRepository
+      .createQueryBuilder("u")
+      .select("u.status", "status")
+      .addSelect("u.account_type", "accountType")
+      .addSelect("COUNT(*)::int", "count")
+      .where("u.invited_by IS NOT NULL")
+      .groupBy("u.status")
+      .addGroupBy("u.account_type")
+      .getRawMany();
+
+    const byStatus: Record<string, number> = {};
+    const byAccountType: Record<string, number> = {};
+    let total = 0;
+    for (const row of rows) {
+      total += row.count;
+      byStatus[row.status] = (byStatus[row.status] ?? 0) + row.count;
+      byAccountType[row.accountType] =
+        (byAccountType[row.accountType] ?? 0) + row.count;
+    }
+    return { total, byStatus, byAccountType };
+  }
+
+  /**
    * Check if user has any of the given roles
    */
   async hasAnyRole(id: string, allowedRoles: UserRole[]): Promise<boolean> {

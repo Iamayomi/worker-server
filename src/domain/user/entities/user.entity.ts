@@ -56,6 +56,10 @@ export class User {
     return this.props.password_hash;
   }
 
+  get temp_password(): boolean {
+    return this.props.temp_password ?? false;
+  }
+
   get invited_by(): string | undefined {
     return this.props.invited_by;
   }
@@ -97,6 +101,7 @@ export class User {
       emailVerified: this.props.email_verified,
       phoneVerified: this.props.phone_verified,
       status: this.props.status,
+      hasPassword: Boolean(this.props.password_hash),
       tempPassword: this.props.temp_password,
       termsAccepted: this.props.terms_accepted ?? false,
       invitedBy: this.props.invited_by,

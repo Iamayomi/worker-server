@@ -1,4 +1,4 @@
-import { JobStatus } from "@/common";
+import { ApplicationType, JobStatus } from "@/common";
 import { JobProps, JobData } from "../interface/job.interface";
 
 export class Job {
@@ -31,8 +31,16 @@ export class Job {
     return this.props.title;
   }
 
+  get slug(): string {
+    return this.props.slug;
+  }
+
   get status(): JobStatus {
     return this.props.status;
+  }
+
+  get applicationType(): ApplicationType {
+    return this.props.application_type;
   }
 
   update(patch: Partial<JobProps>): Job {
@@ -52,6 +60,7 @@ export class Job {
       id: this.props.id ?? "",
       clientProfileId: this.props.client_id,
       title: this.props.title,
+      slug: this.props.slug,
       description: this.props.description,
       category: this.props.category,
       employmentType: this.props.employment_type,
@@ -64,6 +73,9 @@ export class Job {
       skillsRequired: this.props.skills_required,
       experienceRequired: this.props.experience_required,
       status: this.props.status,
+      applicationType: this.props.application_type,
+      applicationEmail: this.props.application_email,
+      applicationExternalUrl: this.props.application_external_url,
       expiresAt: this.props.expires_at,
       createdAt: this.props.created_at,
       updatedAt: this.props.updated_at,

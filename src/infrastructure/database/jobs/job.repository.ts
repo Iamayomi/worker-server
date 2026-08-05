@@ -3,9 +3,18 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { JobEntity } from "./job.entity";
 import { Job } from "@/domain/jobs/entities/job.entity";
-import { JobData } from "@/domain/jobs/interface/job.interface";
+import {
+  JobData,
+  JobAdminRow,
+  AdminJobDetailData,
+} from "@/domain/jobs/interface/job.interface";
 import { TypeOrmBaseRepository } from "../base";
-import { JobStatus, EmploymentType, WorkPreference } from "@/common";
+import {
+  JobStatus,
+  EmploymentType,
+  WorkPreference,
+  ApplicationType,
+} from "@/common";
 
 export interface JobSearchParams {
   query?: string;
@@ -26,6 +35,7 @@ export interface JobListRow {
   clientProfileId: string;
   companyName?: string;
   title: string;
+  slug: string;
   description: string;
   category?: string;
   employmentType: EmploymentType;
@@ -38,6 +48,9 @@ export interface JobListRow {
   skillsRequired: string[];
   experienceRequired?: string;
   status: JobStatus;
+  applicationType: ApplicationType;
+  applicationEmail?: string;
+  applicationExternalUrl?: string;
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -119,6 +132,124 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       .addSelect("COUNT(*)::int", "count")
       .where("job.client_profile_id = :clientId", { clientId })
       .andWhere("job.deleted_at IS NULL")
+      .andWhere("job.created_at >= :since", { since });
+
+    if (status) {
+      qb.andWhere("job.status = :status", { status });
+    }
+
+    return qb
+      .groupBy("date")
+      .orderBy("date", "ASC")
+      .getRawMany<{ date: string; count: string }>();
+  }
+
+  /**
+   * Lists every job across all clients for admin views, joined with the
+   * owning company and owner email, plus a per-job application count.
+   */
+  async findAllPaginated(params: {
+    query?: string;
+    status?: JobStatus;
+    page: number;
+    limit: number;
+  }): Promise<{ items: JobAdminRow[]; total: number }> {
+    const qb = this.repo
+      .createQueryBuilder("job")
+      .leftJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .leftJoin("users", "u", "u.id = cp.user_id")
+      .where("job.deleted_at IS NULL");
+
+    if (params.query) {
+      qb.andWhere(
+        "(job.title ILIKE :q OR cp.company_name ILIKE :q OR u.email ILIKE :q)",
+        { q: `%${params.query}%` },
+      );
+    }
+    if (params.status) {
+      qb.andWhere("job.status = :status", { status: params.status });
+    }
+
+    const total = await qb.clone().getCount();
+
+    const rows = await qb
+      .select([
+        "job.id AS id",
+        'job.client_profile_id AS "clientProfileId"',
+        'cp.company_name AS "companyName"',
+        'u.email AS "clientEmail"',
+        "job.title AS title",
+        "job.category AS category",
+        'job.employment_type AS "employmentType"',
+        'job.work_preference AS "workPreference"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+        "job.status AS status",
+        'job.expires_at AS "expiresAt"',
+        'job.created_at AS "createdAt"',
+        '(SELECT COUNT(*) FROM applications a WHERE a.job_id = job.id AND a.deleted_at IS NULL) AS "applicationsCount"',
+      ])
+      .orderBy("job.created_at", "DESC")
+      .offset((params.page - 1) * params.limit)
+      .limit(params.limit)
+      .getRawMany();
+
+    return {
+      items: rows.map((row) => ({
+        ...row,
+        companyName: row.companyName ?? null,
+        clientEmail: row.clientEmail ?? null,
+        category: row.category ?? null,
+        country: row.country ?? null,
+        salaryMin: row.salaryMin != null ? Number(row.salaryMin) : null,
+        salaryMax: row.salaryMax != null ? Number(row.salaryMax) : null,
+        currency: row.currency ?? null,
+        applicationsCount: Number(row.applicationsCount ?? 0),
+        expiresAt: new Date(row.expiresAt),
+        createdAt: new Date(row.createdAt),
+      })),
+      total,
+    };
+  }
+
+  async countByStatus(
+    status?: JobStatus,
+  ): Promise<{ status: JobStatus; count: string }[]> {
+    const qb = this.repo
+      .createQueryBuilder("job")
+      .select("job.status", "status")
+      .addSelect("COUNT(*)::int", "count")
+      .where("job.deleted_at IS NULL");
+
+    if (status) {
+      qb.andWhere("job.status = :status", { status });
+    }
+
+    return qb
+      .groupBy("job.status")
+      .getRawMany<{ status: JobStatus; count: string }>();
+  }
+
+  async countCreatedByDay(
+    days: number,
+    status?: JobStatus,
+  ): Promise<{ date: string; count: string }[]> {
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - (days - 1));
+
+    const qb = this.repo
+      .createQueryBuilder("job")
+      .select("TO_CHAR(job.created_at, 'YYYY-MM-DD')", "date")
+      .addSelect("COUNT(*)::int", "count")
+      .where("job.deleted_at IS NULL")
       .andWhere("job.created_at >= :since", { since });
 
     if (status) {
@@ -219,6 +350,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.client_profile_id AS "clientProfileId"',
         'cp.company_name AS "companyName"',
         "job.title AS title",
+        "job.slug AS slug",
         "job.description AS description",
         "job.category AS category",
         'job.employment_type AS "employmentType"',
@@ -231,6 +363,9 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.skills_required AS "skillsRequired"',
         'job.experience_required AS "experienceRequired"',
         "job.status AS status",
+        'job.application_type AS "applicationType"',
+        'job.application_email AS "applicationEmail"',
+        'job.application_external_url AS "applicationExternalUrl"',
         'job.expires_at AS "expiresAt"',
         'job.created_at AS "createdAt"',
         'job.updated_at AS "updatedAt"',
@@ -245,6 +380,35 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
   async findByIdDomain(id: string): Promise<Job | null> {
     const entity = await this.findById(id);
     return entity ? this.toDomain(entity) : null;
+  }
+
+  async findBySlugDomain(slug: string): Promise<Job | null> {
+    const entity = await this.repo.findOne({
+      where: { slug },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  static slugify(value: string): string {
+    return value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 200);
+  }
+
+  async generateUniqueSlug(title: string): Promise<string> {
+    const base = JobRepository.slugify(title) || "job";
+    const existing = await this.repo
+      .createQueryBuilder("job")
+      .select("job.slug", "slug")
+      .where("job.slug LIKE :base", { base: `${base}%` })
+      .getRawMany();
+    const taken = new Set(existing.map(row => row.slug));
+    if (!taken.has(base)) return base;
+    let counter = 2;
+    while (taken.has(`${base}-${counter}`)) counter += 1;
+    return `${base}-${counter}`;
   }
 
   /**
@@ -266,6 +430,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.client_profile_id AS "clientProfileId"',
         'cp.company_name AS "companyName"',
         "job.title AS title",
+        "job.slug AS slug",
         "job.description AS description",
         "job.category AS category",
         'job.employment_type AS "employmentType"',
@@ -278,6 +443,9 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.skills_required AS "skillsRequired"',
         'job.experience_required AS "experienceRequired"',
         "job.status AS status",
+        'job.application_type AS "applicationType"',
+        'job.application_email AS "applicationEmail"',
+        'job.application_external_url AS "applicationExternalUrl"',
         'job.expires_at AS "expiresAt"',
         'job.created_at AS "createdAt"',
         'job.updated_at AS "updatedAt"',
@@ -289,6 +457,104 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
   }
 
   /**
+   * Retrieves a single job by slug joined with its client's company name,
+   * mapped to the public `JobData` shape.
+   */
+  async findJobDataBySlug(slug: string): Promise<JobData | null> {
+    const row = await this.repo
+      .createQueryBuilder("job")
+      .leftJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .where("job.slug = :slug", { slug })
+      .andWhere("job.deleted_at IS NULL")
+      .select([
+        "job.id AS id",
+        'job.client_profile_id AS "clientProfileId"',
+        'cp.company_name AS "companyName"',
+        "job.title AS title",
+        "job.slug AS slug",
+        "job.description AS description",
+        "job.category AS category",
+        'job.employment_type AS "employmentType"',
+        'job.work_preference AS "workPreference"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+        'job.skills_required AS "skillsRequired"',
+        'job.experience_required AS "experienceRequired"',
+        "job.status AS status",
+        'job.application_type AS "applicationType"',
+        'job.application_email AS "applicationEmail"',
+        'job.application_external_url AS "applicationExternalUrl"',
+        'job.expires_at AS "expiresAt"',
+        'job.created_at AS "createdAt"',
+        'job.updated_at AS "updatedAt"',
+      ])
+      .getRawOne();
+
+    if (!row) return null;
+    return this.toData(this.mapRow(row));
+  }
+
+  /**
+   * Retrieves a single job for admin views regardless of status, including
+   * the owner email and application count.
+   */
+  async findAdminJobById(id: string): Promise<AdminJobDetailData | null> {
+    const row = await this.repo
+      .createQueryBuilder("job")
+      .leftJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .leftJoin("users", "u", "u.id = cp.user_id")
+      .where("job.id = :id", { id })
+      .andWhere("job.deleted_at IS NULL")
+      .select([
+        "job.id AS id",
+        'job.client_profile_id AS "clientProfileId"',
+        'cp.company_name AS "companyName"',
+        'u.email AS "clientEmail"',
+        "job.title AS title",
+        "job.slug AS slug",
+        "job.description AS description",
+        "job.category AS category",
+        'job.employment_type AS "employmentType"',
+        'job.work_preference AS "workPreference"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+        'job.skills_required AS "skillsRequired"',
+        'job.experience_required AS "experienceRequired"',
+        "job.status AS status",
+        'job.application_type AS "applicationType"',
+        'job.application_email AS "applicationEmail"',
+        'job.application_external_url AS "applicationExternalUrl"',
+        'job.expires_at AS "expiresAt"',
+        'job.created_at AS "createdAt"',
+        'job.updated_at AS "updatedAt"',
+        '(SELECT COUNT(*) FROM applications a WHERE a.job_id = job.id AND a.deleted_at IS NULL) AS "applicationsCount"',
+      ])
+      .getRawOne();
+
+    if (!row) return null;
+    const data = this.toData(this.mapRow(row));
+    return {
+      ...data,
+      clientEmail: row.clientEmail ?? null,
+      applicationsCount: Number(row.applicationsCount ?? 0),
+    };
+  }
+
+  /**
    * Maps a raw job row to the public `JobData` shape consumed by use cases.
    */
   toData(row: JobListRow): JobData {
@@ -297,6 +563,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       clientProfileId: row.clientProfileId,
       companyName: row.companyName,
       title: row.title,
+      slug: row.slug,
       description: row.description,
       category: row.category,
       employmentType: row.employmentType,
@@ -309,6 +576,9 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       skillsRequired: row.skillsRequired,
       experienceRequired: row.experienceRequired,
       status: row.status,
+      applicationType: row.applicationType,
+      applicationEmail: row.applicationEmail ?? undefined,
+      applicationExternalUrl: row.applicationExternalUrl ?? undefined,
       expiresAt: row.expiresAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
@@ -344,46 +614,36 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
 
     const skillsScore = `
       CASE
-        WHEN cardinality(job.skills_required) > 0
+        WHEN cardinality(string_to_array(job.skills_required, ',')) > 0
           THEN (
             SELECT COUNT(*)::float
-            FROM unnest(job.skills_required) AS s(skill)
-            WHERE s.skill ILIKE ANY(CAST(:talentSkills AS text[]))
-          ) / cardinality(job.skills_required) * 50
+            FROM unnest(string_to_array(job.skills_required, ',')) AS s(skill)
+            WHERE btrim(s.skill) ILIKE ANY(CAST(:talentSkills AS text[]))
+          ) / cardinality(string_to_array(job.skills_required, ',')) * 50
         ELSE 0
       END`;
 
     const experienceScore = `
       CASE
-        WHEN :yearsOfExperience IS NOT NULL
+        WHEN CAST(:yearsOfExperience AS int) IS NOT NULL
           AND job.experience_required IS NOT NULL
           AND job.experience_required ~ '(\\d+)\\s*(?:\\+)?\\s*years?'
-          AND :yearsOfExperience >=
+          AND CAST(:yearsOfExperience AS int) >=
             (regexp_match(job.experience_required, '(\\d+)\\s*(?:\\+)?\\s*years?'))[1]::int
           THEN 15
         ELSE 0
       END`;
 
-    qb.addSelect(
-      `(
-        ${skillsScore}
-        + CASE WHEN job.work_preference = :workPreference THEN 15 ELSE 0 END
-        + CASE WHEN job.employment_type = :employmentType THEN 10 ELSE 0 END
-        + ${experienceScore}
-        + CASE WHEN job.work_preference = 'remote' THEN 10 ELSE 0 END
-      )`,
-      "matchScore",
-    );
-
     const total = await qb.clone().getCount();
 
-    qb.orderBy("matchScore", "DESC")
+    qb.orderBy("matchscore", "DESC")
       .addOrderBy("job.created_at", "DESC")
       .select([
         "job.id AS id",
         'job.client_profile_id AS "clientProfileId"',
         'cp.company_name AS "companyName"',
         "job.title AS title",
+        "job.slug AS slug",
         "job.description AS description",
         "job.category AS category",
         'job.employment_type AS "employmentType"',
@@ -396,10 +656,23 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.skills_required AS "skillsRequired"',
         'job.experience_required AS "experienceRequired"',
         "job.status AS status",
+        'job.application_type AS "applicationType"',
+        'job.application_email AS "applicationEmail"',
+        'job.application_external_url AS "applicationExternalUrl"',
         'job.expires_at AS "expiresAt"',
         'job.created_at AS "createdAt"',
         'job.updated_at AS "updatedAt"',
       ])
+      .addSelect(
+        `(
+          ${skillsScore}
+          + CASE WHEN job.work_preference = :workPreference THEN 15 ELSE 0 END
+          + CASE WHEN job.employment_type = :employmentType THEN 10 ELSE 0 END
+          + ${experienceScore}
+          + CASE WHEN job.work_preference = 'remote' THEN 10 ELSE 0 END
+        )`,
+        "matchscore",
+      )
       .offset((params.page - 1) * params.limit)
       .limit(params.limit);
 
@@ -413,6 +686,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     return {
       client_profile_id: props.client_id,
       title: props.title,
+      slug: props.slug,
       description: props.description,
       category: props.category,
       employment_type: props.employment_type,
@@ -425,6 +699,9 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       skills_required: props.skills_required,
       experience_required: props.experience_required,
       status: props.status,
+      application_type: props.application_type,
+      application_email: props.application_email,
+      application_external_url: props.application_external_url,
       expires_at: props.expires_at,
     };
   }
@@ -448,6 +725,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       id: entity.id,
       client_id: entity.client_profile_id,
       title: entity.title,
+      slug: entity.slug,
       description: entity.description,
       category: entity.category,
       employment_type: entity.employment_type,
@@ -462,6 +740,9 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       skills_required: entity.skills_required,
       experience_required: entity.experience_required,
       status: entity.status,
+      application_type: entity.application_type,
+      application_email: entity.application_email,
+      application_external_url: entity.application_external_url,
       expires_at: entity.expires_at,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
@@ -474,6 +755,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       clientProfileId: row.clientProfileId,
       companyName: row.companyName ?? undefined,
       title: row.title,
+      slug: row.slug,
       description: row.description,
       category: row.category ?? undefined,
       employmentType: row.employmentType,
@@ -491,10 +773,13 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         : [],
       experienceRequired: row.experienceRequired ?? undefined,
       status: row.status,
+      applicationType: row.applicationType,
+      applicationEmail: row.applicationEmail ?? undefined,
+      applicationExternalUrl: row.applicationExternalUrl ?? undefined,
       expiresAt: new Date(row.expiresAt),
       createdAt: new Date(row.createdAt),
       updatedAt: new Date(row.updatedAt),
-      matchScore: row.matchScore != null ? Number(row.matchScore) : undefined,
+      matchScore: row.matchscore != null ? Number(row.matchscore) : undefined,
     };
   }
 }

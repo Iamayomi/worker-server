@@ -8,10 +8,69 @@ import {
   IsNotEmpty,
   Min,
   Max,
+  ValidateNested,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { DevicePlatform } from "@/infrastructure/database/device-token/device-token.entity";
+
+export class ChannelPreferenceDto {
+  @ApiPropertyOptional({
+    description: "Deliver in-app notifications for this category",
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  inApp?: boolean;
+
+  @ApiPropertyOptional({
+    description: "Deliver email notifications for this category",
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  email?: boolean;
+
+  @ApiPropertyOptional({
+    description: "Deliver push notifications for this category",
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  push?: boolean;
+}
+
+export class UpdateNotificationPreferencesDto {
+  @ApiPropertyOptional({ type: ChannelPreferenceDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ChannelPreferenceDto)
+  applications?: ChannelPreferenceDto;
+
+  @ApiPropertyOptional({ type: ChannelPreferenceDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ChannelPreferenceDto)
+  offers?: ChannelPreferenceDto;
+
+  @ApiPropertyOptional({ type: ChannelPreferenceDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ChannelPreferenceDto)
+  jobs?: ChannelPreferenceDto;
+
+  @ApiPropertyOptional({ type: ChannelPreferenceDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ChannelPreferenceDto)
+  system?: ChannelPreferenceDto;
+
+  @ApiPropertyOptional({ type: ChannelPreferenceDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ChannelPreferenceDto)
+  auth?: ChannelPreferenceDto;
+}
 
 export class RegisterDeviceTokenDto {
   @ApiProperty({ description: "FCM device token" })

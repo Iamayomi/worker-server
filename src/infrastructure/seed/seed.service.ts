@@ -6,6 +6,7 @@ import { ClientProfileRepository } from "../database/client-profile/client-profi
 import { TalentProfileRepository } from "../database/talent-profile/talent-profile.repository";
 import { JobRepository } from "../database/jobs/job.repository";
 import { ApplicationRepository } from "../database/applications/application.repository";
+import { ReferralRepository } from "../database/referral/referral.repository";
 import {
   UserRole,
   AccountType,
@@ -14,6 +15,7 @@ import {
   JobStatus,
   ProfileVisibility,
   ApplicationStatus,
+  ReferralStatus,
 } from "../../common";
 import { RolesUtil } from "../../common/utils/roles.util";
 
@@ -22,6 +24,9 @@ import {
   demoClients,
   demoTalents,
   demoApplications,
+  bulkClients,
+  bulkTalents,
+  bulkApplications,
 } from "./data";
 import type { DemoClientSeed, DemoJobSeed, DemoTalentSeed } from "./data";
 
@@ -45,6 +50,7 @@ export class SeedService {
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly jobRepo: JobRepository,
     private readonly applicationRepo: ApplicationRepository,
+    private readonly referralRepo: ReferralRepository,
   ) {}
 
   async seed(): Promise<void> {
@@ -54,6 +60,7 @@ export class SeedService {
 
     await this.seedSuperAdmin(passwordHash);
     await this.seedDemoData(passwordHash);
+    await this.seedBulkData(passwordHash);
 
     this.logger.log("Seed complete");
   }
@@ -134,15 +141,20 @@ export class SeedService {
     );
   }
 
-  private async seedUser(email: string, passwordHash: string): Promise<string> {
+  private async seedUser(
+    email: string,
+    passwordHash: string,
+    accountType: AccountType = AccountType.TALENT,
+    roles: UserRole[] = [UserRole.USER],
+  ): Promise<string> {
     const existing = await this.userRepo.findByEmail(email);
     if (existing) return existing.id;
 
     const entity = await this.userRepo.create({
       email,
       password_hash: passwordHash,
-      account_type: AccountType.TALENT,
-      roles: this.rolesUtil.buildDefaultRoles([UserRole.USER]),
+      account_type: accountType,
+      roles: this.rolesUtil.buildDefaultRoles(roles),
       email_verified: true,
       phone_verified: false,
       status: UserStatus.ACTIVE,
@@ -152,6 +164,114 @@ export class SeedService {
 
     this.logger.log(`Demo user created: ${email}`);
     return entity.id;
+  }
+
+  private async seedBulkData(passwordHash: string): Promise<void> {
+    const clientUserIds: Record<string, string> = {};
+    const talentUserIds: Record<string, string> = {};
+    const talentProfileIds: Record<string, string> = {};
+    const jobIds: Record<string, string> = {};
+
+    for (const client of bulkClients) {
+      const clientUserId = await this.seedUser(
+        client.email,
+        passwordHash,
+        AccountType.CLIENT,
+        [UserRole.CLIENT_OWNER],
+      );
+      clientUserIds[client.email] = clientUserId;
+      const profileId = await this.seedClientProfile(client, clientUserId);
+      for (const job of client.jobs) {
+        const jobId = await this.seedJob(profileId, job);
+        jobIds[`${client.email}::${job.title}`] = jobId;
+      }
+    }
+
+    for (const talent of bulkTalents) {
+      const talentUserId = await this.seedUser(
+        talent.email,
+        passwordHash,
+        AccountType.TALENT,
+        [UserRole.TALENT],
+      );
+      talentUserIds[talent.email] = talentUserId;
+      talentProfileIds[talent.email] = await this.seedTalentProfile(
+        talent,
+        talentUserId,
+      );
+    }
+
+    let applicationsSeeded = 0;
+    for (const application of bulkApplications) {
+      const talentProfileId = talentProfileIds[application.talentEmail];
+      const jobId =
+        jobIds[`${application.companyEmail}::${application.jobTitle}`];
+      if (!talentProfileId || !jobId) {
+        this.logger.warn(
+          `Skipping bulk application for missing talent/job: ${application.talentEmail} -> ${application.jobTitle}`,
+        );
+        continue;
+      }
+
+      const created = await this.seedApplication(
+        application,
+        jobId,
+        talentProfileId,
+        talentUserIds[application.talentEmail],
+        clientUserIds[application.companyEmail],
+      );
+      if (created) applicationsSeeded += 1;
+    }
+
+    this.logger.log(
+      `Bulk data seeded: ${bulkClients.length} clients, ${bulkTalents.length} talents, ${Object.keys(jobIds).length} jobs, ${applicationsSeeded} applications`,
+    );
+
+    await this.seedReferrals(talentUserIds);
+  }
+
+  private async seedReferrals(
+    talentUserIds: Record<string, string>,
+  ): Promise<void> {
+    const partnerEmails = bulkTalents.slice(0, 20).map(t => t.email);
+    const referredEmails = bulkTalents.slice(20, 50).map(t => t.email);
+    const statuses = [
+      ReferralStatus.COMPLETED,
+      ReferralStatus.ACTIVE,
+      ReferralStatus.PENDING,
+      ReferralStatus.CANCELLED,
+    ];
+
+    let seeded = 0;
+    for (let i = 0; i < referredEmails.length; i++) {
+      const partnerEmail = partnerEmails[i % partnerEmails.length];
+      const referredEmail = referredEmails[i];
+      const partnerId = talentUserIds[partnerEmail];
+      const referredUserId = talentUserIds[referredEmail];
+      if (!partnerId || !referredUserId) continue;
+
+      const existing = await this.referralRepo.findByReferredEmail(
+        referredEmail,
+      );
+      if (existing) continue;
+
+      const status = statuses[i % statuses.length];
+      const commission =
+        status === ReferralStatus.COMPLETED ? 50 + (i % 6) * 10 : 0;
+
+      await this.referralRepo.create({
+        partner_id: partnerId,
+        referred_user_id: referredUserId,
+        referred_email: referredEmail,
+        status,
+        commission: status === ReferralStatus.COMPLETED ? commission : 0,
+        notes:
+          status === ReferralStatus.COMPLETED ? "Referral completed" : null,
+      });
+      seeded += 1;
+    }
+
+    this.logger.log(`${seeded} referrals seeded`);
   }
 
   private async seedClientProfile(

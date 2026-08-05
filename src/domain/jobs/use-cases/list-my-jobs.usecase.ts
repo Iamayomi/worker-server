@@ -4,7 +4,7 @@ import { buildPaginationMeta } from "@/common/utils/query-builder.util";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
-import { ResponseBuilder, createNotFoundError } from "@/common/responses";
+import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ListJobsData } from "../interface/job.interface";
 
@@ -30,13 +30,19 @@ export class ListMyJobsUseCase {
 
   async execute(data: ListMyJobsInput): Promise<IApiResponse<ListJobsData>> {
     try {
-      const profile = await this.clientProfileRepo.findByUserId(data.userId);
-      if (!profile) {
-        return ResponseBuilder.error(createNotFoundError("Client", "userId"));
-      }
-
       const page = data.page ?? 1;
       const limit = Math.min(data.limit ?? 20, 100);
+
+      const profile = await this.clientProfileRepo.findByUserId(data.userId);
+      if (!profile) {
+        return ResponseBuilder.success(
+          {
+            jobs: [],
+            pagination: buildPaginationMeta(0, page, limit),
+          },
+          "Jobs retrieved successfully",
+        );
+      }
 
       const { items, total } = await this.jobRepo.search({
         clientProfileId: profile.id,

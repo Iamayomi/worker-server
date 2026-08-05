@@ -3,6 +3,7 @@ export * from "./google-auth.dto";
 export * from "./refresh-token.dto";
 export * from "./forgot-password.dto";
 export * from "./reset-password.dto";
+export * from "./change-password.dto";
 export * from "./verify-email.dto";
 export * from "./invite.dto";
 export * from "./register-talent.dto";

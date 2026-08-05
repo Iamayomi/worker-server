@@ -24,12 +24,19 @@ import { CreateJobUseCase } from "@/domain/jobs/use-cases/create-job.usecase";
 import { UpdateJobUseCase } from "@/domain/jobs/use-cases/update-job.usecase";
 import { DeleteJobUseCase } from "@/domain/jobs/use-cases/delete-job.usecase";
 import { GetJobUseCase } from "@/domain/jobs/use-cases/get-job.usecase";
+import { GetJobBySlugUseCase } from "@/domain/jobs/use-cases/get-job-by-slug.usecase";
 import { ListJobsUseCase } from "@/domain/jobs/use-cases/list-jobs.usecase";
 import { ListMyJobsUseCase } from "@/domain/jobs/use-cases/list-my-jobs.usecase";
 import { RecommendJobsUseCase } from "@/domain/jobs/use-cases/recommend-jobs.usecase";
 import { GetJobAnalyticsUseCase } from "@/domain/jobs/use-cases/get-job-analytics.usecase";
+import { ListAllJobsUseCase } from "@/domain/jobs/use-cases/list-all-jobs.usecase";
+import { GetJobAdminUseCase } from "@/domain/jobs/use-cases/get-job-admin.usecase";
+import { DeleteJobAdminUseCase } from "@/domain/jobs/use-cases/delete-job-admin.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { OptionalBearerTokenGuard } from "@/infrastructure/auth/guards/optional-bearer-token.guard";
+import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
+import { Roles } from "@/common/decorators/roles.decorator";
+import { UserRole } from "@/common";
 import { Public } from "@/common/decorators/auth.decorator";
 import { HttpUser, HttpUserId } from "@/common/decorators/auth.decorator";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
@@ -37,8 +44,10 @@ import {
   CreateJobDto,
   UpdateJobDto,
   JobIdParamsDto,
+  JobSlugParamsDto,
   ListJobsQueryDto,
   ListMyJobsQueryDto,
+  ListAllJobsQueryDto,
   JobAnalyticsQueryDto,
 } from "./dto/job.dto";
 
@@ -52,10 +61,14 @@ export class JobsController {
     private readonly updateJobUseCase: UpdateJobUseCase,
     private readonly deleteJobUseCase: DeleteJobUseCase,
     private readonly getJobUseCase: GetJobUseCase,
+    private readonly getJobBySlugUseCase: GetJobBySlugUseCase,
     private readonly listJobsUseCase: ListJobsUseCase,
     private readonly listMyJobsUseCase: ListMyJobsUseCase,
     private readonly recommendJobsUseCase: RecommendJobsUseCase,
     private readonly getJobAnalyticsUseCase: GetJobAnalyticsUseCase,
+    private readonly listAllJobsUseCase: ListAllJobsUseCase,
+    private readonly getJobAdminUseCase: GetJobAdminUseCase,
+    private readonly deleteJobAdminUseCase: DeleteJobAdminUseCase,
   ) {}
 
   @Public()
@@ -133,16 +146,38 @@ export class JobsController {
       userId: userId || "",
       days: query.days,
       status: query.status,
+      scope: query.scope,
     });
   }
 
-  @Public()
-  @Get(":id")
+  @Get("admin/all")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: "Get job by ID",
+    summary: "List all jobs (admin)",
     description:
-      "Retrieves a single published job listing by its unique identifier. Accessible without authentication.",
+      "Returns every job across all clients with company, owner email and application count. Supports search, status filter and pagination.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Jobs retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "Requires super admin or admin role",
+  })
+  async listAllJobs(@Query() query: ListAllJobsQueryDto) {
+    return this.listAllJobsUseCase.execute(query);
+  }
+
+  @Get("admin/:id")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Get a job (admin)",
+    description: "Retrieves a single job listing regardless of status.",
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -152,8 +187,84 @@ export class JobsController {
     status: HttpStatus.NOT_FOUND,
     description: "Job not found",
   })
-  async getJob(@Param() params: JobIdParamsDto) {
-    return this.getJobUseCase.execute({ id: params.id });
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "Requires super admin or admin role",
+  })
+  async getJobAdmin(@Param() params: JobIdParamsDto) {
+    return this.getJobAdminUseCase.execute({ id: params.id });
+  }
+
+  @Delete("admin/:id")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Delete a job (admin)",
+    description: "Soft-deletes any job listing regardless of owner.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Job deleted successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Job not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "Requires super admin or admin role",
+  })
+  async deleteJobAdmin(@Param() params: JobIdParamsDto) {
+    return this.deleteJobAdminUseCase.execute({ id: params.id });
+  }
+
+  @Public()
+  @Get("by-slug/:slug")
+  @UseGuards(OptionalBearerTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Get job by slug",
+    description:
+      "Retrieves a single published job listing by its URL slug. Non-published jobs are only returned to the client that owns them. Accessible without authentication.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Job retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Job not found",
+  })
+  async getJobBySlug(
+    @Param() params: JobSlugParamsDto,
+    @HttpUserId() userId: string | undefined,
+  ) {
+    return this.getJobBySlugUseCase.execute({ slug: params.slug, userId });
+  }
+
+  @Public()
+  @Get(":id")
+  @UseGuards(OptionalBearerTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Get job by ID",
+    description:
+      "Retrieves a single published job listing by its unique identifier. Non-published jobs are only returned to the client that owns them. Accessible without authentication.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Job retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Job not found",
+  })
+  async getJob(
+    @Param() params: JobIdParamsDto,
+    @HttpUserId() userId: string | undefined,
+  ) {
+    return this.getJobUseCase.execute({ id: params.id, userId });
   }
 
   @Post()

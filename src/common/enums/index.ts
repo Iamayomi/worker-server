@@ -14,6 +14,7 @@ export * from "./referral-status.enum";
 export * from "./verification-status.enum";
 export * from "./job-status.enum";
 export * from "./application-status.enum";
+export * from "./application-type.enum";
 export * from "./profile-visibility.enum";
 export * from "./currency.enum";
 export * from "./post-status.enum";

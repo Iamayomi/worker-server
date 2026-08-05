@@ -5,6 +5,7 @@ import {
   OtpType,
   UserRole,
   UserStatus,
+  ApplicationType,
 } from "@/common";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
@@ -164,9 +165,35 @@ export class CreateJobUseCase {
         clientProfileId = profile.id!;
       }
 
+      const applicationType =
+        data.applicationType ?? ApplicationType.EASY_APPLY;
+      if (
+        applicationType === ApplicationType.EMAIL &&
+        !data.applicationEmail
+      ) {
+        return ResponseBuilder.error(
+          createBadRequestError(
+            "applicationEmail is required when applicationType is email",
+          ),
+        );
+      }
+      if (
+        applicationType === ApplicationType.EXTERNAL_LINK &&
+        !data.applicationExternalUrl
+      ) {
+        return ResponseBuilder.error(
+          createBadRequestError(
+            "applicationExternalUrl is required when applicationType is external_link",
+          ),
+        );
+      }
+
+      const slug = await this.jobRepo.generateUniqueSlug(data.title);
+
       const entity = Job.create({
         client_id: clientProfileId,
         title: data.title,
+        slug,
         description: data.description,
         category: data.category,
         employment_type: data.employmentType,
@@ -179,6 +206,9 @@ export class CreateJobUseCase {
         skills_required: data.skillsRequired,
         experience_required: data.experienceRequired,
         status: data.status ?? JobStatus.DRAFT,
+        application_type: applicationType,
+        application_email: data.applicationEmail,
+        application_external_url: data.applicationExternalUrl,
         expires_at: new Date(data.expiresAt),
       });
 
@@ -186,6 +216,7 @@ export class CreateJobUseCase {
       const saved = await this.jobRepo.create({
         client_profile_id: props.client_id,
         title: props.title,
+        slug: props.slug,
         description: props.description,
         category: props.category,
         employment_type: props.employment_type,
@@ -198,6 +229,9 @@ export class CreateJobUseCase {
         skills_required: props.skills_required,
         experience_required: props.experience_required,
         status: props.status,
+        application_type: props.application_type,
+        application_email: props.application_email,
+        application_external_url: props.application_external_url,
         expires_at: props.expires_at,
       });
 

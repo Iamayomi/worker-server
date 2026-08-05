@@ -1602,6 +1602,15 @@ paths:
         user.
       operationId: UserController_getMyInvitees
       parameters:
+        - name: accountType
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - talent
+              - client
+              - admin
         - name: page
           required: false
           in: query
@@ -1780,6 +1789,113 @@ paths:
       security:
         - bearer: []
       summary: List users (admin only)
+      tags: *ref_1
+  /api/v1/users/invites:
+    get:
+      description: >-
+        Returns a paginated list of every invited user across the platform,
+        optionally filtered by account type, status or inviter email. Restricted
+        to admin roles.
+      operationId: UserController_listAllInvites
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending_verification
+              - active
+              - suspended
+              - blocked
+              - invited
+        - name: accountType
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - talent
+              - client
+              - admin
+        - name: invitedByEmail
+          required: false
+          in: query
+          schema:
+            example: admin@worker.com
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List all invites (admin only)
       tags: *ref_1
   /api/v1/users/admin/dashboard:
     get:
@@ -2184,7 +2300,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ActivateUserDto'
+              $ref: '#/components/schemas/ActivateUserBodyDto'
       responses:
         '200':
           description: ''
@@ -3214,8 +3330,225 @@ paths:
       security:
         - bearer: []
       summary: Get referral summary
-      tags:
+      tags: &ref_8
         - Referrals
+  /api/v1/referral/admin/all:
+    get:
+      description: |2-
+
+            **Admin Referrals Flow**
+
+            Returns every referral across all partners, joined with the partner's
+            email. Supports filtering by status and a partial match on the partner
+            email, plus pagination.
+
+            **Data:**
+            - `referrals`: Referral rows with partner info, referred email, status,
+              commission, notes and created date
+            - `pagination`: Current page, limit, total and total pages
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires super admin or admin role
+            - `500`: Internal server error
+            
+      operationId: ReferralController_listAll
+      parameters:
+        - name: status
+          required: false
+          in: query
+          description: Filter by referral status
+          schema:
+            enum:
+              - pending
+              - active
+              - completed
+              - cancelled
+            type: string
+        - name: accountType
+          required: false
+          in: query
+          description: Filter by the referred user's account type
+          schema:
+            enum:
+              - talent
+              - client
+              - admin
+            type: string
+        - name: partnerEmail
+          required: false
+          in: query
+          description: Partial match on the partner (referrer) email
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List all referrals (admin)
+      tags: *ref_8
+  /api/v1/referral/admin/{id}:
+    patch:
+      description: |2-
+
+            **Admin Referral Update Flow**
+
+            Updates a referral's status (pending/active/completed/cancelled) and
+            optionally appends a note. Restricted to super admins.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires super admin role
+            - `404`: Referral not found
+            - `500`: Internal server error
+            
+      operationId: ReferralController_updateStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReferralStatusBodyDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Update a referral's status (super admin only)
+      tags: *ref_8
   /api/v1/client-profiles/me:
     get:
       description: >-
@@ -3283,7 +3616,7 @@ paths:
       security:
         - bearer: []
       summary: Get my client profile
-      tags: &ref_8
+      tags: &ref_9
         - Client Profiles
     patch:
       description: Updates editable fields on the authenticated client's profile.
@@ -3355,7 +3688,7 @@ paths:
       security:
         - bearer: []
       summary: Update my client profile
-      tags: *ref_8
+      tags: *ref_9
   /api/v1/client-profiles/{id}:
     get:
       description: >-
@@ -3429,7 +3762,7 @@ paths:
       security:
         - bearer: []
       summary: Get client profile by ID
-      tags: *ref_8
+      tags: *ref_9
   /api/v1/client-profiles/verification:
     patch:
       description: |2-
@@ -3513,7 +3846,7 @@ paths:
       security:
         - bearer: []
       summary: Review client verification (admin only)
-      tags: *ref_8
+      tags: *ref_9
   /api/v1/talent-profiles/me:
     get:
       description: Returns the authenticated talent's own profile.
@@ -3576,10 +3909,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_9
+      security: &ref_10
         - bearer: []
       summary: Get my talent profile
-      tags: &ref_10
+      tags: &ref_11
         - Talent Profiles
     patch:
       description: Updates editable fields on the authenticated talent's profile.
@@ -3648,9 +3981,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_9
+      security: *ref_10
       summary: Update my talent profile
-      tags: *ref_10
+      tags: *ref_11
   /api/v1/talent-profiles/{id}:
     get:
       description: >-
@@ -3721,9 +4054,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_9
+      security: *ref_10
       summary: Get talent profile by ID
-      tags: *ref_10
+      tags: *ref_11
   /api/v1/talent-profiles/visibility:
     patch:
       description: |2-
@@ -3805,9 +4138,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_9
+      security: *ref_10
       summary: Update talent profile visibility
-      tags: *ref_10
+      tags: *ref_11
   /api/v1/jobs:
     get:
       description: >-
@@ -3950,10 +4283,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_11
+      security: &ref_12
         - bearer: []
       summary: List published jobs
-      tags: &ref_12
+      tags: &ref_13
         - Jobs
     post:
       description: >-
@@ -4018,9 +4351,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_11
+      security: *ref_12
       summary: Create a job
-      tags: *ref_12
+      tags: *ref_13
   /api/v1/jobs/mine:
     get:
       description: Lists all jobs posted by the authenticated client across every status.
@@ -4113,9 +4446,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_11
+      security: *ref_12
       summary: List my jobs (client)
-      tags: *ref_12
+      tags: *ref_13
   /api/v1/jobs/recommendations:
     get:
       description: >-
@@ -4258,9 +4591,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_11
+      security: *ref_12
       summary: Get job recommendations based on talent profile
-      tags: *ref_12
+      tags: *ref_13
   /api/v1/jobs/analytics:
     get:
       description: >-
@@ -4289,6 +4622,13 @@ paths:
               - closed
               - filled
               - expired
+        - name: scope
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - mine
       responses:
         '200':
           description: Job analytics retrieved successfully
@@ -4346,9 +4686,303 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_11
+      security: *ref_12
       summary: Get job analytics (client)
-      tags: *ref_12
+      tags: *ref_13
+  /api/v1/jobs/admin/all:
+    get:
+      description: >-
+        Returns every job across all clients with company, owner email and
+        application count. Supports search, status filter and pagination.
+      operationId: JobsController_listAllJobs
+      parameters:
+        - name: query
+          required: false
+          in: query
+          description: Search by title, company or owner email
+          schema:
+            example: engineer
+            type: string
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - published
+              - closed
+              - filled
+              - expired
+        - name: page
+          required: false
+          in: query
+          description: Page number
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: number
+      responses:
+        '200':
+          description: Jobs retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires super admin or admin role
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_12
+      summary: List all jobs (admin)
+      tags: *ref_13
+  /api/v1/jobs/admin/{id}:
+    get:
+      description: Retrieves a single job listing regardless of status.
+      operationId: JobsController_getJobAdmin
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Job retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires super admin or admin role
+        '404':
+          description: Job not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_12
+      summary: Get a job (admin)
+      tags: *ref_13
+    delete:
+      description: Soft-deletes any job listing regardless of owner.
+      operationId: JobsController_deleteJobAdmin
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Job deleted successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires super admin or admin role
+        '404':
+          description: Job not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_12
+      summary: Delete a job (admin)
+      tags: *ref_13
+  /api/v1/jobs/by-slug/{slug}:
+    get:
+      description: >-
+        Retrieves a single published job listing by its URL slug. Accessible
+        without authentication.
+      operationId: JobsController_getJobBySlug
+      parameters:
+        - name: slug
+          required: true
+          in: path
+          schema:
+            example: senior-backend-engineer
+            type: string
+      responses:
+        '200':
+          description: Job retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Job not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_12
+      summary: Get job by slug
+      tags: *ref_13
   /api/v1/jobs/{id}:
     get:
       description: >-
@@ -4415,9 +5049,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_11
+      security: *ref_12
       summary: Get job by ID
-      tags: *ref_12
+      tags: *ref_13
     patch:
       description: >-
         Updates an existing job listing owned by the authenticated client. Only
@@ -4489,9 +5123,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_11
+      security: *ref_12
       summary: Update a job
-      tags: *ref_12
+      tags: *ref_13
     delete:
       description: >-
         Deletes a job listing owned by the authenticated client. Performs a soft
@@ -4557,9 +5191,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_11
+      security: *ref_12
       summary: Delete a job
-      tags: *ref_12
+      tags: *ref_13
   /api/v1/jobs/{id}/apply:
     post:
       description: >-
@@ -4630,7 +5264,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Apply to a job
-      tags: &ref_13
+      tags: &ref_14
         - Applications
   /api/v1/applications:
     get:
@@ -4739,7 +5373,415 @@ paths:
       security:
         - bearer: []
       summary: List my applications
-      tags: *ref_13
+      tags: *ref_14
+  /api/v1/applications/analytics:
+    get:
+      description: >-
+        Returns application analytics for the authenticated user: total
+        applications, counts by status, and a daily activity chart. Talents see
+        their own applications; clients see applications across their jobs.
+      operationId: ApplicationsController_getAnalytics
+      parameters:
+        - name: days
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Application analytics retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get application analytics
+      tags: *ref_14
+  /api/v1/applications/admin/all:
+    get:
+      description: >-
+        Returns every application across all jobs with applicant, job and
+        company info. Supports status filter, applicant account-type filter,
+        search and pagination.
+      operationId: ApplicationsController_listAllApplications
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - applied
+              - under_review
+              - shortlisted
+              - interview
+              - offered
+              - accepted
+              - rejected
+              - withdrawn
+        - name: accountType
+          required: false
+          in: query
+          description: Filter by the applicant's account type
+          schema:
+            type: string
+            enum:
+              - talent
+              - client
+              - admin
+        - name: query
+          required: false
+          in: query
+          description: Search by job title, applicant email or company
+          schema:
+            example: engineer
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: Page number
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: number
+      responses:
+        '200':
+          description: Applications retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires super admin or admin role
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List all applications (admin)
+      tags: *ref_14
+  /api/v1/applications/admin/{id}:
+    get:
+      description: >-
+        Retrieves the full detail of any application, including the job and
+        talent sides. Admin only.
+      operationId: ApplicationsController_getApplicationAdmin
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Application retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Application not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get application by ID (admin)
+      tags: *ref_14
+    delete:
+      description: Soft-deletes any application. Admin only.
+      operationId: ApplicationsController_deleteAdmin
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Application deleted successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Delete an application (admin)
+      tags: *ref_14
+  /api/v1/applications/admin/{id}/status:
+    patch:
+      description: Admins override an application's status, respecting the state machine.
+      operationId: ApplicationsController_updateStatusAdmin
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateApplicationStatusDto'
+      responses:
+        '200':
+          description: Application status updated
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Update application status (admin)
+      tags: *ref_14
   /api/v1/applications/{id}:
     get:
       description: >-
@@ -4809,7 +5851,7 @@ paths:
       security:
         - bearer: []
       summary: Get application by ID
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/{id}/applications:
     get:
       description: >-
@@ -4923,7 +5965,7 @@ paths:
       security:
         - bearer: []
       summary: List applications for a job (client)
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/applications/{id}/status:
     patch:
       description: >-
@@ -5003,7 +6045,7 @@ paths:
       security:
         - bearer: []
       summary: Update application status
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/applications/{id}/accept:
     post:
       description: The talent accepts the offer on an application in the `offered` state.
@@ -5075,7 +6117,7 @@ paths:
       security:
         - bearer: []
       summary: Accept an offer
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/content/posts:
     get:
       description: >-
@@ -5200,7 +6242,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: List published posts
-      tags: &ref_14
+      tags: &ref_15
         - Content
     post:
       description: Creates a new content post. Restricted to admin roles.
@@ -5268,7 +6310,7 @@ paths:
       security:
         - bearer: []
       summary: Create a post (admin only)
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/content/posts/admin:
     get:
       description: >-
@@ -5395,7 +6437,7 @@ paths:
       security:
         - bearer: []
       summary: List all posts (admin only)
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/content/posts/by-slug/{slug}:
     get:
       description: >-
@@ -5463,7 +6505,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get a post by slug
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/content/posts/{id}:
     patch:
       description: Updates an existing content post. Only provided fields are patched.
@@ -5537,7 +6579,7 @@ paths:
       security:
         - bearer: []
       summary: Update a post (admin only)
-      tags: *ref_14
+      tags: *ref_15
     delete:
       description: Soft-deletes a content post. Restricted to admin roles.
       operationId: ContentController_deletePost
@@ -5604,7 +6646,7 @@ paths:
       security:
         - bearer: []
       summary: Delete a post (admin only)
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/content/pages/by-slug/{slug}:
     get:
       description: >-
@@ -5672,7 +6714,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get a page by slug
-      tags: &ref_15
+      tags: &ref_16
         - Content
   /api/v1/content/pages/admin:
     get:
@@ -5770,7 +6812,7 @@ paths:
       security:
         - bearer: []
       summary: List all pages (admin only)
-      tags: *ref_15
+      tags: *ref_16
   /api/v1/content/pages:
     post:
       description: Creates a new CMS page. Restricted to admin roles.
@@ -5838,7 +6880,7 @@ paths:
       security:
         - bearer: []
       summary: Create a page (admin only)
-      tags: *ref_15
+      tags: *ref_16
   /api/v1/content/pages/{id}:
     patch:
       description: Updates an existing CMS page. Only provided fields are patched.
@@ -5912,7 +6954,7 @@ paths:
       security:
         - bearer: []
       summary: Update a page (admin only)
-      tags: *ref_15
+      tags: *ref_16
     delete:
       description: Soft-deletes a CMS page. Restricted to admin roles.
       operationId: ContentPageController_deletePage
@@ -5979,7 +7021,7 @@ paths:
       security:
         - bearer: []
       summary: Delete a page (admin only)
-      tags: *ref_15
+      tags: *ref_16
 info:
   title: Worker Server API
   description: |-
@@ -6234,7 +7276,7 @@ components:
           type: number
           example: 5
         skills:
-          example: &ref_16
+          example: &ref_17
             - TypeScript
             - Node.js
             - React
@@ -6252,7 +7294,7 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: &ref_17
+          enum: &ref_18
             - full-time
             - part-time
             - contract
@@ -6263,7 +7305,7 @@ components:
         workPreference:
           type: string
           example: remote
-          enum: &ref_18
+          enum: &ref_19
             - remote
             - on-site
             - hybrid
@@ -6447,7 +7489,7 @@ components:
           type: number
           example: 5
         skills:
-          example: *ref_16
+          example: *ref_17
           type: array
           items:
             type: string
@@ -6462,12 +7504,12 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: *ref_17
+          enum: *ref_18
           maxLength: 50
         workPreference:
           type: string
           example: remote
-          enum: *ref_18
+          enum: *ref_19
           maxLength: 50
         resumeUrl:
           type: string
@@ -6709,20 +7751,27 @@ components:
         reason:
           type: string
           example: Violation of terms of service
-    ActivateUserDto:
+    ActivateUserBodyDto:
       type: object
       properties:
         userId:
           type: string
           example: 550e8400-e29b-41d4-a716-446655440000
-      required:
-        - userId
     UpdateUserAdminDto:
       type: object
       properties:
         id:
           type: string
           example: 550e8400-e29b-41d4-a716-446655440000
+        email:
+          type: string
+          example: user@example.com
+        accountType:
+          type: string
+          enum:
+            - talent
+            - client
+            - admin
         roles:
           type: array
           example:
@@ -6748,6 +7797,30 @@ components:
             - suspended
             - blocked
             - invited
+        emailVerified:
+          type: boolean
+          example: true
+        phoneVerified:
+          type: boolean
+          example: true
+        tempPassword:
+          type: boolean
+          example: false
+        termsAccepted:
+          type: boolean
+          example: true
+        invitedBy:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        invitedAt:
+          type: string
+          example: '2026-07-01T10:00:00.000Z'
+        lastLoginAt:
+          type: string
+          example: '2026-07-15T10:00:00.000Z'
+        referralCode:
+          type: string
+          example: REF-2026-0001
     RegisterDeviceTokenDto:
       type: object
       properties:
@@ -6764,6 +7837,19 @@ components:
       required:
         - token
         - platform
+    UpdateReferralStatusBodyDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - pending
+            - active
+            - completed
+            - cancelled
+        note:
+          type: string
+          example: Manual override by admin
     UpdateClientProfileDto:
       type: object
       properties:

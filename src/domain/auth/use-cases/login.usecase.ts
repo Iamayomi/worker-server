@@ -64,7 +64,7 @@ export class LoginUseCase {
       if (!user.password_hash) {
         return ResponseBuilder.error(
           createUnauthenticatedError(
-            "This account uses social login. Please sign in with Google.",
+            "This account uses social login. Sign in with Google, or use 'Forgot password' to create a password.",
           ),
         );
       }

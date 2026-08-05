@@ -7,3 +7,10 @@ export type {
   DemoTalentSeed,
   DemoApplicationSeed,
 } from "./demo.data";
+export { bulkClients, bulkTalents, bulkApplications } from "./bulk.data";
+export type {
+  BulkClientSeed,
+  BulkJobSeed,
+  BulkTalentSeed,
+  BulkApplicationSeed,
+} from "./bulk.data";

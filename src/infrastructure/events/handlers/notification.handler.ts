@@ -1,11 +1,17 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable } from "@nestjs/common";
 import { NotificationRepository } from "@/infrastructure/database/notification/notification.repository";
+import { NotificationPreferenceRepository } from "@/infrastructure/database/notification-preference/notification-preference.repository";
 import {
   NotificationType,
   NotificationStatus,
   NotificationCategory,
 } from "@/infrastructure/database/notification/notification.entity";
+import {
+  resolvePreferences,
+  isChannelEnabled,
+  NotificationChannel,
+} from "@/domain/notifications/interface/notification-preference.interface";
 import { ResendService } from "@/infrastructure/resend/resend.service";
 import { PushNotificationService } from "@/infrastructure/notification/push-notification.service";
 import { EmailTemplateName } from "@/common";
@@ -16,9 +22,23 @@ export class NotificationHandler {
 
   constructor(
     private readonly notificationRepo: NotificationRepository,
+    private readonly preferenceRepo: NotificationPreferenceRepository,
     private readonly resendService: ResendService,
     private readonly pushNotificationService: PushNotificationService,
   ) {}
+
+  private async isChannelEnabledForUser(
+    userId: string,
+    category: NotificationCategory,
+    channel: NotificationChannel,
+  ): Promise<boolean> {
+    const existing = await this.preferenceRepo.findByUserId(userId);
+    return isChannelEnabled(
+      resolvePreferences(existing?.preferences),
+      category,
+      channel,
+    );
+  }
 
   async createInAppNotification(data: {
     userId: string;
@@ -27,6 +47,16 @@ export class NotificationHandler {
     message: string;
     metadata?: Record<string, any>;
   }) {
+    if (
+      !(await this.isChannelEnabledForUser(data.userId, data.category, "inApp"))
+    ) {
+      this.logger.info("In-app notification skipped (user preference)", {
+        userId: data.userId,
+        category: data.category,
+      });
+      return;
+    }
+
     this.logger.info("Creating in-app notification", {
       userId: data.userId,
       category: data.category,
@@ -54,6 +84,16 @@ export class NotificationHandler {
     message: string;
     metadata?: Record<string, any>;
   }) {
+    if (
+      !(await this.isChannelEnabledForUser(data.userId, data.category, "push"))
+    ) {
+      this.logger.info("Push notification skipped (user preference)", {
+        userId: data.userId,
+        category: data.category,
+      });
+      return;
+    }
+
     this.logger.info("Creating push notification", {
       userId: data.userId,
       category: data.category,
@@ -90,6 +130,16 @@ export class NotificationHandler {
     templateName: EmailTemplateName;
     templateData: Record<string, any>;
   }) {
+    if (
+      !(await this.isChannelEnabledForUser(data.userId, data.category, "email"))
+    ) {
+      this.logger.info("Email notification skipped (user preference)", {
+        userId: data.userId,
+        category: data.category,
+      });
+      return;
+    }
+
     this.logger.info("Creating email notification", {
       userId: data.userId,
       category: data.category,

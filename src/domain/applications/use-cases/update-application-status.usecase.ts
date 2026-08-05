@@ -24,6 +24,7 @@ const CLIENT_ACTIONS: ApplicationStatus[] = [
   ApplicationStatus.SHORTLISTED,
   ApplicationStatus.INTERVIEW,
   ApplicationStatus.OFFERED,
+  ApplicationStatus.ACCEPTED,
   ApplicationStatus.REJECTED,
 ];
 

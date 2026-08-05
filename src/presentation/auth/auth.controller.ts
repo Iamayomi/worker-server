@@ -20,6 +20,7 @@ import { RefreshTokenUseCase } from "@/domain/auth/use-cases/refresh-token.useca
 import { LogoutUseCase } from "@/domain/auth/use-cases/logout.usecase";
 import { ForgotPasswordUseCase } from "@/domain/auth/use-cases/forgot-password.usecase";
 import { ResetPasswordUseCase } from "@/domain/auth/use-cases/reset-password.usecase";
+import { ChangePasswordUseCase } from "@/domain/auth/use-cases/change-password.usecase";
 import { VerifyEmailUseCase } from "@/domain/auth/use-cases/verify-email.usecase";
 import { GoogleAuthUseCase } from "@/domain/auth/use-cases/google-auth.usecase";
 import { InviteUserUseCase } from "@/domain/user/use-cases/invite-user.usecase";
@@ -40,6 +41,7 @@ import {
   RefreshTokenDto,
   ForgotPasswordDto,
   ResetPasswordDto,
+  ChangePasswordDto,
   VerifyEmailDto,
   GoogleAuthDto,
   InviteUserDto,
@@ -62,6 +64,7 @@ export class AuthController {
     private readonly logoutUseCase: LogoutUseCase,
     private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
+    private readonly changePasswordUseCase: ChangePasswordUseCase,
     private readonly verifyEmailUseCase: VerifyEmailUseCase,
     private readonly googleAuthUseCase: GoogleAuthUseCase,
     private readonly inviteUserUseCase: InviteUserUseCase,
@@ -700,6 +703,51 @@ export class AuthController {
   async resetPassword(@Body() dto: ResetPasswordDto) {
     const useCaseDto: ResetPasswordDto = { ...dto };
     return this.resetPasswordUseCase.execute(useCaseDto);
+  }
+
+  // =====================================
+  // CHANGE PASSWORD
+  // =====================================
+
+  @Post("change-password")
+  @UseGuards(BearerTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Change or set password",
+    description: `
+    **Change / Set Password Flow**
+
+    Updates the authenticated user's password.
+
+    **Process:**
+    1. If the account already has a password, \`current_password\` is required and verified
+    2. If the account was created via Google (no password yet), \`current_password\` is omitted
+       and a password is set so the user can also sign in with email and password
+    3. Hashes and stores the new password
+
+    **Security:**
+    - Requires a valid access token
+    - Current password must match when one already exists
+    `,
+  })
+  @ApiBody({ type: ChangePasswordDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Password updated successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Current password is incorrect or required",
+  })
+  async changePassword(
+    @Body() dto: ChangePasswordDto,
+    @HttpUser() user: UserContext,
+  ) {
+    return this.changePasswordUseCase.execute({
+      userId: user.userId,
+      dto,
+    });
   }
 
   // =====================================
