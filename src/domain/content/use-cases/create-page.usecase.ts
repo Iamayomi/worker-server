@@ -2,10 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PostStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { PageRepository } from "@/infrastructure/database/content/page.repository";
-import {
-  ResponseBuilder,
-  createAlreadyExistsError,
-} from "@/common/responses";
+import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { Page } from "../entities/page.entity";
 import { PageData } from "../interface/page.interface";
@@ -25,11 +22,7 @@ export class CreatePageUseCase {
 
       if (!slug) {
         return ResponseBuilder.error(
-          createAlreadyExistsError(
-            "Page",
-            "slug",
-            "A valid slug is required",
-          ),
+          createAlreadyExistsError("Page", "slug", "A valid slug is required"),
         );
       }
 

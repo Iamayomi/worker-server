@@ -239,8 +239,18 @@ export class JobsController {
   async getJobBySlug(
     @Param() params: JobSlugParamsDto,
     @HttpUserId() userId: string | undefined,
+    @HttpUser() user: UserContext,
+    @Req() req: Request,
   ) {
-    return this.getJobBySlugUseCase.execute({ slug: params.slug, userId });
+    return this.getJobBySlugUseCase.execute({
+      slug: params.slug,
+      userId,
+      viewer: {
+        accountType: user?.accountType,
+        ip_address: req.ip,
+        user_agent: req.get("user-agent"),
+      },
+    });
   }
 
   @Public()
@@ -263,8 +273,18 @@ export class JobsController {
   async getJob(
     @Param() params: JobIdParamsDto,
     @HttpUserId() userId: string | undefined,
+    @HttpUser() user: UserContext,
+    @Req() req: Request,
   ) {
-    return this.getJobUseCase.execute({ id: params.id, userId });
+    return this.getJobUseCase.execute({
+      id: params.id,
+      userId,
+      viewer: {
+        accountType: user?.accountType,
+        ip_address: req.ip,
+        user_agent: req.get("user-agent"),
+      },
+    });
   }
 
   @Post()

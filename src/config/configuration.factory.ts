@@ -142,6 +142,12 @@ export const configurationFactory = (): EnvironmentConfig => {
         24 * 60 * 60 * 1000,
       ), // 24 hours
     },
+    virus_scan: {
+      fail_open_on_unavailable: parseBoolean(
+        process.env.CLAMAV_FAIL_OPEN,
+        process.env.NODE_ENV !== "production",
+      ),
+    },
   };
 
   // OTP Configuration

@@ -1,11 +1,4 @@
-import {
-  Entity,
-  Column,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  Unique,
-} from "typeorm";
+import { Entity, Column, Index, JoinColumn, ManyToOne, Unique } from "typeorm";
 import { BaseEntity } from "../base/base-entity";
 import { Collections } from "@/common";
 import { JobEntity } from "../jobs/job.entity";

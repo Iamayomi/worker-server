@@ -158,19 +158,14 @@ export class CreateJobUseCase {
           data.userId || "",
         );
         if (!profile) {
-          return ResponseBuilder.error(
-            createNotFoundError("Client", "userId"),
-          );
+          return ResponseBuilder.error(createNotFoundError("Client", "userId"));
         }
         clientProfileId = profile.id!;
       }
 
       const applicationType =
         data.applicationType ?? ApplicationType.EASY_APPLY;
-      if (
-        applicationType === ApplicationType.EMAIL &&
-        !data.applicationEmail
-      ) {
+      if (applicationType === ApplicationType.EMAIL && !data.applicationEmail) {
         return ResponseBuilder.error(
           createBadRequestError(
             "applicationEmail is required when applicationType is email",
@@ -203,6 +198,7 @@ export class CreateJobUseCase {
         salary_min: data.salaryMin,
         salary_max: data.salaryMax,
         currency: data.currency,
+        cost: data.cost,
         skills_required: data.skillsRequired,
         experience_required: data.experienceRequired,
         status: data.status ?? JobStatus.DRAFT,
@@ -226,6 +222,7 @@ export class CreateJobUseCase {
         salary_min: props.salary_min,
         salary_max: props.salary_max,
         currency: props.currency,
+        cost: props.cost,
         skills_required: props.skills_required,
         experience_required: props.experience_required,
         status: props.status,

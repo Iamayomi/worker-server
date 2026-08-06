@@ -15,7 +15,9 @@ export class GetJobAdminUseCase {
 
   constructor(private readonly jobRepo: JobRepository) {}
 
-  async execute(data: { id: string }): Promise<IApiResponse<AdminJobDetailData>> {
+  async execute(data: {
+    id: string;
+  }): Promise<IApiResponse<AdminJobDetailData>> {
     try {
       const job = await this.jobRepo.findAdminJobById(data.id);
       if (!job) {

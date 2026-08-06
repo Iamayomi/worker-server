@@ -10,6 +10,9 @@ import {
   IsIn,
   IsEnum,
   IsArray,
+  IsBoolean,
+  IsDateString,
+  MaxLength,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -56,6 +59,16 @@ export class UpdateUserAdminDto {
   @IsUUID()
   id?: string;
 
+  @ApiPropertyOptional({ example: "user@example.com" })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @ApiPropertyOptional({ enum: AccountType })
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
+
   @ApiPropertyOptional({
     enum: UserRole,
     isArray: true,
@@ -70,6 +83,47 @@ export class UpdateUserAdminDto {
   @IsOptional()
   @IsEnum(UserStatus)
   status?: UserStatus;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  emailVerified?: boolean;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  phoneVerified?: boolean;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  tempPassword?: boolean;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  termsAccepted?: boolean;
+
+  @ApiPropertyOptional({ example: "550e8400-e29b-41d4-a716-446655440000" })
+  @IsOptional()
+  @IsUUID()
+  invitedBy?: string;
+
+  @ApiPropertyOptional({ example: "2026-01-01T09:00:00.000Z" })
+  @IsOptional()
+  @IsDateString()
+  invitedAt?: string;
+
+  @ApiPropertyOptional({ example: "2026-01-01T09:00:00.000Z" })
+  @IsOptional()
+  @IsDateString()
+  lastLoginAt?: string;
+
+  @ApiPropertyOptional({ example: "WKR4F8K2" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(12)
+  referralCode?: string;
 }
 
 export class ListInviteesDto {

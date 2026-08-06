@@ -115,10 +115,7 @@ export class SavedJobsController {
     status: HttpStatus.NOT_FOUND,
     description: "Talent profile not found",
   })
-  async unsave(
-    @Param() params: JobIdParamsDto,
-    @HttpUser() user: UserContext,
-  ) {
+  async unsave(@Param() params: JobIdParamsDto, @HttpUser() user: UserContext) {
     const dto: SaveJobDto = {
       userId: user.userId,
       jobId: params.id,

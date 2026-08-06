@@ -1,8 +1,4 @@
-import {
-  ApplicationStatus,
-  EmploymentType,
-  WorkPreference,
-} from "@/common";
+import { ApplicationStatus, EmploymentType, WorkPreference } from "@/common";
 
 export interface BulkClientSeed {
   email: string;
@@ -447,12 +443,9 @@ function buildClients(): BulkClientSeed[] {
           salaryMax,
           currency: currencyFor(i),
           skillsRequired: job.skills,
-          experienceRequired: [
-            "1+ years",
-            "2+ years",
-            "3+ years",
-            "5+ years",
-          ][i % 4],
+          experienceRequired: ["1+ years", "2+ years", "3+ years", "5+ years"][
+            i % 4
+          ],
           expiresInDays: 15 + (i % 40),
         },
       ],

@@ -64,6 +64,12 @@ export class User {
   @Column({ type: "varchar", length: 12, nullable: true, unique: true })
   referral_code: string;
 
+  @Column({ type: "boolean", default: false })
+  analytics_email_opt_in: boolean;
+
+  @Column({ type: "varchar", length: 2048, nullable: true })
+  avatar_url: string | null;
+
   @CreateDateColumn({ type: "timestamptz" })
   created_at: Date;
 

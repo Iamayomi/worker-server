@@ -46,6 +46,20 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     return entity ? this.toDomain(entity) : null;
   }
 
+  async searchByName(query: string, limit: number): Promise<TalentProfile[]> {
+    const entities = await this.talentProfileRepository
+      .createQueryBuilder("tp")
+      .where("tp.first_name ILIKE :q", { q: `%${query}%` })
+      .orWhere("tp.last_name ILIKE :q", { q: `%${query}%` })
+      .andWhere("tp.visibility = :visibility", {
+        visibility: ProfileVisibility.PUBLIC,
+      })
+      .orderBy("tp.created_at", "DESC")
+      .limit(limit)
+      .getMany();
+    return entities.map(entity => this.toDomain(entity));
+  }
+
   async save(profile: TalentProfile): Promise<TalentProfile> {
     const props = profile.snapshot();
     const entity = await this.talentProfileRepository.findOne({

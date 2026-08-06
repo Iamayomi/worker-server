@@ -2,10 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PostStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { PageRepository } from "@/infrastructure/database/content/page.repository";
-import {
-  ResponseBuilder,
-  createNotFoundError,
-} from "@/common/responses";
+import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { PageData } from "../interface/page.interface";
 

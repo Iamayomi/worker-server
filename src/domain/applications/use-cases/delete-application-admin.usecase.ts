@@ -10,9 +10,7 @@ export class DeleteApplicationAdminUseCase {
     DeleteApplicationAdminUseCase.name,
   );
 
-  constructor(
-    private readonly applicationRepo: ApplicationRepository,
-  ) {}
+  constructor(private readonly applicationRepo: ApplicationRepository) {}
 
   async execute(data: { id: string }): Promise<IApiResponse<null>> {
     try {

@@ -9,10 +9,7 @@ import { ListSavedJobsUseCase } from "./use-cases/list-saved-jobs.usecase";
 import { ListSavedJobIdsUseCase } from "./use-cases/list-saved-job-ids.usecase";
 
 @Module({
-  imports: [
-    InfrastructureModule,
-    TypeOrmModule.forFeature([SavedJobEntity]),
-  ],
+  imports: [InfrastructureModule, TypeOrmModule.forFeature([SavedJobEntity])],
   providers: [
     SavedJobRepository,
     SaveJobUseCase,

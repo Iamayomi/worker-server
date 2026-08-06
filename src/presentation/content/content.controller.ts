@@ -113,8 +113,7 @@ export class ContentController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: "Create a post (admin only)",
-    description:
-      "Creates a new content post. Restricted to admin roles.",
+    description: "Creates a new content post. Restricted to admin roles.",
   })
   @ApiBody({ type: CreatePostDto })
   @ApiResponse({
@@ -125,10 +124,7 @@ export class ContentController {
     status: HttpStatus.CONFLICT,
     description: "A post with this slug already exists",
   })
-  async createPost(
-    @Body() dto: CreatePostDto,
-    @HttpUser() user: UserContext,
-  ) {
+  async createPost(@Body() dto: CreatePostDto, @HttpUser() user: UserContext) {
     return this.createPostUseCase.execute({
       ...dto,
       authorId: user.userId,
@@ -168,8 +164,7 @@ export class ContentController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: "Delete a post (admin only)",
-    description:
-      "Soft-deletes a content post. Restricted to admin roles.",
+    description: "Soft-deletes a content post. Restricted to admin roles.",
   })
   @ApiResponse({
     status: HttpStatus.OK,

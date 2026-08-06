@@ -15,6 +15,10 @@ import { ApplicationsController } from "./applications/applications.controller";
 import { SavedJobsController } from "./saved-jobs/saved-jobs.controller";
 import { ContentController } from "./content/content.controller";
 import { ContentPageController } from "./content/content-page.controller";
+import { ChatController } from "./chat/chat.controller";
+import { SafetyController } from "./safety/safety.controller";
+import { FollowsController } from "./follows/follows.controller";
+import { AnalyticsController } from "./analytics/analytics.controller";
 
 @Module({
   imports: [InfrastructureModule, DomainModule],
@@ -33,6 +37,10 @@ import { ContentPageController } from "./content/content-page.controller";
     SavedJobsController,
     ContentController,
     ContentPageController,
+    ChatController,
+    SafetyController,
+    FollowsController,
+    AnalyticsController,
   ],
 })
 export class PresentationModule {}

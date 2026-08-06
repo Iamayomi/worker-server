@@ -39,6 +39,19 @@ export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile
     return entity ? this.toDomain(entity) : null;
   }
 
+  async searchByCompanyName(
+    query: string,
+    limit: number,
+  ): Promise<ClientProfile[]> {
+    const entities = await this.clientProfileRepository
+      .createQueryBuilder("cp")
+      .where("cp.company_name ILIKE :q", { q: `%${query}%` })
+      .orderBy("cp.created_at", "DESC")
+      .limit(limit)
+      .getMany();
+    return entities.map(entity => this.toDomain(entity));
+  }
+
   async save(profile: ClientProfile): Promise<ClientProfile> {
     const props = profile.snapshot();
     const entity = await this.clientProfileRepository.findOne({

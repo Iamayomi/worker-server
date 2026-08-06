@@ -94,7 +94,19 @@ export class ClamAVService implements IVirusScanner {
         error instanceof Error ? error : new Error(errorMessage),
       );
 
-      // In case of scan failure, block the upload for security
+      const failOpen = this.configService.get<boolean>(
+        "security.virus_scan.fail_open_on_unavailable",
+        { infer: true },
+      );
+      if (failOpen) {
+        this.logger.warn(
+          `ClamAV unavailable (${errorMessage}) - failing open for file`,
+          { file_name: fileName },
+        );
+        return { clean: true };
+      }
+
+      // When ClamAV is required, block the upload for security
       return { clean: false, error: errorMessage };
     }
   }

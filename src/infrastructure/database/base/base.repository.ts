@@ -371,6 +371,16 @@ export abstract class TypeOrmBaseRepository<
     return (result.affected || 0) > 0;
   }
 
+  /**
+   * Soft-delete by primary key (sets deleted_at on entities using BaseEntity).
+   */
+  async softDeleteById(id: ID): Promise<boolean> {
+    const result = await this.repository.softDelete({
+      id,
+    } as FindOptionsWhere<T>);
+    return (result.affected || 0) > 0;
+  }
+
   async delete(id: ID): Promise<boolean> {
     const result = await this.repository.delete({ id } as FindOptionsWhere<T>);
     return (result.affected || 0) > 0;

@@ -16,9 +16,7 @@ export class UnsaveJobUseCase {
     private readonly savedJobRepo: SavedJobRepository,
   ) {}
 
-  async execute(
-    data: SaveJobDto,
-  ): Promise<IApiResponse<{ saved: boolean }>> {
+  async execute(data: SaveJobDto): Promise<IApiResponse<{ saved: boolean }>> {
     try {
       const talent = await this.talentProfileRepo.findByUserId(data.userId);
       if (!talent || !talent.id) {

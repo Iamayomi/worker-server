@@ -23,6 +23,7 @@ import { GetClientProfileByIdUseCase } from "@/domain/client-profile/use-cases/g
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
+import { Public } from "@/common/decorators/auth.decorator";
 import { UserRole } from "@/common";
 import {
   ReviewClientVerificationDto,
@@ -68,9 +69,8 @@ export class ClientProfileController {
     return this.updateClientProfileUseCase.execute(dto, req.user.userId);
   }
 
+  @Public()
   @Get(":id")
-  @UseGuards(BearerTokenGuard)
-  @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiParam({ name: "id", description: "Client profile ID" })
   @ApiOperation({

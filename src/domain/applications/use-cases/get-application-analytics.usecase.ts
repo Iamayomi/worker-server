@@ -5,9 +5,7 @@ import { TalentProfileRepository } from "@/infrastructure/database/talent-profil
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
-import {
-  ApplicationAnalyticsData,
-} from "../interface/application.interface";
+import { ApplicationAnalyticsData } from "../interface/application.interface";
 
 const DEFAULT_CHART_DAYS = 14;
 

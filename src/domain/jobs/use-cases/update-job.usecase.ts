@@ -81,6 +81,7 @@ export class UpdateJobUseCase {
       if (data.salaryMin !== undefined) patch.salary_min = data.salaryMin;
       if (data.salaryMax !== undefined) patch.salary_max = data.salaryMax;
       if (data.currency !== undefined) patch.currency = data.currency;
+      if (data.cost !== undefined) patch.cost = data.cost;
       if (data.skillsRequired !== undefined)
         patch.skills_required = data.skillsRequired;
       if (data.experienceRequired !== undefined)
@@ -97,7 +98,9 @@ export class UpdateJobUseCase {
 
       const props = job.snapshot();
       const resolvedType =
-        patch.application_type ?? props.application_type ?? ApplicationType.EASY_APPLY;
+        patch.application_type ??
+        props.application_type ??
+        ApplicationType.EASY_APPLY;
       const resolvedEmail =
         patch.application_email !== undefined
           ? patch.application_email

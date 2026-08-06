@@ -108,6 +108,8 @@ export class User {
       invitedAt: this.props.invited_at,
       lastLoginAt: this.props.last_login_at,
       referralCode: this.props.referral_code,
+      analyticsEmailOptIn: this.props.analytics_email_opt_in ?? false,
+      avatarUrl: this.props.avatar_url,
       createdAt: this.props.created_at,
       updatedAt: this.props.updated_at,
     };

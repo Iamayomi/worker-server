@@ -53,8 +53,7 @@ export class UpdatePostUseCase {
       if (data.slug !== undefined) patch.slug = slugify(data.slug);
       if (data.excerpt !== undefined) patch.excerpt = data.excerpt;
       if (data.content !== undefined) patch.content = data.content;
-      if (data.coverImage !== undefined)
-        patch.cover_image = data.coverImage;
+      if (data.coverImage !== undefined) patch.cover_image = data.coverImage;
       if (data.category !== undefined) patch.category = data.category;
       if (data.tags !== undefined) patch.tags = data.tags;
 

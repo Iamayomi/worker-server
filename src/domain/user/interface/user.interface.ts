@@ -21,6 +21,8 @@ export interface UserProps {
   invited_at?: Date;
   last_login_at?: Date;
   referral_code?: string;
+  analytics_email_opt_in?: boolean;
+  avatar_url?: string;
   created_at: Date;
   updated_at: Date;
 }
@@ -40,6 +42,7 @@ export type UpdateUserData = Partial<
     | "invited_at"
     | "last_login_at"
     | "referral_code"
+    | "avatar_url"
   >
 >;
 
@@ -58,6 +61,8 @@ export interface UserData {
   invitedAt?: Date;
   lastLoginAt?: Date;
   referralCode?: string;
+  analyticsEmailOptIn: boolean;
+  avatarUrl?: string;
   createdAt: Date;
   updatedAt: Date;
 }

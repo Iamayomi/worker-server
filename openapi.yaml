@@ -1124,6 +1124,89 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Reset password with OTP
       tags: *ref_0
+  /api/v1/auth/change-password:
+    post:
+      description: |2-
+
+            **Change / Set Password Flow**
+
+            Updates the authenticated user's password.
+
+            **Process:**
+            1. If the account already has a password, `current_password` is required and verified
+            2. If the account was created via Google (no password yet), `current_password` is omitted
+               and a password is set so the user can also sign in with email and password
+            3. Hashes and stores the new password
+
+            **Security:**
+            - Requires a valid access token
+            - Current password must match when one already exists
+            
+      operationId: AuthController_changePassword
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+      responses:
+        '200':
+          description: Password updated successfully
+        '400':
+          description: Current password is incorrect or required
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Change or set password
+      tags: *ref_0
   /api/v1/auth/verify-email:
     post:
       description: |2-
@@ -1602,15 +1685,6 @@ paths:
         user.
       operationId: UserController_getMyInvitees
       parameters:
-        - name: accountType
-          required: false
-          in: query
-          schema:
-            type: string
-            enum:
-              - talent
-              - client
-              - admin
         - name: page
           required: false
           in: query
@@ -2300,7 +2374,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ActivateUserBodyDto'
+              $ref: '#/components/schemas/ActivateUserDto'
       responses:
         '200':
           description: ''
@@ -2750,6 +2824,84 @@ paths:
       security: *ref_4
       summary: Upload document (PDF, image)
       tags: *ref_5
+  /api/v1/upload/chat:
+    post:
+      description: >-
+        Uploads a file to attach to a chat message and returns its URL and
+        metadata. Supports images, PDF, Office docs, text and ZIP up to 20MB.
+      operationId: UploadController_uploadChatFile
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: >-
+                    File to attach (images, PDF, Word, Excel, PowerPoint, CSV,
+                    TXT, RTF, ZIP) - Max 20MB
+      responses:
+        '200':
+          description: File uploaded successfully
+        '400':
+          description: Invalid file type or size
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_4
+      summary: Upload a chat attachment
+      tags: *ref_5
   /api/v1/upload/cv:
     post:
       description: >-
@@ -2972,6 +3124,142 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security: *ref_6
       summary: Get unread notification count
+      tags: *ref_7
+  /api/v1/notifications/preferences:
+    get:
+      operationId: NotificationsController_getPreferences
+      parameters: []
+      responses:
+        '200':
+          description: Notification preferences retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_6
+      summary: Get my notification preferences
+      tags: *ref_7
+    patch:
+      description: >-
+        Merges the supplied category x channel toggles with the user's existing
+        preferences.
+      operationId: NotificationsController_updatePreferences
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationPreferencesDto'
+      responses:
+        '200':
+          description: Notification preferences updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_6
+      summary: Update my notification preferences
       tags: *ref_7
   /api/v1/notifications/{id}/read:
     patch:
@@ -3759,8 +4047,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security:
-        - bearer: []
       summary: Get client profile by ID
       tags: *ref_9
   /api/v1/client-profiles/verification:
@@ -4155,6 +4441,13 @@ paths:
           schema:
             example: engineer
             type: string
+        - name: clientProfileId
+          required: false
+          in: query
+          description: Filter by client profile id (company)
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
         - name: category
           required: false
           in: query
@@ -4462,6 +4755,13 @@ paths:
           description: Search keyword
           schema:
             example: engineer
+            type: string
+        - name: clientProfileId
+          required: false
+          in: query
+          description: Filter by client profile id (company)
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
             type: string
         - name: category
           required: false
@@ -4917,8 +5217,9 @@ paths:
   /api/v1/jobs/by-slug/{slug}:
     get:
       description: >-
-        Retrieves a single published job listing by its URL slug. Accessible
-        without authentication.
+        Retrieves a single published job listing by its URL slug. Non-published
+        jobs are only returned to the client that owns them. Accessible without
+        authentication.
       operationId: JobsController_getJobBySlug
       parameters:
         - name: slug
@@ -4987,6 +5288,7 @@ paths:
     get:
       description: >-
         Retrieves a single published job listing by its unique identifier.
+        Non-published jobs are only returned to the client that owns them.
         Accessible without authentication.
       operationId: JobsController_getJob
       parameters:
@@ -5198,8 +5500,8 @@ paths:
     post:
       description: >-
         Submits an application to a published job. Authenticated talents apply
-        directly; guests may pass a `signup` payload to create an account and
-        apply in one step.
+        with their profile; guests may provide a `signup` payload to create a
+        talent account and apply in one step.
       operationId: ApplicationsController_apply
       parameters:
         - name: id
@@ -5224,11 +5526,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          description: Authentication required
         '403':
           description: Forbidden
           content:
@@ -5473,7 +5771,6 @@ paths:
         - name: accountType
           required: false
           in: query
-          description: Filter by the applicant's account type
           schema:
             type: string
             enum:
@@ -5483,9 +5780,9 @@ paths:
         - name: query
           required: false
           in: query
-          description: Search by job title, applicant email or company
+          description: Search by job title, applicant email or company name
           schema:
-            example: engineer
+            example: Engineer
             type: string
         - name: page
           required: false
@@ -6118,6 +6415,300 @@ paths:
         - bearer: []
       summary: Accept an offer
       tags: *ref_14
+  /api/v1/saved-jobs:
+    get:
+      description: >-
+        Returns the authenticated talent's saved jobs (newest first) with full
+        listing data and pagination.
+      operationId: SavedJobsController_list
+      parameters:
+        - name: page
+          required: false
+          in: query
+          description: Page number
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: number
+      responses:
+        '200':
+          description: Saved jobs retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_15
+        - bearer: []
+      summary: List saved jobs
+      tags: &ref_16
+        - Saved Jobs
+  /api/v1/saved-jobs/ids:
+    get:
+      description: >-
+        Returns the IDs of every job the authenticated talent has saved, for
+        rendering save-button state.
+      operationId: SavedJobsController_listIds
+      parameters: []
+      responses:
+        '200':
+          description: Saved job ids retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_15
+      summary: List saved job ids
+      tags: *ref_16
+  /api/v1/saved-jobs/{id}:
+    post:
+      description: >-
+        Bookmarks a job for the authenticated talent. Idempotent — saving an
+        already-saved job succeeds.
+      operationId: SavedJobsController_save
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Job ID to save
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '201':
+          description: Job saved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Talent profile or job not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_15
+      summary: Save a job
+      tags: *ref_16
+    delete:
+      description: >-
+        Removes a job bookmark for the authenticated talent. Idempotent —
+        removing an unsaved job succeeds.
+      operationId: SavedJobsController_unsave
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Job ID to remove
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Job removed from saved jobs
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Talent profile not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_15
+      summary: Unsave a job
+      tags: *ref_16
   /api/v1/content/posts:
     get:
       description: >-
@@ -6242,7 +6833,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: List published posts
-      tags: &ref_15
+      tags: &ref_17
         - Content
     post:
       description: Creates a new content post. Restricted to admin roles.
@@ -6310,7 +6901,7 @@ paths:
       security:
         - bearer: []
       summary: Create a post (admin only)
-      tags: *ref_15
+      tags: *ref_17
   /api/v1/content/posts/admin:
     get:
       description: >-
@@ -6437,7 +7028,7 @@ paths:
       security:
         - bearer: []
       summary: List all posts (admin only)
-      tags: *ref_15
+      tags: *ref_17
   /api/v1/content/posts/by-slug/{slug}:
     get:
       description: >-
@@ -6505,7 +7096,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get a post by slug
-      tags: *ref_15
+      tags: *ref_17
   /api/v1/content/posts/{id}:
     patch:
       description: Updates an existing content post. Only provided fields are patched.
@@ -6579,7 +7170,7 @@ paths:
       security:
         - bearer: []
       summary: Update a post (admin only)
-      tags: *ref_15
+      tags: *ref_17
     delete:
       description: Soft-deletes a content post. Restricted to admin roles.
       operationId: ContentController_deletePost
@@ -6646,7 +7237,7 @@ paths:
       security:
         - bearer: []
       summary: Delete a post (admin only)
-      tags: *ref_15
+      tags: *ref_17
   /api/v1/content/pages/by-slug/{slug}:
     get:
       description: >-
@@ -6714,7 +7305,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get a page by slug
-      tags: &ref_16
+      tags: &ref_18
         - Content
   /api/v1/content/pages/admin:
     get:
@@ -6812,7 +7403,7 @@ paths:
       security:
         - bearer: []
       summary: List all pages (admin only)
-      tags: *ref_16
+      tags: *ref_18
   /api/v1/content/pages:
     post:
       description: Creates a new CMS page. Restricted to admin roles.
@@ -6880,7 +7471,7 @@ paths:
       security:
         - bearer: []
       summary: Create a page (admin only)
-      tags: *ref_16
+      tags: *ref_18
   /api/v1/content/pages/{id}:
     patch:
       description: Updates an existing CMS page. Only provided fields are patched.
@@ -6954,7 +7545,7 @@ paths:
       security:
         - bearer: []
       summary: Update a page (admin only)
-      tags: *ref_16
+      tags: *ref_18
     delete:
       description: Soft-deletes a CMS page. Restricted to admin roles.
       operationId: ContentPageController_deletePage
@@ -7021,7 +7612,3315 @@ paths:
       security:
         - bearer: []
       summary: Delete a page (admin only)
-      tags: *ref_16
+      tags: *ref_18
+  /api/v1/chat/people/search:
+    get:
+      description: >-
+        Returns people the caller is allowed to message: clients see talents,
+        talents see clients, admins see talents. Matches by name, company or
+        email.
+      operationId: ChatController_searchPeople
+      parameters:
+        - name: q
+          required: true
+          in: query
+          description: Search term matching name, company or email
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching people
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_19
+        - bearer: []
+      summary: Search people to message
+      tags: &ref_20
+        - Chat
+  /api/v1/chat/conversations:
+    post:
+      description: >-
+        Starts a direct conversation between the authenticated user and one
+        other user, optionally scoped to a job. Reuses an existing conversation
+        between the same parties.
+      operationId: ChatController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationDto'
+      responses:
+        '201':
+          description: Conversation created
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Participant or job not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_19
+      summary: Create a conversation
+      tags: *ref_20
+    get:
+      description: >-
+        Returns the authenticated user's conversations (newest activity first)
+        with the other party, last message preview and unread count.
+      operationId: ChatController_list
+      parameters:
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 20
+            type: number
+      responses:
+        '200':
+          description: Conversations retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_19
+      summary: List my conversations
+      tags: *ref_20
+  /api/v1/chat/conversations/unread-count:
+    get:
+      description: >-
+        Returns the total number of messages across the authenticated user's
+        conversations that they have not yet read.
+      operationId: ChatController_unreadCount
+      parameters: []
+      responses:
+        '200':
+          description: Unread count retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_19
+      summary: Get unread message count
+      tags: *ref_20
+  /api/v1/chat/conversations/{id}/messages:
+    get:
+      description: >-
+        Returns messages for a conversation (oldest first), paginated with a
+        `beforeId` cursor for loading history.
+      operationId: ChatController_listMessages
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+        - name: beforeId
+          required: false
+          in: query
+          description: 'Cursor: returns messages created before the given message ID'
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 50
+            type: number
+      responses:
+        '200':
+          description: Messages retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Not a participant of this conversation
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_19
+      summary: List messages in a conversation
+      tags: *ref_20
+    post:
+      description: >-
+        Persists a message in the conversation, updates the last-message
+        preview, marks the sender's copy as read and pushes the message to
+        connected participants in real time.
+      operationId: ChatController_sendMessage
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageDto'
+      responses:
+        '201':
+          description: Message sent
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Not a participant of this conversation
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_19
+      summary: Send a message
+      tags: *ref_20
+  /api/v1/chat/conversations/{id}/read:
+    patch:
+      description: >-
+        Sets the authenticated user's last-read timestamp to now, clearing the
+        unread count for this conversation.
+      operationId: ChatController_markRead
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Conversation marked as read
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_19
+      summary: Mark conversation as read
+      tags: *ref_20
+  /api/v1/chat/conversations/{id}:
+    get:
+      description: >-
+        Returns a single conversation with its participants and optional job
+        context. Only accessible to participants.
+      operationId: ChatController_getConversation
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Conversation retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Conversation not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_19
+      summary: Get conversation
+      tags: *ref_20
+  /api/v1/safety/reports:
+    post:
+      description: |2-
+
+            **Report User Flow**
+
+            Lets an authenticated user file a report against another user for a
+            specific reason (spam, harassment, scam, inappropriate content, other)
+            with an optional description.
+
+            - A user cannot report themselves.
+            - Duplicate open reports against the same user are rejected.
+            - Reports are queued for admin review.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `400`: Reporting yourself, or invalid reason
+            - `404`: Reported user not found
+            - `409`: An open report already exists for this user
+            - `500`: Internal server error
+            
+      operationId: SafetyController_reportUser
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReportBodyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Report a user
+      tags: &ref_21
+        - Trust & Safety
+    get:
+      description: |2-
+
+            **Report Review Flow**
+
+            Returns all user reports with reporter/reported emails, paginated and
+            filterable by status, reason, action and email.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `500`: Internal server error
+            
+      operationId: SafetyController_listReports
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending
+              - under_review
+              - resolved
+              - dismissed
+        - name: reason
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - spam
+              - harassment
+              - scam
+              - inappropriate_content
+              - other
+        - name: action
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - none
+              - warning
+              - suspension
+              - ban
+        - name: reportedEmail
+          required: false
+          in: query
+          schema:
+            example: user@example.com
+            type: string
+        - name: reporterEmail
+          required: false
+          in: query
+          schema:
+            example: reporter@example.com
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List user reports (admin)
+      tags: *ref_21
+  /api/v1/safety/reports/{id}:
+    patch:
+      description: |2-
+
+            **Report Resolution Flow**
+
+            Admins review a report and resolve or dismiss it. Resolving with an
+            action applies it to the reported user:
+
+            - `warning`: Records a formal warning (no status change)
+            - `suspension`: Suspends the reported account
+            - `ban`: Blocks the reported account
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `404`: Report not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_reviewReport
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReportBodyDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Review a report (admin)
+      tags: *ref_21
+  /api/v1/safety/blocks:
+    post:
+      description: |2-
+
+            **Block User Flow**
+
+            Blocks a specific user from contacting the authenticated user. Blocked
+            users cannot start conversations or send messages to the blocker.
+
+            - A user cannot block themselves.
+            - Blocking is idempotent (re-blocking returns the existing block).
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `400`: Blocking yourself
+            - `404`: Blocked user not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_blockUser
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockUserBodyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Block a user
+      tags: *ref_21
+    get:
+      description: |2-
+
+            **Blocked Users Flow**
+
+            Returns the users the authenticated user has blocked, paginated.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `500`: Internal server error
+            
+      operationId: SafetyController_listBlocked
+      parameters:
+        - name: blockerEmail
+          required: false
+          in: query
+          schema:
+            example: blocker@example.com
+            type: string
+        - name: blockedEmail
+          required: false
+          in: query
+          schema:
+            example: blocked@example.com
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List users I blocked
+      tags: *ref_21
+  /api/v1/safety/blocks/{blockedId}:
+    delete:
+      description: |2-
+
+            **Unblock Flow**
+
+            Removes a block the authenticated user placed on another user.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `404`: No block exists between these users
+            - `500`: Internal server error
+            
+      operationId: SafetyController_unblockUser
+      parameters:
+        - name: blockedId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Unblock a user
+      tags: *ref_21
+  /api/v1/safety/blocks/admin:
+    get:
+      description: |2-
+
+            **Admin Block Management**
+
+            Returns every user block with both user emails, paginated and filterable
+            by blocker or blocked email.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `500`: Internal server error
+            
+      operationId: SafetyController_listAllBlocks
+      parameters:
+        - name: blockerEmail
+          required: false
+          in: query
+          schema:
+            example: blocker@example.com
+            type: string
+        - name: blockedEmail
+          required: false
+          in: query
+          schema:
+            example: blocked@example.com
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List all user blocks (admin)
+      tags: *ref_21
+  /api/v1/safety/blocks/admin/{id}:
+    delete:
+      description: |2-
+
+            **Admin Unblock Flow**
+
+            Removes any block across the platform by block id.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `404`: Block not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_removeBlock
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Remove a block (admin)
+      tags: *ref_21
+  /api/v1/safety/audit-logs:
+    get:
+      description: |2-
+
+            **Audit Trail**
+
+            Returns paginated security and admin-action logs, filterable by actor,
+            action, target type, severity and date range.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `500`: Internal server error
+            
+      operationId: SafetyController_listAuditLogs
+      parameters:
+        - name: actorId
+          required: false
+          in: query
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+        - name: action
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - user_reported
+              - report_reviewed
+              - user_blocked
+              - user_unblocked
+              - user_suspended
+              - user_activated
+              - user_banned
+              - content_reported
+              - content_reviewed
+              - content_removed
+              - fraud_signal_reviewed
+              - accounts_merged
+              - login
+              - logout
+              - failed_login
+              - password_reset
+        - name: targetType
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - user
+              - report
+              - block
+              - content
+              - message
+              - fraud_signal
+              - account
+        - name: severity
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - info
+              - warning
+              - critical
+        - name: actorEmail
+          required: false
+          in: query
+          schema:
+            example: admin@example.com
+            type: string
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-08-01'
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            example: '2026-08-06'
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 20
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List audit logs (admin)
+      tags: *ref_21
+  /api/v1/safety/content-reports:
+    post:
+      description: |2-
+
+            **Report Content Flow**
+
+            Lets an authenticated user report a post, page or message for violating
+            content guidelines.
+
+            - Duplicate open reports against the same content are rejected.
+            - Reports are queued for moderation review.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `404`: Content not found
+            - `409`: An open report already exists for this content
+            - `500`: Internal server error
+            
+      operationId: SafetyController_reportContent
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContentReportBodyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Report content
+      tags: *ref_21
+    get:
+      description: |2-
+
+            **Moderation Queue**
+
+            Returns all content reports, paginated and filterable by status, target
+            type, reason and reporter email.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `500`: Internal server error
+            
+      operationId: SafetyController_listContentReports
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending
+              - under_review
+              - resolved
+              - dismissed
+        - name: targetType
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - post
+              - page
+              - message
+              - comment
+        - name: reason
+          required: false
+          in: query
+          schema:
+            example: spam
+            type: string
+        - name: reporterEmail
+          required: false
+          in: query
+          schema:
+            example: reporter@example.com
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List content reports (admin)
+      tags: *ref_21
+  /api/v1/safety/content-reports/{id}:
+    patch:
+      description: |2-
+
+            **Moderation Resolution**
+
+            Admins review a content report and resolve or dismiss it. Resolving with
+            the `removed` action soft-deletes the reported content.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `404`: Report not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_reviewContentReport
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewContentReportBodyDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Review a content report (admin)
+      tags: *ref_21
+  /api/v1/safety/account-links:
+    post:
+      description: |2-
+
+            **Account Fingerprint**
+
+            Records a device, IP, phone or email fingerprint for the authenticated
+            user. Used to detect duplicate or fraudulent accounts.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `500`: Internal server error
+            
+      operationId: SafetyController_recordAccountLink
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordAccountLinkBodyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Record an account fingerprint
+      tags: *ref_21
+  /api/v1/safety/duplicates:
+    get:
+      description: |2-
+
+            **Duplicate Detection**
+
+            Returns groups of accounts sharing an email, phone, device or IP
+            fingerprint so admins can identify and merge duplicates.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `500`: Internal server error
+            
+      operationId: SafetyController_detectDuplicates
+      parameters:
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Detect duplicate accounts (admin)
+      tags: *ref_21
+  /api/v1/safety/duplicates/merge:
+    post:
+      description: |2-
+
+            **Account Merge**
+
+            Merges a duplicate account into a primary account. Fingerprint links are
+            re-assigned to the primary and the duplicate account is blocked.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `404`: Account not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_mergeAccounts
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeAccountsBodyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Merge duplicate accounts (admin)
+      tags: *ref_21
+  /api/v1/safety/fraud-signals:
+    post:
+      description: |2-
+
+            **Fraud Signal**
+
+            Manually records a suspicious-activity signal against a user and returns
+            the user's updated risk score.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `404`: User not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_recordFraudSignal
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordFraudSignalBodyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Record a fraud signal (admin)
+      tags: *ref_21
+    get:
+      description: |2-
+
+            **Fraud Queue**
+
+            Returns all fraud signals, paginated and filterable by status, severity,
+            signal type and user.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `500`: Internal server error
+            
+      operationId: SafetyController_listFraudSignals
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - open
+              - reviewed
+              - dismissed
+        - name: severity
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - low
+              - medium
+              - high
+              - critical
+        - name: signalType
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - multiple_accounts
+              - suspicious_login
+              - new_device
+              - velocity
+              - ip_mismatch
+              - proxy_vpn
+              - bulk_action
+        - name: userId
+          required: false
+          in: query
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List fraud signals (admin)
+      tags: *ref_21
+  /api/v1/safety/fraud-signals/risk/{id}:
+    get:
+      description: |2-
+
+            **Risk Score**
+
+            Computes a weighted risk score for a user from their open fraud signals.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `404`: User not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_getFraudRiskScore
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get a user's fraud risk score (admin)
+      tags: *ref_21
+  /api/v1/safety/fraud-signals/{id}:
+    patch:
+      description: |2-
+
+            **Fraud Review**
+
+            Admins review a fraud signal and mark it reviewed or dismissed. The
+            review is recorded in the audit trail.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `403`: Requires admin role
+            - `404`: Fraud signal not found
+            - `500`: Internal server error
+            
+      operationId: SafetyController_reviewFraudSignal
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewFraudSignalBodyDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Review a fraud signal (admin)
+      tags: *ref_21
+  /api/v1/follows/{followedUserId}:
+    post:
+      description: |2-
+
+            **Follow Flow**
+
+            Follows another user (talent, client or company). Following is generic —
+            any authenticated user can follow any other user.
+
+            - A user cannot follow themselves.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `400`: Following yourself
+            - `404`: Followed user not found
+            - `500`: Internal server error
+            
+      operationId: FollowsController_followUser
+      parameters:
+        - name: followedUserId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_22
+        - bearer: []
+      summary: Follow a user
+      tags: &ref_23
+        - Follows
+    delete:
+      description: |2-
+
+            **Unfollow Flow**
+
+            Removes the authenticated user's follow on another user.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `404`: Followed user not found
+            - `500`: Internal server error
+            
+      operationId: FollowsController_unfollowUser
+      parameters:
+        - name: followedUserId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_22
+      summary: Unfollow a user
+      tags: *ref_23
+  /api/v1/follows/status/{followedUserId}:
+    get:
+      description: |2-
+
+            **Follow Status Flow**
+
+            Returns whether the authenticated user follows the target user, plus the
+            target's follower and following counts.
+
+            **Error Handling:**
+            - `401`: Missing or invalid bearer token
+            - `500`: Internal server error
+            
+      operationId: FollowsController_getFollowStatus
+      parameters:
+        - name: followedUserId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_22
+      summary: Get follow status for a user
+      tags: *ref_23
+  /api/v1/follows/following:
+    get:
+      description: |2-
+
+            **Following List**
+
+            Returns the users the authenticated user follows, paginated.
+            
+      operationId: FollowsController_listFollowing
+      parameters:
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 20
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_22
+      summary: List users I follow
+      tags: *ref_23
+  /api/v1/follows/followers:
+    get:
+      description: |2-
+
+            **Followers List**
+
+            Returns the users following the authenticated user, paginated.
+            
+      operationId: FollowsController_listFollowers
+      parameters:
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 20
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_22
+      summary: List my followers
+      tags: *ref_23
+  /api/v1/analytics/events:
+    post:
+      description: |2-
+
+            Records a view event (profile view, resume download or job view).
+            Fire-and-forget tracking endpoint used by the web clients.
+
+            - Self-views (owning your own profile/job) are ignored.
+            - Duplicate events from the same actor within an hour are ignored.
+            - Works anonymously or with an optional bearer token.
+            
+      operationId: AnalyticsController_recordEvent
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordAnalyticsEventDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Record an analytics event
+      tags: &ref_24
+        - Analytics
+  /api/v1/analytics/talent:
+    get:
+      description: |2-
+
+            Returns profile views, resume downloads, job matches, applications and
+            interview/response rates for the authenticated talent, with platform
+            averages for benchmarking.
+            
+      operationId: AnalyticsController_talentAnalytics
+      parameters:
+        - name: days
+          required: false
+          in: query
+          description: Chart window in days (default 30)
+          schema:
+            example: 30
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Talent analytics
+      tags: *ref_24
+  /api/v1/analytics/client:
+    get:
+      description: |2-
+
+            Returns job views, application rate, hiring funnel, time-to-hire,
+            cost-per-hire and quality-of-hire for the authenticated client.
+            
+      operationId: AnalyticsController_clientAnalytics
+      parameters:
+        - name: days
+          required: false
+          in: query
+          description: Chart window in days (default 30)
+          schema:
+            example: 30
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Client analytics
+      tags: *ref_24
+  /api/v1/analytics/hire-ratings:
+    post:
+      description: |2-
+
+            Lets a client rate an accepted application from 1–5 with an optional
+            review. Only the client that owns the application's job can rate, and
+            each application can only be rated once.
+            
+      operationId: AnalyticsController_createHireRating
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHireRatingDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Rate a hire (quality of hire)
+      tags: *ref_24
+  /api/v1/analytics/preferences:
+    get:
+      description: Returns the current weekly email opt-in state.
+      operationId: AnalyticsController_getPreferences
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get analytics preferences
+      tags: *ref_24
+    patch:
+      description: Toggles the weekly analytics summary email opt-in.
+      operationId: AnalyticsController_updatePreferences
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAnalyticsPreferencesDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Update analytics preferences
+      tags: *ref_24
 info:
   title: Worker Server API
   description: |-
@@ -7276,7 +11175,7 @@ components:
           type: number
           example: 5
         skills:
-          example: &ref_17
+          example: &ref_25
             - TypeScript
             - Node.js
             - React
@@ -7294,7 +11193,7 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: &ref_18
+          enum: &ref_26
             - full-time
             - part-time
             - contract
@@ -7305,7 +11204,7 @@ components:
         workPreference:
           type: string
           example: remote
-          enum: &ref_19
+          enum: &ref_27
             - remote
             - on-site
             - hybrid
@@ -7489,7 +11388,7 @@ components:
           type: number
           example: 5
         skills:
-          example: *ref_17
+          example: *ref_25
           type: array
           items:
             type: string
@@ -7504,12 +11403,12 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: *ref_18
+          enum: *ref_26
           maxLength: 50
         workPreference:
           type: string
           example: remote
-          enum: *ref_19
+          enum: *ref_27
           maxLength: 50
         resumeUrl:
           type: string
@@ -7634,6 +11533,24 @@ components:
         - otp
         - email
         - new_password
+    ChangePasswordDto:
+      type: object
+      properties:
+        current_password:
+          type: string
+          description: >-
+            Current password. Required only when the account already has a
+            password. Omit for social (Google) accounts to set a password for
+            the first time.
+          example: CurrentPass123!
+        new_password:
+          type: string
+          description: New password (min 8, max 128 characters)
+          example: NewPassword123!
+          minLength: 8
+          maxLength: 128
+      required:
+        - new_password
     VerifyEmailDto:
       type: object
       properties:
@@ -7751,12 +11668,14 @@ components:
         reason:
           type: string
           example: Violation of terms of service
-    ActivateUserBodyDto:
+    ActivateUserDto:
       type: object
       properties:
         userId:
           type: string
           example: 550e8400-e29b-41d4-a716-446655440000
+      required:
+        - userId
     UpdateUserAdminDto:
       type: object
       properties:
@@ -7805,7 +11724,7 @@ components:
           example: true
         tempPassword:
           type: boolean
-          example: false
+          example: true
         termsAccepted:
           type: boolean
           example: true
@@ -7814,13 +11733,41 @@ components:
           example: 550e8400-e29b-41d4-a716-446655440000
         invitedAt:
           type: string
-          example: '2026-07-01T10:00:00.000Z'
+          example: '2026-01-01T09:00:00.000Z'
         lastLoginAt:
           type: string
-          example: '2026-07-15T10:00:00.000Z'
+          example: '2026-01-01T09:00:00.000Z'
         referralCode:
           type: string
-          example: REF-2026-0001
+          example: WKR4F8K2
+    ChannelPreferenceDto:
+      type: object
+      properties:
+        inApp:
+          type: boolean
+          description: Deliver in-app notifications for this category
+          example: true
+        email:
+          type: boolean
+          description: Deliver email notifications for this category
+          example: true
+        push:
+          type: boolean
+          description: Deliver push notifications for this category
+          example: true
+    UpdateNotificationPreferencesDto:
+      type: object
+      properties:
+        applications:
+          $ref: '#/components/schemas/ChannelPreferenceDto'
+        offers:
+          $ref: '#/components/schemas/ChannelPreferenceDto'
+        jobs:
+          $ref: '#/components/schemas/ChannelPreferenceDto'
+        system:
+          $ref: '#/components/schemas/ChannelPreferenceDto'
+        auth:
+          $ref: '#/components/schemas/ChannelPreferenceDto'
     RegisterDeviceTokenDto:
       type: object
       properties:
@@ -8084,6 +12031,9 @@ components:
             - aed
             - sar
           example: usd
+        cost:
+          type: number
+          example: 1500
         skillsRequired:
           example:
             - Node.js
@@ -8104,6 +12054,24 @@ components:
             - filled
             - expired
           example: draft
+        applicationType:
+          type: string
+          enum:
+            - easy_apply
+            - email
+            - external_link
+          example: easy_apply
+          description: >-
+            How applicants apply: in-app (easy_apply), email, or an external
+            link. Defaults to easy_apply.
+        applicationEmail:
+          type: string
+          example: jobs@acme.com
+          description: Required when applicationType is email.
+        applicationExternalUrl:
+          type: string
+          example: https://acme.com/careers
+          description: Required when applicationType is external_link.
         expiresAt:
           type: string
           example: '2026-12-31'
@@ -8180,6 +12148,9 @@ components:
             - aed
             - sar
           example: usd
+        cost:
+          type: number
+          example: 1500
         skillsRequired:
           example:
             - Node.js
@@ -8198,21 +12169,24 @@ components:
             - closed
             - filled
             - expired
+        applicationType:
+          type: string
+          enum:
+            - easy_apply
+            - email
+            - external_link
+        applicationEmail:
+          type: string
+          example: jobs@acme.com
+        applicationExternalUrl:
+          type: string
+          example: https://acme.com/careers
         expiresAt:
           type: string
           example: '2026-12-31'
-    LazySignupDto:
+    ApplySignupDto:
       type: object
       properties:
-        email:
-          type: string
-          example: talent@example.com
-        firstName:
-          type: string
-          example: Jane
-        lastName:
-          type: string
-          example: Doe
         password:
           type: string
           example: strong-password
@@ -8220,14 +12194,26 @@ components:
           type: boolean
           example: true
       required:
-        - email
-        - firstName
-        - lastName
         - password
         - termsAccepted
     ApplyJobDto:
       type: object
       properties:
+        applicantFirstName:
+          type: string
+          example: Jane
+        applicantLastName:
+          type: string
+          example: Doe
+        applicantEmail:
+          type: string
+          example: talent@example.com
+        applicantPhone:
+          type: string
+          example: '+2348000000000'
+        yearsOfExperience:
+          type: number
+          example: 4
         coverLetter:
           type: string
           example: I would love to join your team...
@@ -8263,7 +12249,11 @@ components:
             Only required for guests. Creates the account and applies in one
             step.
           allOf:
-            - $ref: '#/components/schemas/LazySignupDto'
+            - $ref: '#/components/schemas/ApplySignupDto'
+      required:
+        - applicantFirstName
+        - applicantLastName
+        - applicantEmail
     UpdateApplicationStatusDto:
       type: object
       properties:
@@ -8443,3 +12433,253 @@ components:
             - draft
             - published
             - archived
+    CreateConversationDto:
+      type: object
+      properties:
+        participantIds:
+          description: Target user IDs
+          type: array
+          items:
+            type: string
+        participantEmails:
+          description: Target user emails
+          type: array
+          items:
+            type: string
+        jobId:
+          type: string
+          description: Optional job to scope the conversation
+    SendMessageDto:
+      type: object
+      properties:
+        body:
+          type: string
+          description: Message body
+        attachmentUrl:
+          type: string
+          description: Attachment URL
+        attachmentName:
+          type: string
+          description: Attachment file name
+        attachmentSize:
+          type: number
+          description: Attachment file size in bytes
+        attachmentType:
+          type: string
+          description: Attachment MIME type
+    CreateReportBodyDto:
+      type: object
+      properties:
+        reportedId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        reason:
+          type: string
+          enum:
+            - spam
+            - harassment
+            - scam
+            - inappropriate_content
+            - other
+        description:
+          type: string
+          example: They kept sending spam job links.
+      required:
+        - reportedId
+        - reason
+    ReviewReportBodyDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - pending
+            - under_review
+            - resolved
+            - dismissed
+        action:
+          type: string
+          enum:
+            - none
+            - warning
+            - suspension
+            - ban
+        adminNote:
+          type: string
+          example: Suspended for repeated harassment.
+      required:
+        - status
+    BlockUserBodyDto:
+      type: object
+      properties:
+        blockedId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        reason:
+          type: string
+          example: Harassing messages
+      required:
+        - blockedId
+    CreateContentReportBodyDto:
+      type: object
+      properties:
+        targetType:
+          type: string
+          enum:
+            - post
+            - page
+            - message
+            - comment
+        targetId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        reason:
+          type: string
+          example: Spam
+        description:
+          type: string
+          example: This post contains misleading job links.
+      required:
+        - targetType
+        - targetId
+        - reason
+    ReviewContentReportBodyDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - pending
+            - under_review
+            - resolved
+            - dismissed
+        action:
+          type: string
+          enum:
+            - none
+            - removed
+            - warning
+        adminNote:
+          type: string
+          example: Removed for violating guidelines.
+      required:
+        - status
+    RecordAccountLinkBodyDto:
+      type: object
+      properties:
+        linkType:
+          type: string
+          enum:
+            - email
+            - phone
+            - device
+            - ip
+        linkValue:
+          type: string
+          example: 127.0.0.1
+      required:
+        - linkType
+        - linkValue
+    MergeAccountsBodyDto:
+      type: object
+      properties:
+        primaryUserId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        duplicateUserId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+      required:
+        - primaryUserId
+        - duplicateUserId
+    RecordFraudSignalBodyDto:
+      type: object
+      properties:
+        userId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        signalType:
+          type: string
+          enum:
+            - multiple_accounts
+            - suspicious_login
+            - new_device
+            - velocity
+            - ip_mismatch
+            - proxy_vpn
+            - bulk_action
+        severity:
+          type: string
+          enum:
+            - low
+            - medium
+            - high
+            - critical
+        description:
+          type: string
+          example: Rapid bulk job applications detected.
+        metadata:
+          type: object
+      required:
+        - userId
+        - signalType
+    ReviewFraudSignalBodyDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - open
+            - reviewed
+            - dismissed
+        adminNote:
+          type: string
+          example: Confirmed as false positive.
+      required:
+        - status
+    RecordAnalyticsEventDto:
+      type: object
+      properties:
+        eventType:
+          type: string
+          enum:
+            - profile_view
+            - resume_download
+            - job_view
+        targetType:
+          type: string
+          enum:
+            - talent_profile
+            - job
+        targetId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+      required:
+        - eventType
+        - targetType
+        - targetId
+    CreateHireRatingDto:
+      type: object
+      properties:
+        applicationId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        rating:
+          type: number
+          example: 5
+          minimum: 1
+          maximum: 5
+        review:
+          type: string
+          example: Great candidate, would hire again.
+      required:
+        - applicationId
+        - rating
+    UpdateAnalyticsPreferencesDto:
+      type: object
+      properties:
+        weeklyEmailOptIn:
+          type: boolean
+          example: true
+      required:
+        - weeklyEmailOptIn

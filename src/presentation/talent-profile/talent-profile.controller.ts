@@ -7,6 +7,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -21,7 +22,13 @@ import { UpdateTalentProfileUseCase } from "@/domain/talent-profile/use-cases/up
 import { GetTalentProfileByIdUseCase } from "@/domain/talent-profile/use-cases/get-talent-profile-by-id.usecase";
 import { UpdateTalentProfileVisibilityUseCase } from "@/domain/talent-profile/use-cases/update-talent-profile-visibility.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
-import { HttpUserId } from "@/common/decorators/auth.decorator";
+import {
+  HttpUserId,
+  HttpUser,
+  Public,
+} from "@/common/decorators/auth.decorator";
+import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { Request } from "express";
 import {
   UpdateTalentProfileDto,
   UpdateTalentProfileVisibilityDto,
@@ -68,6 +75,7 @@ export class TalentProfileController {
     return this.updateTalentProfileUseCase.execute(dto, userId || "");
   }
 
+  @Public()
   @Get(":id")
   @HttpCode(HttpStatus.OK)
   @ApiParam({ name: "id", description: "Talent profile ID" })
@@ -76,8 +84,18 @@ export class TalentProfileController {
     description:
       "Returns a public talent profile by profile ID, e.g. when a client reviews an application.",
   })
-  async getProfileById(@Param("id") id: string) {
-    return this.getTalentProfileByIdUseCase.execute(id);
+  async getProfileById(
+    @Param("id") id: string,
+    @HttpUserId() userId: string | undefined,
+    @HttpUser() user: UserContext,
+    @Req() req: Request,
+  ) {
+    return this.getTalentProfileByIdUseCase.execute(id, {
+      userId,
+      accountType: user?.accountType,
+      ip_address: req.ip,
+      user_agent: req.get("user-agent"),
+    });
   }
 
   @Patch("visibility")

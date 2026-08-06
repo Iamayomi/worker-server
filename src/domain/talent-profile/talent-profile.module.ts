@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AnalyticsModule } from "@/domain/analytics/analytics.module";
 import { GetTalentProfileUseCase } from "./use-cases/get-talent-profile.usecase";
 import { UpdateTalentProfileUseCase } from "./use-cases/update-talent-profile.usecase";
 import { GetTalentProfileByIdUseCase } from "./use-cases/get-talent-profile-by-id.usecase";
@@ -12,6 +13,7 @@ const useCases = [
 ];
 
 @Module({
+  imports: [AnalyticsModule],
   providers: [...useCases],
   exports: [...useCases],
 })

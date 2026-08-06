@@ -24,7 +24,7 @@ export interface GetJobAnalyticsInput {
 function sumCounts(
   rows: { status: string; count: string }[],
 ): StatusCountEntry[] {
-  return rows.map((row) => ({
+  return rows.map(row => ({
     status: row.status,
     count: Number(row.count),
   }));
