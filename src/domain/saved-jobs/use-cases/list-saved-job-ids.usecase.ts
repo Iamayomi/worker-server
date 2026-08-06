@@ -15,9 +15,9 @@ export class ListSavedJobIdsUseCase {
     private readonly savedJobRepo: SavedJobRepository,
   ) {}
 
-  async execute(
-    data: { userId: string },
-  ): Promise<IApiResponse<SavedJobIdsData>> {
+  async execute(data: {
+    userId: string;
+  }): Promise<IApiResponse<SavedJobIdsData>> {
     try {
       const talent = await this.talentProfileRepo.findByUserId(data.userId);
       if (!talent || !talent.id) {

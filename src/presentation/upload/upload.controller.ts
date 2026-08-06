@@ -22,6 +22,7 @@ import { Request } from "express";
 import { UploadAvatarUseCase } from "@/domain/upload/use-cases/upload-avatar.usecase";
 import { UploadDocumentUseCase } from "@/domain/upload/use-cases/upload-document.usecase";
 import { UploadCvUseCase } from "@/domain/upload/use-cases/upload-cv.usecase";
+import { UploadChatFileUseCase } from "@/domain/upload/use-cases/upload-chat-file.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { OptionalBearerTokenGuard } from "@/infrastructure/auth/guards/optional-bearer-token.guard";
 import { HttpUserId } from "@/common/decorators/auth.decorator";
@@ -35,6 +36,7 @@ export class UploadController {
     private readonly uploadAvatarUseCase: UploadAvatarUseCase,
     private readonly uploadDocumentUseCase: UploadDocumentUseCase,
     private readonly uploadCvUseCase: UploadCvUseCase,
+    private readonly uploadChatFileUseCase: UploadChatFileUseCase,
   ) {}
 
   @Post("avatar")
@@ -174,6 +176,94 @@ export class UploadController {
     });
   }
 
+  @Post("chat")
+  @UseGuards(BearerTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: 20 * 1024 * 1024 }, // 20MB
+      fileFilter: (_req, file, cb) => {
+        const allowedTypes = [
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "application/pdf",
+          "application/msword",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.ms-powerpoint",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "text/plain",
+          "text/csv",
+          "application/zip",
+          "application/x-zip-compressed",
+          "application/rtf",
+        ];
+        if (!allowedTypes.includes(file.mimetype)) {
+          return cb(
+            new BadRequestException(
+              "Invalid file type. Allowed: images, PDF, Word, Excel, PowerPoint, CSV, TXT, RTF, ZIP",
+            ),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  @ApiOperation({
+    summary: "Upload a chat attachment",
+    description:
+      "Uploads a file to attach to a chat message and returns its URL and metadata. Supports images, PDF, Office docs, text and ZIP up to 20MB.",
+  })
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["file"],
+      properties: {
+        file: {
+          type: "string",
+          format: "binary",
+          description:
+            "File to attach (images, PDF, Word, Excel, PowerPoint, CSV, TXT, RTF, ZIP) - Max 20MB",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "File uploaded successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid file type or size",
+  })
+  async uploadChatFile(
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request,
+  ) {
+    if (!file) {
+      throw new BadRequestException("No file uploaded");
+    }
+
+    const fileData: UploadedFileData = {
+      fieldname: file.fieldname,
+      originalname: file.originalname,
+      encoding: file.encoding,
+      mimetype: file.mimetype,
+      buffer: file.buffer,
+      size: file.size,
+    };
+
+    return this.uploadChatFileUseCase.execute({
+      userId: req.user.userId,
+      file: fileData,
+    });
+  }
+
   @Post("cv")
   @UseGuards(OptionalBearerTokenGuard)
   @HttpCode(HttpStatus.OK)
@@ -183,7 +273,9 @@ export class UploadController {
       fileFilter: (_req, file, cb) => {
         if (file.mimetype !== "application/pdf") {
           return cb(
-            new BadRequestException("Invalid file type. Only PDF files are allowed"),
+            new BadRequestException(
+              "Invalid file type. Only PDF files are allowed",
+            ),
             false,
           );
         }

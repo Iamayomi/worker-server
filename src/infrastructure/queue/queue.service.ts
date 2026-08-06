@@ -25,8 +25,17 @@ export class QueueService {
     allowImage?: boolean;
     maxSizeBytes?: number;
   }): Promise<{ jobId: string }> {
+    // BullMQ serialises payloads to JSON, so the buffer must be sent as
+    // base64 text and decoded back to a Buffer inside the processor.
     const jobData: FileUploadJobData = {
-      file: data.file,
+      file: {
+        fieldname: data.file.fieldname,
+        originalname: data.file.originalname,
+        encoding: data.file.encoding,
+        mimetype: data.file.mimetype,
+        size: data.file.size,
+        buffer: data.file.buffer.toString("base64"),
+      },
       folder: data.folder,
       userId: data.userId,
       allowPdf: data.allowPdf,

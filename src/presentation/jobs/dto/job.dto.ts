@@ -109,6 +109,12 @@ export class CreateJobDto {
   @IsEnum(Currency)
   currency?: Currency;
 
+  @ApiPropertyOptional({ example: 1500 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  cost?: number;
+
   @ApiProperty({ example: ["Node.js", "TypeScript", "PostgreSQL"] })
   @IsArray()
   @IsString({ each: true })
@@ -225,6 +231,12 @@ export class UpdateJobDto {
   @IsEnum(Currency)
   currency?: Currency;
 
+  @ApiPropertyOptional({ example: 1500 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  cost?: number;
+
   @ApiPropertyOptional({ example: ["Node.js", "TypeScript"] })
   @IsOptional()
   @IsArray()
@@ -270,6 +282,14 @@ export class ListJobsQueryDto {
   @IsOptional()
   @IsString()
   query?: string;
+
+  @ApiPropertyOptional({
+    description: "Filter by client profile id (company)",
+    example: "550e8400-e29b-41d4-a716-446655440000",
+  })
+  @IsOptional()
+  @IsUUID()
+  clientProfileId?: string;
 
   @ApiPropertyOptional({ description: "Job category", example: "Engineering" })
   @IsOptional()

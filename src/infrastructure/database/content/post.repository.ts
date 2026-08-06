@@ -60,9 +60,7 @@ export class PostRepository extends TypeOrmBaseRepository<PostEntity> {
       qb.andWhere("post.status = :status", { status: params.status });
     } else if (!params.includeUnpublished) {
       qb.andWhere("post.status = :status", { status: PostStatus.PUBLISHED });
-      qb.andWhere(
-        "(post.published_at IS NULL OR post.published_at <= NOW())",
-      );
+      qb.andWhere("(post.published_at IS NULL OR post.published_at <= NOW())");
     }
 
     if (params.query) {

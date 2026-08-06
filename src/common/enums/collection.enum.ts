@@ -22,4 +22,12 @@ export enum Collections {
   COMMENTS = "comments",
   PAGES = "pages",
   REFERRALS = "referrals",
+  USER_REPORTS = "user_reports",
+  USER_BLOCKS = "user_blocks",
+  CONTENT_REPORTS = "content_reports",
+  ACCOUNT_LINKS = "account_links",
+  FRAUD_SIGNALS = "fraud_signals",
+  ANALYTICS_EVENTS = "analytics_events",
+  HIRE_RATINGS = "hire_ratings",
+  USER_FOLLOWS = "user_follows",
 }

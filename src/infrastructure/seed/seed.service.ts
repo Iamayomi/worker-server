@@ -250,9 +250,8 @@ export class SeedService {
       const referredUserId = talentUserIds[referredEmail];
       if (!partnerId || !referredUserId) continue;
 
-      const existing = await this.referralRepo.findByReferredEmail(
-        referredEmail,
-      );
+      const existing =
+        await this.referralRepo.findByReferredEmail(referredEmail);
       if (existing) continue;
 
       const status = statuses[i % statuses.length];

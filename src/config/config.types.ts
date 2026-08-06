@@ -64,6 +64,9 @@ export interface SecurityConfig {
     lockout_duration: number;
     reset_after: number;
   };
+  virus_scan: {
+    fail_open_on_unavailable: boolean;
+  };
 }
 /**
  * Swagger Configuration

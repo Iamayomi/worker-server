@@ -146,4 +146,42 @@ export const emailTemplates = {
       </html>
     `,
   }),
+
+  weeklyAnalyticsSummary: (data: TemplateData): EmailTemplate => ({
+    subject: "Your Weekly Analytics Summary",
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      </head>
+      <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:Arial,sans-serif;">
+        <div style="max-width:600px;margin:0 auto;padding:40px 20px;">
+          <div style="background-color:#ffffff;border-radius:8px;padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <h1 style="color:#18181b;font-size:24px;margin:0 0 24px;">Your Weekly Analytics</h1>
+            <p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 24px;">
+              Hi ${data.name || "there"}, here's how you performed on ${data.appName || "Worker Server"} this week.
+            </p>
+            <div style="background-color:#f4f4f5;border-radius:8px;padding:20px;margin:0 0 24px;">
+              <p style="color:#18181b;font-size:16px;margin:0 0 8px;"><strong>${data.metric1Label || "Metric"}:</strong> ${data.metric1Value ?? "—"}</p>
+              <p style="color:#18181b;font-size:16px;margin:0 0 8px;"><strong>${data.metric2Label || "Metric"}:</strong> ${data.metric2Value ?? "—"}</p>
+              <p style="color:#18181b;font-size:16px;margin:0 0 8px;"><strong>${data.metric3Label || "Metric"}:</strong> ${data.metric3Value ?? "—"}</p>
+              <p style="color:#18181b;font-size:16px;margin:0;"><strong>${data.metric4Label || "Metric"}:</strong> ${data.metric4Value ?? "—"}</p>
+            </div>
+            <p style="color:#71717a;font-size:14px;line-height:20px;margin:0 0 8px;">
+              ${data.insight || "Check your dashboard for a full breakdown."}
+            </p>
+            <p style="color:#a1a1aa;font-size:14px;line-height:20px;margin:0 0 8px;">
+              You can opt out of these emails anytime in your analytics preferences.
+            </p>
+          </div>
+          <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+          </p>
+        </div>
+      </body>
+      </html>
+    `,
+  }),
 };

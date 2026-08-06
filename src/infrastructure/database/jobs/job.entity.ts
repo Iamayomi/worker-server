@@ -55,6 +55,9 @@ export class JobEntity extends BaseEntity {
   @Column({ type: "varchar", length: 3, nullable: true })
   currency?: string;
 
+  @Column({ type: "decimal", precision: 12, scale: 2, nullable: true })
+  cost?: number;
+
   @Column({ type: "simple-array" })
   skills_required: string[];
 

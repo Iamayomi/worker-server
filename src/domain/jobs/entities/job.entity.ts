@@ -70,6 +70,7 @@ export class Job {
       salaryMin: this.props.salary_min,
       salaryMax: this.props.salary_max,
       currency: this.props.currency,
+      cost: this.props.cost,
       skillsRequired: this.props.skills_required,
       experienceRequired: this.props.experience_required,
       status: this.props.status,

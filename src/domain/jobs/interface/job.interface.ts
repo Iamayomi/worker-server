@@ -1,4 +1,9 @@
-import { ApplicationType, EmploymentType, WorkPreference, JobStatus } from "@/common";
+import {
+  ApplicationType,
+  EmploymentType,
+  WorkPreference,
+  JobStatus,
+} from "@/common";
 import { PaginationMeta } from "@/common/utils/query-builder.util";
 
 export interface JobProps {
@@ -15,6 +20,7 @@ export interface JobProps {
   salary_min?: number;
   salary_max?: number;
   currency?: string;
+  cost?: number;
   skills_required: string[];
   experience_required?: string;
   status: JobStatus;
@@ -41,6 +47,7 @@ export interface JobData {
   salaryMin?: number;
   salaryMax?: number;
   currency?: string;
+  cost?: number;
   skillsRequired: string[];
   experienceRequired?: string;
   status: JobStatus;

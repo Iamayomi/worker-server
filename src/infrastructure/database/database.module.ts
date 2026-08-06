@@ -20,6 +20,18 @@ import { ApplicationEventEntity } from "./applications/application-event.entity"
 import { SavedJobEntity } from "./saved-jobs/saved-job.entity";
 import { PostEntity } from "./content/post.entity";
 import { PageEntity } from "./content/page.entity";
+import { ConversationEntity } from "./chat/conversation.entity";
+import { ConversationParticipantEntity } from "./chat/conversation-participant.entity";
+import { MessageEntity } from "./chat/message.entity";
+import { UserReportEntity } from "./safety/user-report.entity";
+import { UserBlockEntity } from "./safety/user-block.entity";
+import { AuditLogEntity } from "./audit/audit-log.entity";
+import { ContentReportEntity } from "./content-report/content-report.entity";
+import { AccountLinkEntity } from "./account-link/account-link.entity";
+import { FraudSignalEntity } from "./fraud-signal/fraud-signal.entity";
+import { AnalyticsEventEntity } from "./analytics/analytics-event.entity";
+import { HireRatingEntity } from "./hire-rating/hire-rating.entity";
+import { UserFollowEntity } from "./follows/follow.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -35,6 +47,18 @@ import { ApplicationRepository } from "./applications/application.repository";
 import { SavedJobRepository } from "./saved-jobs/saved-job.repository";
 import { PostRepository } from "./content/post.repository";
 import { PageRepository } from "./content/page.repository";
+import { ConversationRepository } from "./chat/conversation.repository";
+import { ConversationParticipantRepository } from "./chat/conversation-participant.repository";
+import { MessageRepository } from "./chat/message.repository";
+import { UserReportRepository } from "./safety/user-report.repository";
+import { UserBlockRepository } from "./safety/user-block.repository";
+import { AuditLogRepository } from "./audit/audit-log.repository";
+import { ContentReportRepository } from "./content-report/content-report.repository";
+import { AccountLinkRepository } from "./account-link/account-link.repository";
+import { FraudSignalRepository } from "./fraud-signal/fraud-signal.repository";
+import { AnalyticsEventRepository } from "./analytics/analytics-event.repository";
+import { HireRatingRepository } from "./hire-rating/hire-rating.repository";
+import { FollowRepository } from "./follows/follow.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 
 export class DatabaseConnectionLogger implements OnModuleInit {
@@ -80,6 +104,18 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       SavedJobEntity,
       PostEntity,
       PageEntity,
+      ConversationEntity,
+      ConversationParticipantEntity,
+      MessageEntity,
+      UserReportEntity,
+      UserBlockEntity,
+      AuditLogEntity,
+      ContentReportEntity,
+      AccountLinkEntity,
+      FraudSignalEntity,
+      AnalyticsEventEntity,
+      HireRatingEntity,
+      UserFollowEntity,
     ]),
   ],
   providers: [
@@ -96,6 +132,19 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     SavedJobRepository,
     PostRepository,
     PageRepository,
+    ConversationRepository,
+    ConversationParticipantRepository,
+    MessageRepository,
+    UserReportRepository,
+    UserBlockRepository,
+    AuditLogRepository,
+    ContentReportRepository,
+    AccountLinkRepository,
+    FraudSignalRepository,
+    AnalyticsEventRepository,
+    HireRatingRepository,
+
+    FollowRepository,
 
     ReferralUtil,
 
@@ -116,6 +165,19 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     SavedJobRepository,
     PostRepository,
     PageRepository,
+    ConversationRepository,
+    ConversationParticipantRepository,
+    MessageRepository,
+    UserReportRepository,
+    UserBlockRepository,
+    AuditLogRepository,
+    ContentReportRepository,
+    AccountLinkRepository,
+    FraudSignalRepository,
+    AnalyticsEventRepository,
+    HireRatingRepository,
+
+    FollowRepository,
 
     ReferralUtil,
 

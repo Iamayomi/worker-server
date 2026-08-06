@@ -2,10 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PostStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { PostRepository } from "@/infrastructure/database/content/post.repository";
-import {
-  ResponseBuilder,
-  createAlreadyExistsError,
-} from "@/common/responses";
+import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { Post } from "../entities/post.entity";
 import { PostData } from "../interface/post.interface";
@@ -31,8 +28,7 @@ export class CreatePostUseCase {
 
   async execute(data: CreatePostInput): Promise<IApiResponse<PostData>> {
     try {
-      const slug =
-        (data.slug && data.slug.trim()) || slugify(data.title || "");
+      const slug = (data.slug && data.slug.trim()) || slugify(data.title || "");
 
       if (!slug) {
         return ResponseBuilder.error(

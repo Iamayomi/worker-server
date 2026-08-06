@@ -55,6 +55,23 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     return entity ? this.toDomain(entity) : null;
   }
 
+  async existsApplicationBetweenClientAndTalent(
+    clientProfileId: string,
+    talentProfileId: string,
+  ): Promise<boolean> {
+    const count = await this.appRepo
+      .createQueryBuilder("app")
+      .innerJoin(
+        Collections.JOBS,
+        "job",
+        "job.id = app.job_id AND job.client_profile_id = :clientProfileId",
+        { clientProfileId },
+      )
+      .where("app.talent_profile_id = :talentProfileId", { talentProfileId })
+      .getCount();
+    return count > 0;
+  }
+
   async findEntitiesByJobId(jobId: string): Promise<ApplicationEntity[]> {
     return this.appRepo.find({
       where: { job_id: jobId },
@@ -90,9 +107,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     return { items, total };
   }
 
-  async findAllPaginated(
-    params: ApplicationAdminSearchParams,
-  ): Promise<{
+  async findAllPaginated(params: ApplicationAdminSearchParams): Promise<{
     items: {
       id: string;
       jobId: string;
@@ -195,7 +210,11 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
       .where("app.deleted_at IS NULL")
       .groupBy("app.status")
       .addGroupBy("tu.account_type")
-      .getRawMany<{ status: string; accountType: AccountType; count: number }>();
+      .getRawMany<{
+        status: string;
+        accountType: AccountType;
+        count: number;
+      }>();
 
     const byStatus: Record<string, number> = {};
     const byAccountType: Record<string, number> = {};
@@ -350,6 +369,100 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
       .getRawMany<{ date: string; count: string }>();
   }
 
+  // =============================================
+  // ANALYTICS HELPERS
+  // =============================================
+
+  /**
+   * Per-talent application totals, response counts (any client action) and
+   * interview counts (reached interview/offered/accepted). Optionally scoped
+   * to one talent profile for the "my analytics" view.
+   */
+  async getTalentApplicationStats(talentProfileId?: string): Promise<
+    Array<{
+      talent_profile_id: string;
+      total: string;
+      responded: string;
+      interviewed: string;
+    }>
+  > {
+    const qb = this.appRepo
+      .createQueryBuilder("app")
+      .select("app.talent_profile_id", "talent_profile_id")
+      .addSelect("COUNT(*)::int", "total")
+      .addSelect(
+        `COUNT(*) FILTER (WHERE app.status IN ('${ApplicationStatus.UNDER_REVIEW}','${ApplicationStatus.SHORTLISTED}','${ApplicationStatus.INTERVIEW}','${ApplicationStatus.OFFERED}','${ApplicationStatus.ACCEPTED}','${ApplicationStatus.REJECTED}'))::int`,
+        "responded",
+      )
+      .addSelect(
+        `COUNT(*) FILTER (WHERE app.status IN ('${ApplicationStatus.INTERVIEW}','${ApplicationStatus.OFFERED}','${ApplicationStatus.ACCEPTED}'))::int`,
+        "interviewed",
+      )
+      .where("app.deleted_at IS NULL");
+
+    if (talentProfileId) {
+      qb.andWhere("app.talent_profile_id = :talentProfileId", {
+        talentProfileId,
+      });
+    }
+
+    return qb.groupBy("app.talent_profile_id").getRawMany();
+  }
+
+  /**
+   * Average days from job posting to the application being accepted.
+   */
+  async averageTimeToHireDays(clientProfileId: string): Promise<number | null> {
+    const row = await this.appRepo.manager
+      .createQueryBuilder()
+      .select(
+        "ROUND(AVG(EXTRACT(EPOCH FROM (ae.accepted_at - job.created_at)) / 86400)::numeric, 1)",
+        "days",
+      )
+      .from("jobs", "job")
+      .innerJoin(
+        "applications",
+        "app",
+        "app.job_id = job.id AND app.status = :accepted AND app.deleted_at IS NULL",
+        { accepted: ApplicationStatus.ACCEPTED },
+      )
+      .innerJoin(
+        `(SELECT application_id, MIN(created_at) AS accepted_at FROM ${this.eventRepo.metadata.tableName} WHERE to_status = :accepted GROUP BY application_id)`,
+        "ae",
+        "ae.application_id = app.id",
+        { accepted: ApplicationStatus.ACCEPTED },
+      )
+      .where("job.client_profile_id = :clientProfileId", { clientProfileId })
+      .andWhere("job.deleted_at IS NULL")
+      .getRawOne<{ days: string | null }>();
+
+    return row?.days !== null && row?.days !== undefined
+      ? Number(row.days)
+      : null;
+  }
+
+  /**
+   * Number of accepted (hired) applications across a client's jobs.
+   */
+  async countAcceptedForClientJobs(clientProfileId: string): Promise<number> {
+    const row = await this.appRepo
+      .createQueryBuilder("app")
+      .innerJoin(
+        "jobs",
+        "job",
+        "job.id = app.job_id AND job.deleted_at IS NULL",
+      )
+      .select("COUNT(*)::int", "count")
+      .where("job.client_profile_id = :clientProfileId", { clientProfileId })
+      .andWhere("app.status = :accepted", {
+        accepted: ApplicationStatus.ACCEPTED,
+      })
+      .andWhere("app.deleted_at IS NULL")
+      .getRawOne<{ count: string }>();
+
+    return Number(row?.count ?? 0);
+  }
+
   toPersistence(domain: Application): Partial<ApplicationEntity> {
     const props = domain.snapshot();
     return {
@@ -416,7 +529,8 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     actorId?: string;
     actorRole?: string;
     note?: string;
-  }): Promise<ApplicationEvent> {    const entity = await this.eventRepo.save(
+  }): Promise<ApplicationEvent> {
+    const entity = await this.eventRepo.save(
       this.eventRepo.create({
         application_id: input.applicationId,
         from_status: input.fromStatus,

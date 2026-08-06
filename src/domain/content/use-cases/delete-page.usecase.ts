@@ -1,10 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { PageRepository } from "@/infrastructure/database/content/page.repository";
-import {
-  ResponseBuilder,
-  createNotFoundError,
-} from "@/common/responses";
+import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 
 export interface DeletePageInput {

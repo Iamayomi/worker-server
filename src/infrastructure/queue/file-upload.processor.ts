@@ -3,6 +3,7 @@ import { Inject } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Job } from "bullmq";
 import { CloudinaryService } from "../cloudinary/cloudinary.service";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import {
   UploadedFileData,
   QueueName,
@@ -11,7 +12,14 @@ import {
 } from "@/common";
 
 export interface FileUploadJobData {
-  file: UploadedFileData;
+  file: {
+    fieldname: string;
+    originalname: string;
+    encoding: string;
+    mimetype: string;
+    size: number;
+    buffer: string;
+  };
   folder: string;
   userId: string;
   allowPdf?: boolean;
@@ -48,6 +56,7 @@ export class FileUploadProcessor extends WorkerHost {
     @Inject(CloudinaryService)
     private readonly cloudinaryService: CloudinaryService,
     @Inject(VIRUS_SCANNER) private readonly virusScanner: IVirusScanner,
+    private readonly userRepo: UserRepository,
   ) {
     super();
   }
@@ -58,11 +67,27 @@ export class FileUploadProcessor extends WorkerHost {
       folder: job.data.folder,
     });
 
+    // BullMQ serialises job payloads to JSON, so the file buffer arrives
+    // base64-encoded. Rebuild a real Buffer before scanning/uploading.
+    const file: UploadedFileData = {
+      fieldname: job.data.file.fieldname,
+      originalname: job.data.file.originalname,
+      encoding: job.data.file.encoding,
+      mimetype: job.data.file.mimetype,
+      size: job.data.file.size,
+      buffer: Buffer.from(job.data.file.buffer, "base64"),
+    };
+
     try {
       await job.updateProgress(10);
 
       // 1. Validate file
-      const validation = this.validateFile(job.data);
+      const validation = this.validateFile({
+        file,
+        allowPdf: job.data.allowPdf,
+        allowImage: job.data.allowImage,
+        maxSizeBytes: job.data.maxSizeBytes,
+      });
       if (!validation.valid) {
         this.logger.warn(`File validation failed: ${validation.error}`);
         return { success: false, error: validation.error };
@@ -71,7 +96,7 @@ export class FileUploadProcessor extends WorkerHost {
       await job.updateProgress(30);
 
       // 2. Scan for viruses using IVirusScanner
-      const scanResult = await this.virusScanner.scanFile(job.data.file);
+      const scanResult = await this.virusScanner.scanFile(file);
       if (!scanResult.clean) {
         const reason = scanResult.virus || scanResult.error || "Virus detected";
         this.logger.warn(`Virus scan failed: ${reason}`);
@@ -81,18 +106,31 @@ export class FileUploadProcessor extends WorkerHost {
       await job.updateProgress(60);
 
       // 3. Upload to Cloudinary
-      const isImage = ALLOWED_IMAGE_TYPES.includes(job.data.file.mimetype);
+      const isImage = ALLOWED_IMAGE_TYPES.includes(file.mimetype);
       const uploadResult = isImage
-        ? await this.cloudinaryService.uploadImage(
-            job.data.file,
-            job.data.folder,
-          )
-        : await this.cloudinaryService.uploadFile(
-            job.data.file,
-            job.data.folder,
-          );
+        ? await this.cloudinaryService.uploadImage(file, job.data.folder)
+        : await this.cloudinaryService.uploadFile(file, job.data.folder);
 
       await job.updateProgress(90);
+
+      // Persist the avatar URL on the user once the image is on Cloudinary
+      if (job.data.folder === "avatars" && uploadResult.secure_url) {
+        try {
+          await this.userRepo.updateDomain(job.data.userId, {
+            avatar_url: uploadResult.secure_url,
+          });
+          this.logger.info("Avatar URL saved for user", {
+            userId: job.data.userId,
+            url: uploadResult.secure_url,
+          });
+        } catch (error) {
+          this.logger.error(
+            "Failed to save avatar URL for user",
+            error instanceof Error ? error : new Error(String(error)),
+            { userId: job.data.userId },
+          );
+        }
+      }
 
       await job.updateProgress(100);
 
@@ -121,7 +159,12 @@ export class FileUploadProcessor extends WorkerHost {
     }
   }
 
-  private validateFile(data: FileUploadJobData): {
+  private validateFile(data: {
+    file: UploadedFileData;
+    allowPdf?: boolean;
+    allowImage?: boolean;
+    maxSizeBytes?: number;
+  }): {
     valid: boolean;
     error?: string;
   } {

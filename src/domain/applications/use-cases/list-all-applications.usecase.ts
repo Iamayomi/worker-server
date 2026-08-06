@@ -8,11 +8,11 @@ import { ApplicationStatus, AccountType } from "@/common";
 
 @Injectable()
 export class ListAllApplicationsUseCase {
-  private readonly logger = new StructuredLogger(ListAllApplicationsUseCase.name);
+  private readonly logger = new StructuredLogger(
+    ListAllApplicationsUseCase.name,
+  );
 
-  constructor(
-    private readonly applicationRepo: ApplicationRepository,
-  ) {}
+  constructor(private readonly applicationRepo: ApplicationRepository) {}
 
   async execute(data: {
     status?: ApplicationStatus;

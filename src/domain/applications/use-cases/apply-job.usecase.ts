@@ -191,7 +191,7 @@ export class ApplyJobUseCase {
         applicantUserId = data.userId;
 
         if (data.resumeUrl) {
-          await this.talentProfileRepo.update(profile.id!, {
+          await this.talentProfileRepo.update(profile.id, {
             resume_url: data.resumeUrl,
           });
         }
@@ -215,7 +215,8 @@ export class ApplyJobUseCase {
         job_id: data.jobId,
         talent_profile_id: talentProfileId,
         status: ApplicationStatus.APPLIED,
-        applicant_name: `${data.applicantFirstName} ${data.applicantLastName}`.trim(),
+        applicant_name:
+          `${data.applicantFirstName} ${data.applicantLastName}`.trim(),
         applicant_email: data.applicantEmail,
         applicant_phone: data.applicantPhone,
         years_of_experience: data.yearsOfExperience,

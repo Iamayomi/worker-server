@@ -45,6 +45,7 @@ export interface JobListRow {
   salaryMin?: number;
   salaryMax?: number;
   currency?: string;
+  cost?: number;
   skillsRequired: string[];
   experienceRequired?: string;
   status: JobStatus;
@@ -95,6 +96,52 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     return this.repo.count({
       where: { client_profile_id: clientId, status },
     });
+  }
+
+  async findIdsByClientProfile(profileId: string): Promise<string[]> {
+    const rows = await this.repo
+      .createQueryBuilder("job")
+      .select("job.id", "id")
+      .where("job.client_profile_id = :profileId", { profileId })
+      .andWhere("job.deleted_at IS NULL")
+      .getRawMany<{ id: string }>();
+    return rows.map(row => row.id);
+  }
+
+  /**
+   * Total job-posting cost across hired jobs and the number of hires on
+   * those jobs. Used for cost-per-hire. Only jobs with a set cost count.
+   */
+  async costPerHireStats(
+    clientProfileId: string,
+  ): Promise<{ total_cost: string | null; hires: string }> {
+    const row = await this.repo.manager
+      .createQueryBuilder()
+      .select("SUM(job.cost)", "total_cost")
+      .addSelect("COUNT(app.id)::int", "hires")
+      .from("jobs", "job")
+      .innerJoin(
+        "applications",
+        "app",
+        "app.job_id = job.id AND app.status = 'accepted' AND app.deleted_at IS NULL",
+      )
+      .where("job.client_profile_id = :clientProfileId", { clientProfileId })
+      .andWhere("job.deleted_at IS NULL")
+      .andWhere("job.cost IS NOT NULL")
+      .getRawOne<{ total_cost: string | null; hires: string }>();
+
+    return { total_cost: row?.total_cost ?? null, hires: row?.hires ?? "0" };
+  }
+
+  async countWithCost(clientProfileId: string): Promise<number> {
+    const row = await this.repo
+      .createQueryBuilder("job")
+      .select("COUNT(*)::int", "count")
+      .where("job.client_profile_id = :clientProfileId", { clientProfileId })
+      .andWhere("job.deleted_at IS NULL")
+      .andWhere("job.cost IS NOT NULL")
+      .getRawOne<{ count: string }>();
+    return Number(row?.count ?? 0);
   }
 
   async countByStatusForClient(
@@ -191,6 +238,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.salary_min AS "salaryMin"',
         'job.salary_max AS "salaryMax"',
         "job.currency AS currency",
+        "job.cost AS cost",
         "job.status AS status",
         'job.expires_at AS "expiresAt"',
         'job.created_at AS "createdAt"',
@@ -202,7 +250,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       .getRawMany();
 
     return {
-      items: rows.map((row) => ({
+      items: rows.map(row => ({
         ...row,
         companyName: row.companyName ?? null,
         clientEmail: row.clientEmail ?? null,
@@ -360,6 +408,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.salary_min AS "salaryMin"',
         'job.salary_max AS "salaryMax"',
         "job.currency AS currency",
+        "job.cost AS cost",
         'job.skills_required AS "skillsRequired"',
         'job.experience_required AS "experienceRequired"',
         "job.status AS status",
@@ -440,6 +489,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.salary_min AS "salaryMin"',
         'job.salary_max AS "salaryMax"',
         "job.currency AS currency",
+        "job.cost AS cost",
         'job.skills_required AS "skillsRequired"',
         'job.experience_required AS "experienceRequired"',
         "job.status AS status",
@@ -737,6 +787,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       salary_max:
         entity.salary_max != null ? Number(entity.salary_max) : undefined,
       currency: entity.currency,
+      cost: entity.cost != null ? Number(entity.cost) : undefined,
       skills_required: entity.skills_required,
       experience_required: entity.experience_required,
       status: entity.status,
@@ -765,6 +816,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       salaryMin: row.salaryMin != null ? Number(row.salaryMin) : undefined,
       salaryMax: row.salaryMax != null ? Number(row.salaryMax) : undefined,
       currency: row.currency ?? undefined,
+      cost: row.cost != null ? Number(row.cost) : undefined,
       skillsRequired: row.skillsRequired
         ? String(row.skillsRequired)
             .split(",")

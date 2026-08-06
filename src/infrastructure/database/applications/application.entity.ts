@@ -29,7 +29,12 @@ export class ApplicationEntity extends BaseEntity {
   @Column({ name: "applicant_email", type: "varchar", length: 255 })
   applicant_email!: string;
 
-  @Column({ name: "applicant_phone", type: "varchar", length: 20, nullable: true })
+  @Column({
+    name: "applicant_phone",
+    type: "varchar",
+    length: 20,
+    nullable: true,
+  })
   applicant_phone?: string;
 
   @Column({ name: "years_of_experience", type: "smallint", nullable: true })

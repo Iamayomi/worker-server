@@ -10,6 +10,10 @@ import { JobsModule } from "./jobs/jobs.module";
 import { ApplicationsModule } from "./applications/applications.module";
 import { SavedJobsModule } from "./saved-jobs/saved-jobs.module";
 import { ContentModule } from "./content/content.module";
+import { ChatModule } from "./chat/chat.module";
+import { SafetyModule } from "./safety/safety.module";
+import { FollowsModule } from "./follows/follows.module";
+import { AnalyticsModule } from "./analytics/analytics.module";
 
 @Module({
   imports: [
@@ -24,6 +28,10 @@ import { ContentModule } from "./content/content.module";
     ApplicationsModule,
     SavedJobsModule,
     ContentModule,
+    ChatModule,
+    SafetyModule,
+    FollowsModule,
+    AnalyticsModule,
   ],
   exports: [
     UserModule,
@@ -37,6 +45,10 @@ import { ContentModule } from "./content/content.module";
     ApplicationsModule,
     SavedJobsModule,
     ContentModule,
+    ChatModule,
+    SafetyModule,
+    FollowsModule,
+    AnalyticsModule,
   ],
 })
 export class DomainModule {}

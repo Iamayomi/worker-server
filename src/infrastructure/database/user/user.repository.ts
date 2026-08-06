@@ -62,6 +62,27 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   }
 
   /**
+   * Search users by email (case-insensitive, substring) for people search.
+   */
+  async searchByEmail(
+    query: string,
+    accountTypes: AccountType[],
+    excludeUserId: string,
+    limit: number,
+  ): Promise<DomainUser[]> {
+    const entities = await this.userRepository
+      .createQueryBuilder("u")
+      .where("u.email ILIKE :q", { q: `%${query}%` })
+      .andWhere("u.account_type IN (:...accountTypes)", { accountTypes })
+      .andWhere("u.id != :excludeUserId", { excludeUserId })
+      .andWhere("u.status = :status", { status: UserStatus.ACTIVE })
+      .orderBy("u.created_at", "DESC")
+      .limit(limit)
+      .getMany();
+    return entities.map(entity => this.toDomain(entity));
+  }
+
+  /**
    * Find user by referral code and return domain entity
    */
   async findByReferralCode(code: string): Promise<DomainUser | null> {
@@ -69,6 +90,21 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       where: { referral_code: code },
     });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  /**
+   * Users opted into the weekly analytics summary email. Only users with a
+   * non-suspended status are eligible.
+   */
+  async findByAnalyticsOptIn(): Promise<Array<{ id: string; email: string }>> {
+    const entities = await this.userRepository.find({
+      where: { analytics_email_opt_in: true, status: UserStatus.ACTIVE },
+      select: { id: true, email: true, analytics_email_opt_in: true },
+    });
+    return entities.map(entity => ({
+      id: entity.id,
+      email: entity.email,
+    }));
   }
 
   /**
@@ -120,6 +156,8 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       invited_at: props.invited_at,
       last_login_at: props.last_login_at,
       referral_code: props.referral_code,
+      analytics_email_opt_in: props.analytics_email_opt_in ?? false,
+      avatar_url: props.avatar_url,
     };
   }
 
@@ -302,7 +340,7 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       .getRawMany();
 
     return {
-      users: users.map((row) => ({
+      users: users.map(row => ({
         ...row,
         roles: this.normalizeRoles(row.roles),
       })),
@@ -449,7 +487,10 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   /**
    * Count users created since a given date
    */
-  async countCreatedSince(date: Date, accountType?: AccountType): Promise<number> {
+  async countCreatedSince(
+    date: Date,
+    accountType?: AccountType,
+  ): Promise<number> {
     return this.userRepository.count({
       where: {
         created_at: MoreThanOrEqual(date),
@@ -504,6 +545,8 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       invited_at: entity.invited_at,
       last_login_at: entity.last_login_at,
       referral_code: entity.referral_code,
+      analytics_email_opt_in: entity.analytics_email_opt_in ?? false,
+      avatar_url: entity.avatar_url ?? undefined,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     });
@@ -522,7 +565,7 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       const inner = value.trim().replace(/^\{|\}$/g, "");
       return inner
         .split(",")
-        .map((s) => s.trim())
+        .map(s => s.trim())
         .filter(Boolean);
     }
     return [];

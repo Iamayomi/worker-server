@@ -1,8 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { JobStatus } from "@/common";
+import { JobStatus, AnalyticsEventType, AnalyticsTargetType } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
+import { RecordAnalyticsEventUseCase } from "@/domain/analytics/use-cases/record-analytics-event.usecase";
+import { ViewerContext } from "@/domain/analytics/interface/analytics.interface";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { JobData } from "../interface/job.interface";
@@ -19,9 +21,14 @@ export class GetJobUseCase {
   constructor(
     private readonly jobRepo: JobRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
+    private readonly recordEventUseCase: RecordAnalyticsEventUseCase,
   ) {}
 
-  async execute(data: { id: string; userId?: string }): Promise<IApiResponse<JobData>> {
+  async execute(data: {
+    id: string;
+    userId?: string;
+    viewer?: ViewerContext;
+  }): Promise<IApiResponse<JobData>> {
     try {
       const job = await this.jobRepo.findJobDataById(data.id);
       if (!job) {
@@ -29,6 +36,7 @@ export class GetJobUseCase {
       }
 
       if (job.status === JobStatus.PUBLISHED) {
+        this.recordView(job.id, data);
         return ResponseBuilder.success(job, "Job retrieved successfully");
       }
 
@@ -44,5 +52,21 @@ export class GetJobUseCase {
       this.logger.error("Get job failed", error);
       return ResponseBuilder.internalError("Failed to retrieve job");
     }
+  }
+
+  private recordView(
+    jobId: string,
+    data: { userId?: string; viewer?: ViewerContext },
+  ): void {
+    void this.recordEventUseCase.execute({
+      event_type: AnalyticsEventType.JOB_VIEW,
+      target_type: AnalyticsTargetType.JOB,
+      target_id: jobId,
+      actor: data.userId
+        ? { userId: data.userId, accountType: data.viewer?.accountType }
+        : null,
+      ip_address: data.viewer?.ip_address ?? null,
+      user_agent: data.viewer?.user_agent ?? null,
+    });
   }
 }

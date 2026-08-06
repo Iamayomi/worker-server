@@ -7,7 +7,7 @@ export interface ChannelPreferences {
 }
 
 export type NotificationPreferenceCategory =
-  "applications" | "offers" | "jobs" | "system" | "auth";
+  "applications" | "offers" | "jobs" | "system" | "auth" | "messages";
 
 export type NotificationPreferences = Record<
   NotificationPreferenceCategory,
@@ -34,6 +34,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   jobs: { ...DEFAULT_CHANNEL_PREFERENCES },
   system: { ...DEFAULT_CHANNEL_PREFERENCES },
   auth: { ...DEFAULT_CHANNEL_PREFERENCES },
+  messages: { ...DEFAULT_CHANNEL_PREFERENCES },
 };
 
 const CATEGORY_TO_PREFERENCE_KEY: Record<
@@ -45,6 +46,8 @@ const CATEGORY_TO_PREFERENCE_KEY: Record<
   job: "jobs",
   application: "applications",
   offer: "offers",
+  chat: "messages",
+  follow: "system",
 };
 
 export function preferenceKeyForCategory(
@@ -62,6 +65,7 @@ export function resolvePreferences(
     jobs: { ...DEFAULT_CHANNEL_PREFERENCES },
     system: { ...DEFAULT_CHANNEL_PREFERENCES },
     auth: { ...DEFAULT_CHANNEL_PREFERENCES },
+    messages: { ...DEFAULT_CHANNEL_PREFERENCES },
   };
 
   if (!stored) {
