@@ -31,10 +31,6 @@ export class Job {
     return this.props.title;
   }
 
-  get slug(): string {
-    return this.props.slug;
-  }
-
   get status(): JobStatus {
     return this.props.status;
   }
@@ -60,7 +56,6 @@ export class Job {
       id: this.props.id ?? "",
       clientProfileId: this.props.client_id,
       title: this.props.title,
-      slug: this.props.slug,
       description: this.props.description,
       category: this.props.category,
       employmentType: this.props.employment_type,

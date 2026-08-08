@@ -102,9 +102,11 @@ export class CreateConversationUseCase {
       const targetIsClient = targetUser.account_type === AccountType.CLIENT;
       const targetIsTalent = targetUser.account_type === AccountType.TALENT;
 
-      // Conversations are private and 1:1. Clients and admins may only
-      // message talents; talents may only message clients.
-      if (initiatorIsClient || initiatorIsAdmin) {
+      // Conversations are private and 1:1. Admins may message anyone;
+      // clients may only message talents; talents may only message clients.
+      if (initiatorIsAdmin) {
+        // admins can message any account type
+      } else if (initiatorIsClient) {
         if (!targetIsTalent) {
           return ResponseBuilder.error(
             createPermissionDeniedError(
@@ -127,8 +129,9 @@ export class CreateConversationUseCase {
       }
 
       // A client may only message a talent who has applied to one of their
-      // jobs. Talents may message any client without an application.
-      if (initiatorIsClient) {
+      // jobs. Talents may message any client without an application. Admins
+      // skip this requirement (their account_type may be "client").
+      if (initiatorIsClient && !initiatorIsAdmin) {
         const clientProfile = await this.clientProfileRepo.findByUserId(
           data.userId,
         );

@@ -24,7 +24,6 @@ import { CreateJobUseCase } from "@/domain/jobs/use-cases/create-job.usecase";
 import { UpdateJobUseCase } from "@/domain/jobs/use-cases/update-job.usecase";
 import { DeleteJobUseCase } from "@/domain/jobs/use-cases/delete-job.usecase";
 import { GetJobUseCase } from "@/domain/jobs/use-cases/get-job.usecase";
-import { GetJobBySlugUseCase } from "@/domain/jobs/use-cases/get-job-by-slug.usecase";
 import { ListJobsUseCase } from "@/domain/jobs/use-cases/list-jobs.usecase";
 import { ListMyJobsUseCase } from "@/domain/jobs/use-cases/list-my-jobs.usecase";
 import { RecommendJobsUseCase } from "@/domain/jobs/use-cases/recommend-jobs.usecase";
@@ -44,7 +43,6 @@ import {
   CreateJobDto,
   UpdateJobDto,
   JobIdParamsDto,
-  JobSlugParamsDto,
   ListJobsQueryDto,
   ListMyJobsQueryDto,
   ListAllJobsQueryDto,
@@ -61,7 +59,6 @@ export class JobsController {
     private readonly updateJobUseCase: UpdateJobUseCase,
     private readonly deleteJobUseCase: DeleteJobUseCase,
     private readonly getJobUseCase: GetJobUseCase,
-    private readonly getJobBySlugUseCase: GetJobBySlugUseCase,
     private readonly listJobsUseCase: ListJobsUseCase,
     private readonly listMyJobsUseCase: ListMyJobsUseCase,
     private readonly recommendJobsUseCase: RecommendJobsUseCase,
@@ -217,40 +214,6 @@ export class JobsController {
   })
   async deleteJobAdmin(@Param() params: JobIdParamsDto) {
     return this.deleteJobAdminUseCase.execute({ id: params.id });
-  }
-
-  @Public()
-  @Get("by-slug/:slug")
-  @UseGuards(OptionalBearerTokenGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Get job by slug",
-    description:
-      "Retrieves a single published job listing by its URL slug. Non-published jobs are only returned to the client that owns them. Accessible without authentication.",
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Job retrieved successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Job not found",
-  })
-  async getJobBySlug(
-    @Param() params: JobSlugParamsDto,
-    @HttpUserId() userId: string | undefined,
-    @HttpUser() user: UserContext,
-    @Req() req: Request,
-  ) {
-    return this.getJobBySlugUseCase.execute({
-      slug: params.slug,
-      userId,
-      viewer: {
-        accountType: user?.accountType,
-        ip_address: req.ip,
-        user_agent: req.get("user-agent"),
-      },
-    });
   }
 
   @Public()

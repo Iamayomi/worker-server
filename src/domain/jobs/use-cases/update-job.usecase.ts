@@ -66,7 +66,6 @@ export class UpdateJobUseCase {
       const patch: Partial<JobProps> = {};
       if (data.title !== undefined && data.title !== job.title) {
         patch.title = data.title;
-        patch.slug = await this.jobRepo.generateUniqueSlug(data.title);
       } else if (data.title !== undefined) {
         patch.title = data.title;
       }

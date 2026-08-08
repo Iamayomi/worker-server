@@ -1,0 +1,54 @@
+import { Injectable } from "@nestjs/common";
+import { StructuredLogger } from "@/common/logging/structured-logger";
+import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { WorkExperienceRepository } from "@/infrastructure/database/talent-experience/work-experience.repository";
+import { ResponseBuilder, createNotFoundError } from "@/common/responses";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { WorkExperience } from "../entities/work-experience.entity";
+import { WorkExperienceData } from "../interface/work-experience.interface";
+import { AddWorkExperienceDto } from "@/presentation/talent-experience/dto";
+
+@Injectable()
+export class AddWorkExperienceUseCase {
+  private readonly logger = new StructuredLogger(AddWorkExperienceUseCase.name);
+
+  constructor(
+    private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly workExperienceRepo: WorkExperienceRepository,
+  ) {}
+
+  async execute(
+    data: AddWorkExperienceDto & { userId: string },
+  ): Promise<IApiResponse<WorkExperienceData>> {
+    try {
+      const talent = await this.talentProfileRepo.findByUserId(data.userId);
+      if (!talent || !talent.id) {
+        return ResponseBuilder.error(
+          createNotFoundError("Talent profile", "userId"),
+        );
+      }
+
+      const experience = WorkExperience.create({
+        talent_id: talent.id,
+        company_name: data.companyName,
+        role: data.role,
+        description: data.description,
+        start_date: new Date(data.startDate),
+        end_date: data.endDate ? new Date(data.endDate) : undefined,
+        is_current: data.isCurrent ?? false,
+      });
+
+      const created = await this.workExperienceRepo.create(
+        this.workExperienceRepo.toPersistence(experience),
+      );
+
+      return ResponseBuilder.success(
+        this.workExperienceRepo.toDomain(created).toJSON(),
+        "Work experience added successfully",
+      );
+    } catch (error) {
+      this.logger.error("Add work experience failed", error);
+      return ResponseBuilder.internalError("Failed to add work experience");
+    }
+  }
+}

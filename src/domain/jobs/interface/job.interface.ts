@@ -10,7 +10,6 @@ export interface JobProps {
   id?: string;
   client_id: string;
   title: string;
-  slug: string;
   description: string;
   category?: string;
   employment_type: EmploymentType;
@@ -37,7 +36,6 @@ export interface JobData {
   clientProfileId: string;
   companyName?: string;
   title: string;
-  slug: string;
   description: string;
   category?: string;
   employmentType: EmploymentType;

@@ -80,20 +80,6 @@ export class UpdateApplicationStatusUseCase {
         isClientOwner = !!job && job.clientId === clientProfile.id;
       }
 
-      if (!isTalentOwner && !isClientOwner) {
-        return ResponseBuilder.error(
-          createPermissionDeniedError("This application"),
-        );
-      }
-
-      if (!this.policy.canTransition(application.status, data.toStatus)) {
-        return ResponseBuilder.error(
-          createBadRequestError(
-            `Cannot move application from ${application.status} to ${data.toStatus}`,
-          ),
-        );
-      }
-
       let actorRole: "talent" | "client";
 
       if (isTalentOwner) {
@@ -105,6 +91,13 @@ export class UpdateApplicationStatusUseCase {
           return ResponseBuilder.error(
             createPermissionDeniedError(
               "Only the client can change the application status",
+            ),
+          );
+        }
+        if (!this.policy.canTransition(application.status, data.toStatus)) {
+          return ResponseBuilder.error(
+            createBadRequestError(
+              `Cannot move application from ${application.status} to ${data.toStatus}`,
             ),
           );
         }

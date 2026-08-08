@@ -433,14 +433,6 @@ export class JobIdParamsDto {
   id!: string;
 }
 
-export class JobSlugParamsDto {
-  @ApiProperty({ example: "senior-backend-engineer" })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  slug!: string;
-}
-
 export class JobAnalyticsQueryDto {
   @ApiPropertyOptional({ enum: [7, 14, 30], default: 14 })
   @IsOptional()

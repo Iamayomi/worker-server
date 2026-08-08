@@ -16,6 +16,25 @@ export class FollowedUserIdParamDto {
   followedUserId!: string;
 }
 
+export class UserIdParamDto {
+  @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
+  @IsUUID()
+  @IsNotEmpty()
+  userId!: string;
+}
+
+export class RemoveFollowerParamsDto {
+  @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
+  @IsUUID()
+  @IsNotEmpty()
+  userId!: string;
+
+  @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
+  @IsUUID()
+  @IsNotEmpty()
+  followerId!: string;
+}
+
 export class ListFollowsQueryDto {
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()

@@ -35,7 +35,6 @@ export interface JobListRow {
   clientProfileId: string;
   companyName?: string;
   title: string;
-  slug: string;
   description: string;
   category?: string;
   employmentType: EmploymentType;
@@ -398,7 +397,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.client_profile_id AS "clientProfileId"',
         'cp.company_name AS "companyName"',
         "job.title AS title",
-        "job.slug AS slug",
         "job.description AS description",
         "job.category AS category",
         'job.employment_type AS "employmentType"',
@@ -431,35 +429,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     return entity ? this.toDomain(entity) : null;
   }
 
-  async findBySlugDomain(slug: string): Promise<Job | null> {
-    const entity = await this.repo.findOne({
-      where: { slug },
-    });
-    return entity ? this.toDomain(entity) : null;
-  }
-
-  static slugify(value: string): string {
-    return value
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 200);
-  }
-
-  async generateUniqueSlug(title: string): Promise<string> {
-    const base = JobRepository.slugify(title) || "job";
-    const existing = await this.repo
-      .createQueryBuilder("job")
-      .select("job.slug", "slug")
-      .where("job.slug LIKE :base", { base: `${base}%` })
-      .getRawMany();
-    const taken = new Set(existing.map(row => row.slug));
-    if (!taken.has(base)) return base;
-    let counter = 2;
-    while (taken.has(`${base}-${counter}`)) counter += 1;
-    return `${base}-${counter}`;
-  }
-
   /**
    * Retrieves a single job joined with its client's company name, mapped to
    * the public `JobData` shape (including matchScore when present).
@@ -479,7 +448,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.client_profile_id AS "clientProfileId"',
         'cp.company_name AS "companyName"',
         "job.title AS title",
-        "job.slug AS slug",
         "job.description AS description",
         "job.category AS category",
         'job.employment_type AS "employmentType"',
@@ -490,51 +458,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.salary_max AS "salaryMax"',
         "job.currency AS currency",
         "job.cost AS cost",
-        'job.skills_required AS "skillsRequired"',
-        'job.experience_required AS "experienceRequired"',
-        "job.status AS status",
-        'job.application_type AS "applicationType"',
-        'job.application_email AS "applicationEmail"',
-        'job.application_external_url AS "applicationExternalUrl"',
-        'job.expires_at AS "expiresAt"',
-        'job.created_at AS "createdAt"',
-        'job.updated_at AS "updatedAt"',
-      ])
-      .getRawOne();
-
-    if (!row) return null;
-    return this.toData(this.mapRow(row));
-  }
-
-  /**
-   * Retrieves a single job by slug joined with its client's company name,
-   * mapped to the public `JobData` shape.
-   */
-  async findJobDataBySlug(slug: string): Promise<JobData | null> {
-    const row = await this.repo
-      .createQueryBuilder("job")
-      .leftJoin(
-        "client_profiles",
-        "cp",
-        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
-      )
-      .where("job.slug = :slug", { slug })
-      .andWhere("job.deleted_at IS NULL")
-      .select([
-        "job.id AS id",
-        'job.client_profile_id AS "clientProfileId"',
-        'cp.company_name AS "companyName"',
-        "job.title AS title",
-        "job.slug AS slug",
-        "job.description AS description",
-        "job.category AS category",
-        'job.employment_type AS "employmentType"',
-        'job.work_preference AS "workPreference"',
-        "job.location AS location",
-        "job.country AS country",
-        'job.salary_min AS "salaryMin"',
-        'job.salary_max AS "salaryMax"',
-        "job.currency AS currency",
         'job.skills_required AS "skillsRequired"',
         'job.experience_required AS "experienceRequired"',
         "job.status AS status",
@@ -572,7 +495,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'cp.company_name AS "companyName"',
         'u.email AS "clientEmail"',
         "job.title AS title",
-        "job.slug AS slug",
         "job.description AS description",
         "job.category AS category",
         'job.employment_type AS "employmentType"',
@@ -613,7 +535,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       clientProfileId: row.clientProfileId,
       companyName: row.companyName,
       title: row.title,
-      slug: row.slug,
       description: row.description,
       category: row.category,
       employmentType: row.employmentType,
@@ -693,7 +614,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
         'job.client_profile_id AS "clientProfileId"',
         'cp.company_name AS "companyName"',
         "job.title AS title",
-        "job.slug AS slug",
         "job.description AS description",
         "job.category AS category",
         'job.employment_type AS "employmentType"',
@@ -736,7 +656,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     return {
       client_profile_id: props.client_id,
       title: props.title,
-      slug: props.slug,
       description: props.description,
       category: props.category,
       employment_type: props.employment_type,
@@ -775,7 +694,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       id: entity.id,
       client_id: entity.client_profile_id,
       title: entity.title,
-      slug: entity.slug,
       description: entity.description,
       category: entity.category,
       employment_type: entity.employment_type,
@@ -806,7 +724,6 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
       clientProfileId: row.clientProfileId,
       companyName: row.companyName ?? undefined,
       title: row.title,
-      slug: row.slug,
       description: row.description,
       category: row.category ?? undefined,
       employmentType: row.employmentType,

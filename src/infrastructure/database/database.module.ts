@@ -32,6 +32,9 @@ import { FraudSignalEntity } from "./fraud-signal/fraud-signal.entity";
 import { AnalyticsEventEntity } from "./analytics/analytics-event.entity";
 import { HireRatingEntity } from "./hire-rating/hire-rating.entity";
 import { UserFollowEntity } from "./follows/follow.entity";
+import { WorkExperienceEntity } from "./talent-experience/work-experience.entity";
+import { EducationEntity } from "./talent-education/education.entity";
+import { CertificationEntity } from "./talent-cert/certification.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -58,6 +61,9 @@ import { AccountLinkRepository } from "./account-link/account-link.repository";
 import { FraudSignalRepository } from "./fraud-signal/fraud-signal.repository";
 import { AnalyticsEventRepository } from "./analytics/analytics-event.repository";
 import { HireRatingRepository } from "./hire-rating/hire-rating.repository";
+import { WorkExperienceRepository } from "./talent-experience/work-experience.repository";
+import { EducationRepository } from "./talent-education/education.repository";
+import { CertificationRepository } from "./talent-cert/certification.repository";
 import { FollowRepository } from "./follows/follow.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 
@@ -116,6 +122,9 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       AnalyticsEventEntity,
       HireRatingEntity,
       UserFollowEntity,
+      WorkExperienceEntity,
+      EducationEntity,
+      CertificationEntity,
     ]),
   ],
   providers: [
@@ -143,6 +152,10 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FraudSignalRepository,
     AnalyticsEventRepository,
     HireRatingRepository,
+
+    WorkExperienceRepository,
+    EducationRepository,
+    CertificationRepository,
 
     FollowRepository,
 
@@ -176,6 +189,10 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FraudSignalRepository,
     AnalyticsEventRepository,
     HireRatingRepository,
+
+    WorkExperienceRepository,
+    EducationRepository,
+    CertificationRepository,
 
     FollowRepository,
 

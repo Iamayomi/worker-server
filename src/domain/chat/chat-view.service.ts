@@ -3,6 +3,7 @@ import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { OnlineUserService } from "@/infrastructure/cache/online-user.service";
 import { Conversation } from "./entities/conversation.entity";
 import {
   ConversationData,
@@ -16,6 +17,7 @@ export class ChatViewService {
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly jobRepo: JobRepository,
+    private readonly onlineUserService: OnlineUserService,
   ) {}
 
   async participantSummaries(userIds: string[]): Promise<ParticipantSummary[]> {
@@ -47,9 +49,18 @@ export class ChatViewService {
       }),
     );
 
-    return results.filter(
+    const summaries = results.filter(
       (summary): summary is ParticipantSummary => !!summary,
     );
+
+    const onlineMap = await this.onlineUserService.getOnlineUsers(
+      summaries.map(summary => summary.userId),
+    );
+    for (const summary of summaries) {
+      summary.isOnline = onlineMap.get(summary.userId) ?? false;
+    }
+
+    return summaries;
   }
 
   async conversationData(

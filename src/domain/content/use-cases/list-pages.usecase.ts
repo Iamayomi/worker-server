@@ -5,11 +5,13 @@ import { PageRepository } from "@/infrastructure/database/content/page.repositor
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ListPagesData } from "../interface/page.interface";
+import { PostStatus } from "@/common";
 
 export interface ListPagesInput {
   page?: number;
   limit?: number;
   sort?: "newest" | "oldest";
+  status?: PostStatus;
 }
 
 @Injectable()
@@ -23,7 +25,12 @@ export class ListPagesUseCase {
       const page = data.page ?? 1;
       const limit = Math.min(data.limit ?? 50, 100);
 
-      const { items, total } = await this.pageRepo.search({ page, limit });
+      const { items, total } = await this.pageRepo.search({
+        page,
+        limit,
+        sort: data.sort,
+        status: data.status,
+      });
 
       return ResponseBuilder.success(
         {

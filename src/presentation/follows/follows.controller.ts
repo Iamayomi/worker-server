@@ -15,12 +15,22 @@ import { UnfollowUserUseCase } from "@/domain/follows/use-cases/unfollow-user.us
 import { GetFollowStatusUseCase } from "@/domain/follows/use-cases/get-follow-status.usecase";
 import { ListFollowingUseCase } from "@/domain/follows/use-cases/list-following.usecase";
 import { ListFollowersUseCase } from "@/domain/follows/use-cases/list-followers.usecase";
+import { AdminRemoveFollowerUseCase } from "@/domain/follows/use-cases/admin-remove-follower.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
-import { FollowedUserIdParamDto, ListFollowsQueryDto } from "./dto";
+import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
+import { Roles } from "@/common/decorators/roles.decorator";
+import { UserRole } from "@/common";
+import { Public, HttpUserId } from "@/common/decorators/auth.decorator";
+import {
+  FollowedUserIdParamDto,
+  ListFollowsQueryDto,
+  UserIdParamDto,
+  RemoveFollowerParamsDto,
+} from "./dto";
 
 @ApiTags("Follows")
 @Controller("follows")
-@UseGuards(BearerTokenGuard)
+@UseGuards(BearerTokenGuard, RolesGuard)
 @ApiBearerAuth()
 export class FollowsController {
   constructor(
@@ -29,6 +39,7 @@ export class FollowsController {
     private readonly getFollowStatusUseCase: GetFollowStatusUseCase,
     private readonly listFollowingUseCase: ListFollowingUseCase,
     private readonly listFollowersUseCase: ListFollowersUseCase,
+    private readonly adminRemoveFollowerUseCase: AdminRemoveFollowerUseCase,
   ) {}
 
   @Post(":followedUserId")
@@ -84,25 +95,26 @@ export class FollowsController {
   }
 
   @Get("status/:followedUserId")
+  @Public()
   @ApiOperation({
     summary: "Get follow status for a user",
     description: `
     **Follow Status Flow**
 
     Returns whether the authenticated user follows the target user, plus the
-    target's follower and following counts.
+    target's follower and following counts. Public — works without a token
+    (isFollowing will be false).
 
     **Error Handling:**
-    - \`401\`: Missing or invalid bearer token
     - \`500\`: Internal server error
     `,
   })
   async getFollowStatus(
-    @Req() req: Request,
+    @HttpUserId() userId: string | undefined,
     @Param() params: FollowedUserIdParamDto,
   ) {
     return this.getFollowStatusUseCase.execute({
-      userId: req.user.userId,
+      userId,
       targetUserId: params.followedUserId,
     });
   }
@@ -144,6 +156,65 @@ export class FollowsController {
       userId: req.user.userId,
       page: query.page ?? 1,
       limit: query.limit ?? 20,
+    });
+  }
+
+  @Get("users/:userId/followers")
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({
+    summary: "List a user's followers (admin)",
+    description: `
+    **Admin Followers List**
+
+    Returns the users following the target user, paginated. Admin only.
+    `,
+  })
+  async listUserFollowers(
+    @Param() params: UserIdParamDto,
+    @Query() query: ListFollowsQueryDto,
+  ) {
+    return this.listFollowersUseCase.execute({
+      userId: params.userId,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+    });
+  }
+
+  @Get("users/:userId/following")
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({
+    summary: "List users a user follows (admin)",
+    description: `
+    **Admin Following List**
+
+    Returns the users the target user follows, paginated. Admin only.
+    `,
+  })
+  async listUserFollowing(
+    @Param() params: UserIdParamDto,
+    @Query() query: ListFollowsQueryDto,
+  ) {
+    return this.listFollowingUseCase.execute({
+      userId: params.userId,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+    });
+  }
+
+  @Delete("users/:userId/followers/:followerId")
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({
+    summary: "Remove a follower from a user (admin)",
+    description: `
+    **Admin Remove Follower**
+
+    Removes the follow relationship where :followerId follows :userId. Admin only.
+    `,
+  })
+  async removeUserFollower(@Param() params: RemoveFollowerParamsDto) {
+    return this.adminRemoveFollowerUseCase.execute({
+      followedUserId: params.userId,
+      followerId: params.followerId,
     });
   }
 }

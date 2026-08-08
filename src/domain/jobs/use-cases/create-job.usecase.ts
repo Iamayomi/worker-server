@@ -183,12 +183,9 @@ export class CreateJobUseCase {
         );
       }
 
-      const slug = await this.jobRepo.generateUniqueSlug(data.title);
-
       const entity = Job.create({
         client_id: clientProfileId,
         title: data.title,
-        slug,
         description: data.description,
         category: data.category,
         employment_type: data.employmentType,
@@ -212,7 +209,6 @@ export class CreateJobUseCase {
       const saved = await this.jobRepo.create({
         client_profile_id: props.client_id,
         title: props.title,
-        slug: props.slug,
         description: props.description,
         category: props.category,
         employment_type: props.employment_type,

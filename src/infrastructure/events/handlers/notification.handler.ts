@@ -71,10 +71,10 @@ export class NotificationHandler {
       metadata: data.metadata,
     });
 
-    await this.notificationRepo.updateStatus(
-      notification.id,
-      NotificationStatus.SENT,
-    );
+    this.logger.info("In-app notification created", {
+      notificationId: notification.id,
+      userId: data.userId,
+    });
   }
 
   async createPushNotification(data: {

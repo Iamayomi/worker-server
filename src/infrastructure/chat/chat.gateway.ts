@@ -12,6 +12,7 @@ import {
 import { Server, Socket } from "socket.io";
 import { JwtValidationService } from "@/infrastructure/auth/jwt/jwt-validation.service";
 import { ConversationParticipantRepository } from "@/infrastructure/database/chat/conversation-participant.repository";
+import { OnlineUserService } from "@/infrastructure/cache/online-user.service";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 
 interface JoinLeavePayload {
@@ -36,6 +37,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly jwtValidation: JwtValidationService,
     private readonly participantRepo: ConversationParticipantRepository,
+    private readonly onlineUserService: OnlineUserService,
   ) {}
 
   async handleConnection(client: Socket): Promise<void> {
@@ -61,13 +63,24 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
 
       client.data = { ...client.data, userId };
-      void client.join(this.userRoom(userId));
 
       const conversationIds =
         await this.participantRepo.listConversationIdsForUser(userId);
+      client.data = { ...client.data, conversationIds };
+
+      void client.join(this.userRoom(userId));
       for (const conversationId of conversationIds) {
         void client.join(this.room(conversationId));
       }
+
+      await this.onlineUserService.addOnlineUser(userId, client.id);
+
+      for (const conversationId of conversationIds) {
+        this.server.to(this.room(conversationId)).emit("presence.online", {
+          userId,
+        });
+      }
+      this.server.to(this.userRoom(userId)).emit("presence.online", { userId });
 
       this.logger.info("Chat client connected", { user_id: userId });
     } catch (error) {
@@ -76,10 +89,27 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  handleDisconnect(client: Socket): void {
-    this.logger.info("Chat client disconnected", {
-      user_id: client.data?.userId,
-    });
+  async handleDisconnect(client: Socket): Promise<void> {
+    const userId = client.data?.userId as string | undefined;
+    const conversationIds = (client.data?.conversationIds ??
+      []) as string[];
+
+    if (userId) {
+      await this.onlineUserService.removeOnlineUser(userId, client.id);
+      const stillOnline = await this.onlineUserService.isUserOnline(userId);
+      if (!stillOnline) {
+        for (const conversationId of conversationIds) {
+          this.server.to(this.room(conversationId)).emit("presence.offline", {
+            userId,
+          });
+        }
+        this.server.to(this.userRoom(userId)).emit("presence.offline", {
+          userId,
+        });
+      }
+    }
+
+    this.logger.info("Chat client disconnected", { user_id: userId });
   }
 
   @SubscribeMessage("join")

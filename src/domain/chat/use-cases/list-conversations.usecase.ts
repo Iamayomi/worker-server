@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { ConversationRepository } from "@/infrastructure/database/chat/conversation.repository";
+import { OnlineUserService } from "@/infrastructure/cache/online-user.service";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import {
@@ -12,7 +13,10 @@ import {
 export class ListConversationsUseCase {
   private readonly logger = new StructuredLogger(ListConversationsUseCase.name);
 
-  constructor(private readonly conversationRepo: ConversationRepository) {}
+  constructor(
+    private readonly conversationRepo: ConversationRepository,
+    private readonly onlineUserService: OnlineUserService,
+  ) {}
 
   async execute(data: {
     userId: string;
@@ -30,6 +34,10 @@ export class ListConversationsUseCase {
         limit,
       );
 
+      const onlineMap = await this.onlineUserService.getOnlineUsers(
+        items.map(row => row.participantId),
+      );
+
       const totalPages = Math.ceil(total / limit);
 
       return ResponseBuilder.success({
@@ -42,6 +50,8 @@ export class ListConversationsUseCase {
             email: row.participantEmail,
             accountType: row.participantAccountType,
             name: row.participantName,
+            avatarUrl: row.participantAvatarUrl ?? undefined,
+            isOnline: onlineMap.get(row.participantId) ?? false,
           },
           lastMessage: row.lastMessageAt
             ? {

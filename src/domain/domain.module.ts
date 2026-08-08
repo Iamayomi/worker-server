@@ -14,6 +14,9 @@ import { ChatModule } from "./chat/chat.module";
 import { SafetyModule } from "./safety/safety.module";
 import { FollowsModule } from "./follows/follows.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
+import { TalentExperienceModule } from "./talent-experience/talent-experience.module";
+import { TalentEducationModule } from "./talent-education/talent-education.module";
+import { TalentCertModule } from "./talent-cert/talent-cert.module";
 
 @Module({
   imports: [
@@ -32,6 +35,9 @@ import { AnalyticsModule } from "./analytics/analytics.module";
     SafetyModule,
     FollowsModule,
     AnalyticsModule,
+    TalentExperienceModule,
+    TalentEducationModule,
+    TalentCertModule,
   ],
   exports: [
     UserModule,
@@ -49,6 +55,9 @@ import { AnalyticsModule } from "./analytics/analytics.module";
     SafetyModule,
     FollowsModule,
     AnalyticsModule,
+    TalentExperienceModule,
+    TalentEducationModule,
+    TalentCertModule,
   ],
 })
 export class DomainModule {}

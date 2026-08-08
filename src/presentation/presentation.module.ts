@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "../infrastructure/infrastructure.module";
 import { DomainModule } from "@/domain/domain.module";
+import { ChatGatewayModule } from "@/infrastructure/chat/chat-gateway.module";
 import { HealthController } from "./health/health.controller";
 import { AuthController } from "./auth/auth.controller";
 import { UserController } from "./user/user.controller";
@@ -19,9 +20,12 @@ import { ChatController } from "./chat/chat.controller";
 import { SafetyController } from "./safety/safety.controller";
 import { FollowsController } from "./follows/follows.controller";
 import { AnalyticsController } from "./analytics/analytics.controller";
+import { TalentExperienceController } from "./talent-experience/talent-experience.controller";
+import { TalentEducationController } from "./talent-education/talent-education.controller";
+import { TalentCertController } from "./talent-cert/talent-cert.controller";
 
 @Module({
-  imports: [InfrastructureModule, DomainModule],
+  imports: [InfrastructureModule, DomainModule, ChatGatewayModule],
   controllers: [
     HealthController,
     AuthController,
@@ -41,6 +45,9 @@ import { AnalyticsController } from "./analytics/analytics.controller";
     SafetyController,
     FollowsController,
     AnalyticsController,
+    TalentExperienceController,
+    TalentEducationController,
+    TalentCertController,
   ],
 })
 export class PresentationModule {}

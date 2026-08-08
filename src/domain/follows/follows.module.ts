@@ -11,6 +11,7 @@ import {
   GetFollowStatusUseCase,
   ListFollowingUseCase,
   ListFollowersUseCase,
+  AdminRemoveFollowerUseCase,
 } from "./use-cases";
 
 const useCases = [
@@ -19,6 +20,7 @@ const useCases = [
   GetFollowStatusUseCase,
   ListFollowingUseCase,
   ListFollowersUseCase,
+  AdminRemoveFollowerUseCase,
 ];
 
 @Module({

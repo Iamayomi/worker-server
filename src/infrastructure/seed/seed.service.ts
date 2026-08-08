@@ -78,7 +78,7 @@ export class SeedService {
     await this.userRepo.create({
       email,
       password_hash: passwordHash,
-      account_type: AccountType.CLIENT,
+      account_type: AccountType.ADMIN,
       roles: this.rolesUtil.buildDefaultRoles([UserRole.SUPER_ADMIN]),
       status: UserStatus.ACTIVE,
     });
