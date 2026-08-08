@@ -4,6 +4,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 
 import { createTypeOrmOptions } from "./database.config";
+import { DatabaseWarmupService } from "./database-warmup.service";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 // Import all entities
 import { User } from "./user/user.entity";
@@ -162,6 +163,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     ReferralUtil,
 
     DatabaseConnectionLogger,
+    DatabaseWarmupService,
   ],
   exports: [
     TypeOrmModule,
