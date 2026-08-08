@@ -27,7 +27,7 @@ import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guar
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
 import { Public } from "@/common/decorators/auth.decorator";
-import { UserRole } from "@/common";
+import { UserRole, PostStatus } from "@/common";
 import {
   CreatePageDto,
   UpdatePageDto,
@@ -66,6 +66,25 @@ export class ContentPageController {
   })
   async getPageBySlug(@Param() params: PageSlugParamsDto) {
     return this.getPageUseCase.execute({ slug: params.slug });
+  }
+
+  @Public()
+  @Get()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "List published pages (public)",
+    description:
+      "Returns only published pages. Accessible without authentication.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Pages retrieved successfully",
+  })
+  async listPublishedPages(@Query() query: ListPagesQueryDto) {
+    return this.listPagesUseCase.execute({
+      ...query,
+      status: PostStatus.PUBLISHED,
+    });
   }
 
   @Get("admin")

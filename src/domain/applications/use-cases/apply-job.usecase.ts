@@ -85,6 +85,9 @@ export class ApplyJobUseCase {
       let talentProfileId: string;
       let applicantUserId: string | undefined;
       let otpReference: string | undefined;
+      let applicantName = `${data.applicantFirstName ?? ""} ${
+        data.applicantLastName ?? ""
+      }`.trim();
 
       if (data.signup) {
         const existingUser = await this.userRepo.findByEmail(
@@ -190,6 +193,11 @@ export class ApplyJobUseCase {
         talentProfileId = profile.id!;
         applicantUserId = data.userId;
 
+        if (!applicantName) {
+          applicantName =
+            `${profile.first_name} ${profile.last_name}`.trim();
+        }
+
         if (data.resumeUrl) {
           await this.talentProfileRepo.update(profile.id, {
             resume_url: data.resumeUrl,
@@ -215,8 +223,7 @@ export class ApplyJobUseCase {
         job_id: data.jobId,
         talent_profile_id: talentProfileId,
         status: ApplicationStatus.APPLIED,
-        applicant_name:
-          `${data.applicantFirstName} ${data.applicantLastName}`.trim(),
+        applicant_name: applicantName,
         applicant_email: data.applicantEmail,
         applicant_phone: data.applicantPhone,
         years_of_experience: data.yearsOfExperience,

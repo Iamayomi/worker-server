@@ -6,7 +6,7 @@ import { IApiResponse } from "@/common/interface/response.interface";
 import { GetFollowStatusData } from "../interface/follows.interface";
 
 interface GetFollowStatusInput {
-  userId: string;
+  userId?: string;
   targetUserId: string;
 }
 
@@ -25,7 +25,7 @@ export class GetFollowStatusUseCase {
         this.followRepo.countFollowing(data.targetUserId),
       ]);
 
-      if (data.userId === data.targetUserId) {
+      if (!data.userId || data.userId === data.targetUserId) {
         return ResponseBuilder.success({
           isFollowing: false,
           followerCount,

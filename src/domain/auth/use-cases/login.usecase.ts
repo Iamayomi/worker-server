@@ -4,7 +4,7 @@ import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
-import { AuthProvider } from "@/common";
+import { AuthProvider, UserStatus } from "@/common";
 import {
   ResponseBuilder,
   createUnauthenticatedError,
@@ -62,6 +62,13 @@ export class LoginUseCase {
       }
 
       if (!user.password_hash) {
+        if (user.status === UserStatus.INVITED) {
+          return ResponseBuilder.error(
+            createUnauthenticatedError(
+              "Your account is still pending. Use the invitation link sent to your email to set up your account, then sign in.",
+            ),
+          );
+        }
         return ResponseBuilder.error(
           createUnauthenticatedError(
             "This account uses social login. Sign in with Google, or use 'Forgot password' to create a password.",

@@ -24,8 +24,14 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { Notification, NotificationStatus } from "./notification.entity";
+import {
+  Notification,
+  NotificationStatus,
+  NotificationCategory,
+  NotificationType,
+} from "./notification.entity";
 import { TypeOrmBaseRepository } from "../base";
+import { Collections } from "@/common";
 
 @Injectable()
 export class NotificationRepository extends TypeOrmBaseRepository<Notification> {
@@ -34,6 +40,122 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
     private readonly notificationRepository: Repository<Notification>,
   ) {
     super(notificationRepository);
+  }
+
+  /**
+   * Admin: list notifications across all users with filters and recipient info
+   */
+  async findAllAdmin(options?: {
+    page?: number;
+    limit?: number;
+    category?: NotificationCategory;
+    status?: NotificationStatus | "unread";
+    type?: NotificationType;
+    userId?: string;
+    q?: string;
+  }): Promise<{
+    items: Array<
+      Notification & { recipientEmail?: string; recipientAccountType?: string }
+    >;
+    total: number;
+  }> {
+    const page = options?.page || 1;
+    const limit = Math.min(options?.limit || 20, 100);
+
+    const qb = this.notificationRepository
+      .createQueryBuilder("n")
+      .leftJoin(Collections.USERS, "u", "u.id = n.userId")
+      .addSelect("n.id", "id")
+      .addSelect("n.userId", "userId")
+      .addSelect("n.type", "type")
+      .addSelect("n.category", "category")
+      .addSelect("n.title", "title")
+      .addSelect("n.message", "message")
+      .addSelect("n.status", "status")
+      .addSelect("n.metadata", "metadata")
+      .addSelect("n.sentAt", "sentAt")
+      .addSelect("n.readAt", "readAt")
+      .addSelect("n.createdAt", "createdAt")
+      .addSelect("n.updatedAt", "updatedAt")
+      .addSelect("u.email", "recipientEmail")
+      .addSelect("u.account_type", "recipientAccountType");
+
+    if (options?.category) {
+      qb.andWhere("n.category = :category", { category: options.category });
+    }
+    if (options?.status) {
+      if (options.status === "unread") {
+        qb.andWhere("n.status != :readStatus", {
+          readStatus: NotificationStatus.READ,
+        });
+      } else {
+        qb.andWhere("n.status = :status", { status: options.status });
+      }
+    }
+    if (options?.type) {
+      qb.andWhere("n.type = :type", { type: options.type });
+    }
+    if (options?.userId) {
+      qb.andWhere("n.userId = :userId", { userId: options.userId });
+    }
+    if (options?.q) {
+      qb.andWhere(
+        "(n.title ILIKE :q OR u.email ILIKE :q OR n.message ILIKE :q)",
+        { q: `%${options.q}%` },
+      );
+    }
+
+    const total = await qb.clone().getCount();
+    const rows = await qb
+      .orderBy("n.createdAt", "DESC")
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany();
+
+    return {
+      items: rows.map(row => ({ ...row })) as Array<
+        Notification & {
+          recipientEmail?: string;
+          recipientAccountType?: string;
+        }
+      >,
+      total,
+    };
+  }
+
+  /**
+   * Admin: aggregate notification stats across all users
+   */
+  async getAdminStats(): Promise<{
+    total: number;
+    sent: number;
+    delivered: number;
+    failed: number;
+    pending: number;
+    read: number;
+    unread: number;
+  }> {
+    const count = (status: NotificationStatus) =>
+      this.notificationRepository.count({ where: { status } });
+    const [total, sent, delivered, failed, pending, read, unread] =
+      await Promise.all([
+        this.notificationRepository.count(),
+        count(NotificationStatus.SENT),
+        count(NotificationStatus.DELIVERED),
+        count(NotificationStatus.FAILED),
+        count(NotificationStatus.PENDING),
+        count(NotificationStatus.READ),
+        count(NotificationStatus.PENDING),
+      ]);
+    return { total, sent, delivered, failed, pending, read, unread };
+  }
+
+  /**
+   * Admin: delete a single notification
+   */
+  async deleteById(id: string): Promise<boolean> {
+    const result = await this.notificationRepository.delete(id);
+    return (result.affected ?? 0) > 0;
   }
 
   /**

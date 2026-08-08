@@ -108,7 +108,8 @@ export class ApplicationViewService {
     );
 
     const snapshot = application.snapshot();
-    const nameParts = snapshot.applicant_name.trim().split(" ");
+    const rawName = (snapshot.applicant_name ?? "").trim();
+    const nameParts = rawName ? rawName.split(" ") : [];
     const [firstName = "", ...rest] = nameParts;
     const summary: TalentApplicationSummary = talent
       ? this.toTalentSummary(talent)

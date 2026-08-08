@@ -3535,6 +3535,335 @@ paths:
       security: *ref_6
       summary: Unregister a device token
       tags: *ref_7
+  /api/v1/notifications/admin/all:
+    get:
+      operationId: NotificationsController_listAdminNotifications
+      parameters:
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 20
+            type: number
+        - name: category
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - auth
+              - system
+              - job
+              - application
+              - offer
+              - chat
+              - follow
+        - name: status
+          required: false
+          in: query
+          description: >-
+            Filter by status, or 'unread' to return notifications that are not
+            read
+          schema:
+            type: string
+            enum:
+              - pending
+              - sent
+              - delivered
+              - failed
+              - read
+              - unread
+        - name: type
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - email
+              - in_app
+              - push
+        - name: userId
+          required: false
+          in: query
+          description: Filter by recipient user ID
+          schema:
+            type: string
+        - name: q
+          required: false
+          in: query
+          description: Search by title, message or recipient email
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notifications retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_6
+      summary: List all notifications across users (admin)
+      tags: *ref_7
+  /api/v1/notifications/admin/stats:
+    get:
+      operationId: NotificationsController_getAdminNotificationStats
+      parameters: []
+      responses:
+        '200':
+          description: Notification statistics retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_6
+      summary: Get notification statistics across users (admin)
+      tags: *ref_7
+  /api/v1/notifications/admin/send:
+    post:
+      operationId: NotificationsController_sendAdminNotification
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSendNotificationDto'
+      responses:
+        '201':
+          description: Notification(s) sent successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_6
+      summary: Send a notification to one or many users (admin)
+      tags: *ref_7
+  /api/v1/notifications/admin/{id}:
+    delete:
+      operationId: NotificationsController_deleteAdminNotification
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Notification deleted successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_6
+      summary: Delete a notification (admin)
+      tags: *ref_7
   /api/v1/referral/summary:
     get:
       description: |2-
@@ -4269,6 +4598,79 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security: *ref_10
       summary: Update my talent profile
+      tags: *ref_11
+  /api/v1/talent-profiles/user/{userId}:
+    get:
+      description: >-
+        Returns a talent profile by its owner's user ID. Restricted to admin
+        roles.
+      operationId: TalentProfileController_getProfileByUserId
+      parameters:
+        - name: userId
+          required: true
+          in: path
+          description: User ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_10
+      summary: Get talent profile by user ID (admin only)
       tags: *ref_11
   /api/v1/talent-profiles/{id}:
     get:
@@ -5213,76 +5615,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security: *ref_12
       summary: Delete a job (admin)
-      tags: *ref_13
-  /api/v1/jobs/by-slug/{slug}:
-    get:
-      description: >-
-        Retrieves a single published job listing by its URL slug. Non-published
-        jobs are only returned to the client that owns them. Accessible without
-        authentication.
-      operationId: JobsController_getJobBySlug
-      parameters:
-        - name: slug
-          required: true
-          in: path
-          schema:
-            example: senior-backend-engineer
-            type: string
-      responses:
-        '200':
-          description: Job retrieved successfully
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Job not found
-        '409':
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
-      summary: Get job by slug
       tags: *ref_13
   /api/v1/jobs/{id}:
     get:
@@ -7307,6 +7639,166 @@ paths:
       summary: Get a page by slug
       tags: &ref_18
         - Content
+  /api/v1/content/pages:
+    get:
+      description: Returns only published pages. Accessible without authentication.
+      operationId: ContentPageController_listPublishedPages
+      parameters:
+        - name: sort
+          required: false
+          in: query
+          description: Sort order
+          schema:
+            example: newest
+            type: string
+            enum:
+              - newest
+              - oldest
+        - name: page
+          required: false
+          in: query
+          description: Page number
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 50
+            example: 50
+            type: number
+      responses:
+        '200':
+          description: Pages retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List published pages (public)
+      tags: *ref_18
+    post:
+      description: Creates a new CMS page. Restricted to admin roles.
+      operationId: ContentPageController_createPage
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePageDto'
+      responses:
+        '201':
+          description: Page created successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: A page with this slug already exists
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Create a page (admin only)
+      tags: *ref_18
   /api/v1/content/pages/admin:
     get:
       description: >-
@@ -7403,74 +7895,6 @@ paths:
       security:
         - bearer: []
       summary: List all pages (admin only)
-      tags: *ref_18
-  /api/v1/content/pages:
-    post:
-      description: Creates a new CMS page. Restricted to admin roles.
-      operationId: ContentPageController_createPage
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreatePageDto'
-      responses:
-        '201':
-          description: Page created successfully
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: A page with this slug already exists
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      security:
-        - bearer: []
-      summary: Create a page (admin only)
       tags: *ref_18
   /api/v1/content/pages/{id}:
     patch:
@@ -10235,10 +10659,10 @@ paths:
             **Follow Status Flow**
 
             Returns whether the authenticated user follows the target user, plus the
-            target's follower and following counts.
+            target's follower and following counts. Public — works without a token
+            (isFollowing will be false).
 
             **Error Handling:**
-            - `401`: Missing or invalid bearer token
             - `500`: Internal server error
             
       operationId: FollowsController_getFollowStatus
@@ -10472,6 +10896,264 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security: *ref_22
       summary: List my followers
+      tags: *ref_23
+  /api/v1/follows/users/{userId}/followers:
+    get:
+      description: |2-
+
+            **Admin Followers List**
+
+            Returns the users following the target user, paginated. Admin only.
+            
+      operationId: FollowsController_listUserFollowers
+      parameters:
+        - name: userId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 20
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_22
+      summary: List a user's followers (admin)
+      tags: *ref_23
+  /api/v1/follows/users/{userId}/following:
+    get:
+      description: |2-
+
+            **Admin Following List**
+
+            Returns the users the target user follows, paginated. Admin only.
+            
+      operationId: FollowsController_listUserFollowing
+      parameters:
+        - name: userId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 20
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_22
+      summary: List users a user follows (admin)
+      tags: *ref_23
+  /api/v1/follows/users/{userId}/followers/{followerId}:
+    delete:
+      description: |2-
+
+            **Admin Remove Follower**
+
+            Removes the follow relationship where :followerId follows :userId. Admin only.
+            
+      operationId: FollowsController_removeUserFollower
+      parameters:
+        - name: userId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+        - name: followerId
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_22
+      summary: Remove a follower from a user (admin)
       tags: *ref_23
   /api/v1/analytics/events:
     post:
@@ -10921,6 +11603,1743 @@ paths:
         - bearer: []
       summary: Update analytics preferences
       tags: *ref_24
+  /api/v1/talent-experience/admin:
+    post:
+      description: Restricted to admin roles.
+      operationId: TalentExperienceController_adminAdd
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAddWorkExperienceDto'
+      responses:
+        '201':
+          description: Work experience added successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_25
+        - bearer: []
+      summary: Add work experience to any talent (admin only)
+      tags: &ref_26
+        - Talent Work Experience
+  /api/v1/talent-experience/admin/{id}:
+    patch:
+      description: Restricted to admin roles.
+      operationId: TalentExperienceController_adminUpdate
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Work experience ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateWorkExperienceDto'
+      responses:
+        '200':
+          description: Work experience updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_25
+      summary: Update any talent's work experience (admin only)
+      tags: *ref_26
+    delete:
+      description: Restricted to admin roles.
+      operationId: TalentExperienceController_adminRemove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Work experience ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDeleteWorkExperienceDto'
+      responses:
+        '200':
+          description: Work experience removed successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_25
+      summary: Remove any talent's work experience (admin only)
+      tags: *ref_26
+  /api/v1/talent-experience/talent/{talentProfileId}:
+    get:
+      operationId: TalentExperienceController_listPublic
+      parameters:
+        - name: talentProfileId
+          required: true
+          in: path
+          description: Talent profile ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Work experiences retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_25
+      summary: List work experiences for a talent profile (public)
+      tags: *ref_26
+  /api/v1/talent-experience:
+    get:
+      description: Returns the authenticated talent's work history (newest first).
+      operationId: TalentExperienceController_listMine
+      parameters: []
+      responses:
+        '200':
+          description: Work experiences retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_25
+      summary: List my work experiences
+      tags: *ref_26
+    post:
+      operationId: TalentExperienceController_add
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddWorkExperienceDto'
+      responses:
+        '201':
+          description: Work experience added successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_25
+      summary: Add a work experience entry
+      tags: *ref_26
+  /api/v1/talent-experience/{id}:
+    patch:
+      operationId: TalentExperienceController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Work experience ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkExperienceDto'
+      responses:
+        '200':
+          description: Work experience updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_25
+      summary: Update a work experience entry
+      tags: *ref_26
+    delete:
+      operationId: TalentExperienceController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Work experience ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Work experience removed successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_25
+      summary: Remove a work experience entry
+      tags: *ref_26
+  /api/v1/talent-education/admin:
+    post:
+      description: Restricted to admin roles.
+      operationId: TalentEducationController_adminAdd
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAddEducationDto'
+      responses:
+        '201':
+          description: Education added successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_27
+        - bearer: []
+      summary: Add education to any talent (admin only)
+      tags: &ref_28
+        - Talent Education
+  /api/v1/talent-education/admin/{id}:
+    patch:
+      description: Restricted to admin roles.
+      operationId: TalentEducationController_adminUpdate
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Education ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateEducationDto'
+      responses:
+        '200':
+          description: Education updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_27
+      summary: Update any talent's education (admin only)
+      tags: *ref_28
+    delete:
+      description: Restricted to admin roles.
+      operationId: TalentEducationController_adminRemove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Education ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDeleteEducationDto'
+      responses:
+        '200':
+          description: Education removed successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_27
+      summary: Remove any talent's education (admin only)
+      tags: *ref_28
+  /api/v1/talent-education/talent/{talentProfileId}:
+    get:
+      operationId: TalentEducationController_listPublic
+      parameters:
+        - name: talentProfileId
+          required: true
+          in: path
+          description: Talent profile ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Education retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_27
+      summary: List education entries for a talent profile (public)
+      tags: *ref_28
+  /api/v1/talent-education:
+    get:
+      description: Returns the authenticated talent's education history.
+      operationId: TalentEducationController_listMine
+      parameters: []
+      responses:
+        '200':
+          description: Education retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_27
+      summary: List my education entries
+      tags: *ref_28
+    post:
+      operationId: TalentEducationController_add
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddEducationDto'
+      responses:
+        '201':
+          description: Education added successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_27
+      summary: Add an education entry
+      tags: *ref_28
+  /api/v1/talent-education/{id}:
+    patch:
+      operationId: TalentEducationController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Education ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEducationDto'
+      responses:
+        '200':
+          description: Education updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_27
+      summary: Update an education entry
+      tags: *ref_28
+    delete:
+      operationId: TalentEducationController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Education ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Education removed successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_27
+      summary: Remove an education entry
+      tags: *ref_28
+  /api/v1/talent-cert/admin:
+    post:
+      description: Restricted to admin roles.
+      operationId: TalentCertController_adminAdd
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAddCertificationDto'
+      responses:
+        '201':
+          description: Certification added successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_29
+        - bearer: []
+      summary: Add certification to any talent (admin only)
+      tags: &ref_30
+        - Talent Certifications
+  /api/v1/talent-cert/admin/{id}:
+    patch:
+      description: Restricted to admin roles.
+      operationId: TalentCertController_adminUpdate
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Certification ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateCertificationDto'
+      responses:
+        '200':
+          description: Certification updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_29
+      summary: Update any talent's certification (admin only)
+      tags: *ref_30
+    delete:
+      description: Restricted to admin roles.
+      operationId: TalentCertController_adminRemove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Certification ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDeleteCertificationDto'
+      responses:
+        '200':
+          description: Certification removed successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_29
+      summary: Remove any talent's certification (admin only)
+      tags: *ref_30
+  /api/v1/talent-cert/talent/{talentProfileId}:
+    get:
+      operationId: TalentCertController_listPublic
+      parameters:
+        - name: talentProfileId
+          required: true
+          in: path
+          description: Talent profile ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Certifications retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_29
+      summary: List certifications for a talent profile (public)
+      tags: *ref_30
+  /api/v1/talent-cert:
+    get:
+      description: Returns the authenticated talent's certifications.
+      operationId: TalentCertController_listMine
+      parameters: []
+      responses:
+        '200':
+          description: Certifications retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_29
+      summary: List my certifications
+      tags: *ref_30
+    post:
+      operationId: TalentCertController_add
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCertificationDto'
+      responses:
+        '201':
+          description: Certification added successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_29
+      summary: Add a certification
+      tags: *ref_30
+  /api/v1/talent-cert/{id}:
+    patch:
+      operationId: TalentCertController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Certification ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCertificationDto'
+      responses:
+        '200':
+          description: Certification updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_29
+      summary: Update a certification
+      tags: *ref_30
+    delete:
+      operationId: TalentCertController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Certification ID
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Certification removed successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_29
+      summary: Remove a certification
+      tags: *ref_30
 info:
   title: Worker Server API
   description: |-
@@ -11175,7 +13594,7 @@ components:
           type: number
           example: 5
         skills:
-          example: &ref_25
+          example: &ref_31
             - TypeScript
             - Node.js
             - React
@@ -11193,7 +13612,7 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: &ref_26
+          enum: &ref_32
             - full-time
             - part-time
             - contract
@@ -11204,7 +13623,7 @@ components:
         workPreference:
           type: string
           example: remote
-          enum: &ref_27
+          enum: &ref_33
             - remote
             - on-site
             - hybrid
@@ -11388,7 +13807,7 @@ components:
           type: number
           example: 5
         skills:
-          example: *ref_25
+          example: *ref_31
           type: array
           items:
             type: string
@@ -11403,12 +13822,12 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: *ref_26
+          enum: *ref_32
           maxLength: 50
         workPreference:
           type: string
           example: remote
-          enum: *ref_27
+          enum: *ref_33
           maxLength: 50
         resumeUrl:
           type: string
@@ -11784,6 +14203,56 @@ components:
       required:
         - token
         - platform
+    AdminSendNotificationDto:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+            - auth
+            - system
+            - job
+            - application
+            - offer
+            - chat
+            - follow
+          description: Notification category
+        title:
+          type: string
+          example: Platform announcement
+        message:
+          type: string
+          example: A new feature has been released.
+        type:
+          type: string
+          enum:
+            - email
+            - in_app
+            - push
+          default: in_app
+        link:
+          type: string
+          description: Deep link for the notification
+        userIds:
+          description: Explicit recipient user IDs (single or bulk)
+          type: array
+          items:
+            type: string
+        accountType:
+          type: string
+          enum:
+            - talent
+            - client
+            - admin
+          description: Send to all active users of this account type
+        all:
+          type: boolean
+          description: Send to all active users of every account type
+          default: false
+      required:
+        - category
+        - title
+        - message
     UpdateReferralStatusBodyDto:
       type: object
       properties:
@@ -12683,3 +15152,398 @@ components:
           example: true
       required:
         - weeklyEmailOptIn
+    AdminAddWorkExperienceDto:
+      type: object
+      properties:
+        companyName:
+          type: string
+          example: Acme Corp
+        role:
+          type: string
+          example: Senior Backend Engineer
+        description:
+          type: string
+          example: Built and scaled the payments platform.
+        startDate:
+          type: string
+          example: '2021-03-01'
+        endDate:
+          type: string
+          example: '2024-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - companyName
+        - role
+        - startDate
+        - talentProfileId
+    AdminUpdateWorkExperienceDto:
+      type: object
+      properties:
+        companyName:
+          type: string
+          example: Acme Corp
+        role:
+          type: string
+          example: Senior Backend Engineer
+        description:
+          type: string
+          example: Built and scaled the payments platform.
+        startDate:
+          type: string
+          example: '2021-03-01'
+        endDate:
+          type: string
+          example: '2024-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - talentProfileId
+    AdminDeleteWorkExperienceDto:
+      type: object
+      properties:
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - talentProfileId
+    AddWorkExperienceDto:
+      type: object
+      properties:
+        companyName:
+          type: string
+          example: Acme Corp
+        role:
+          type: string
+          example: Senior Backend Engineer
+        description:
+          type: string
+          example: Built and scaled the payments platform.
+        startDate:
+          type: string
+          example: '2021-03-01'
+        endDate:
+          type: string
+          example: '2024-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+      required:
+        - companyName
+        - role
+        - startDate
+    UpdateWorkExperienceDto:
+      type: object
+      properties:
+        companyName:
+          type: string
+          example: Acme Corp
+        role:
+          type: string
+          example: Senior Backend Engineer
+        description:
+          type: string
+          example: Built and scaled the payments platform.
+        startDate:
+          type: string
+          example: '2021-03-01'
+        endDate:
+          type: string
+          example: '2024-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+        id:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+      required:
+        - id
+    AdminAddEducationDto:
+      type: object
+      properties:
+        institution:
+          type: string
+          example: University of Lagos
+        degree:
+          type: string
+          example: B.Sc.
+        fieldOfStudy:
+          type: string
+          example: Computer Science
+        startDate:
+          type: string
+          example: '2015-09-01'
+        endDate:
+          type: string
+          example: '2019-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+        grade:
+          type: string
+          example: First Class Honours
+        description:
+          type: string
+          example: Focused on distributed systems.
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - institution
+        - degree
+        - startDate
+        - talentProfileId
+    AdminUpdateEducationDto:
+      type: object
+      properties:
+        institution:
+          type: string
+          example: University of Lagos
+        degree:
+          type: string
+          example: B.Sc.
+        fieldOfStudy:
+          type: string
+          example: Computer Science
+        startDate:
+          type: string
+          example: '2015-09-01'
+        endDate:
+          type: string
+          example: '2019-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+        grade:
+          type: string
+          example: First Class Honours
+        description:
+          type: string
+          example: Focused on distributed systems.
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - talentProfileId
+    AdminDeleteEducationDto:
+      type: object
+      properties:
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - talentProfileId
+    AddEducationDto:
+      type: object
+      properties:
+        institution:
+          type: string
+          example: University of Lagos
+        degree:
+          type: string
+          example: B.Sc.
+        fieldOfStudy:
+          type: string
+          example: Computer Science
+        startDate:
+          type: string
+          example: '2015-09-01'
+        endDate:
+          type: string
+          example: '2019-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+        grade:
+          type: string
+          example: First Class Honours
+        description:
+          type: string
+          example: Focused on distributed systems.
+      required:
+        - institution
+        - degree
+        - startDate
+    UpdateEducationDto:
+      type: object
+      properties:
+        institution:
+          type: string
+          example: University of Lagos
+        degree:
+          type: string
+          example: B.Sc.
+        fieldOfStudy:
+          type: string
+          example: Computer Science
+        startDate:
+          type: string
+          example: '2015-09-01'
+        endDate:
+          type: string
+          example: '2019-06-30'
+        isCurrent:
+          type: boolean
+          example: false
+          default: false
+        grade:
+          type: string
+          example: First Class Honours
+        description:
+          type: string
+          example: Focused on distributed systems.
+        id:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+      required:
+        - id
+    AdminAddCertificationDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: AWS Certified Solutions Architect
+        issuer:
+          type: string
+          example: Amazon Web Services
+        issueDate:
+          type: string
+          example: '2021-05-15'
+        expiryDate:
+          type: string
+          example: '2024-05-15'
+        credentialUrl:
+          type: string
+          example: https://credly.com/badges/123
+        credentialId:
+          type: string
+          example: AWS-CSA-12345
+        description:
+          type: string
+          example: Architecting secure and scalable solutions.
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - name
+        - issuer
+        - issueDate
+        - talentProfileId
+    AdminUpdateCertificationDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: AWS Certified Solutions Architect
+        issuer:
+          type: string
+          example: Amazon Web Services
+        issueDate:
+          type: string
+          example: '2021-05-15'
+        expiryDate:
+          type: string
+          example: '2024-05-15'
+        credentialUrl:
+          type: string
+          example: https://credly.com/badges/123
+        credentialId:
+          type: string
+          example: AWS-CSA-12345
+        description:
+          type: string
+          example: Architecting secure and scalable solutions.
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - talentProfileId
+    AdminDeleteCertificationDto:
+      type: object
+      properties:
+        talentProfileId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Talent profile ID the entry belongs to
+      required:
+        - talentProfileId
+    AddCertificationDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: AWS Certified Solutions Architect
+        issuer:
+          type: string
+          example: Amazon Web Services
+        issueDate:
+          type: string
+          example: '2021-05-15'
+        expiryDate:
+          type: string
+          example: '2024-05-15'
+        credentialUrl:
+          type: string
+          example: https://credly.com/badges/123
+        credentialId:
+          type: string
+          example: AWS-CSA-12345
+        description:
+          type: string
+          example: Architecting secure and scalable solutions.
+      required:
+        - name
+        - issuer
+        - issueDate
+    UpdateCertificationDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: AWS Certified Solutions Architect
+        issuer:
+          type: string
+          example: Amazon Web Services
+        issueDate:
+          type: string
+          example: '2021-05-15'
+        expiryDate:
+          type: string
+          example: '2024-05-15'
+        credentialUrl:
+          type: string
+          example: https://credly.com/badges/123
+        credentialId:
+          type: string
+          example: AWS-CSA-12345
+        description:
+          type: string
+          example: Architecting secure and scalable solutions.
+        id:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+      required:
+        - id

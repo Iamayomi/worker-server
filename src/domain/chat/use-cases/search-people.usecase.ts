@@ -4,6 +4,7 @@ import { AccountType, UserRole, UserStatus } from "@/common";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { OnlineUserService } from "@/infrastructure/cache/online-user.service";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -25,6 +26,7 @@ export class SearchPeopleUseCase {
     private readonly userRepo: UserRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly onlineUserService: OnlineUserService,
   ) {}
 
   async execute(data: {
@@ -53,7 +55,7 @@ export class SearchPeopleUseCase {
       } else if (caller.account_type === AccountType.TALENT) {
         targetTypes = [AccountType.CLIENT];
       } else if (isAdmin) {
-        targetTypes = [AccountType.TALENT];
+        targetTypes = [AccountType.TALENT, AccountType.CLIENT];
       } else {
         return ResponseBuilder.error(
           createPermissionDeniedError("You cannot search people"),
@@ -61,22 +63,6 @@ export class SearchPeopleUseCase {
       }
 
       const results = new Map<string, SearchPeopleItemData>();
-
-      const byEmail = await this.userRepo.searchByEmail(
-        query,
-        targetTypes,
-        caller.id,
-        SEARCH_LIMIT,
-      );
-      for (const user of byEmail) {
-        results.set(user.id, {
-          userId: user.id,
-          email: user.email,
-          name: user.email,
-          avatarUrl: user.toJSON().avatarUrl,
-          accountType: user.account_type,
-        });
-      }
 
       if (targetTypes.includes(AccountType.TALENT)) {
         const talents = await this.talentProfileRepo.searchByName(
@@ -90,8 +76,8 @@ export class SearchPeopleUseCase {
           const name = `${talent.first_name} ${talent.last_name}`.trim();
           results.set(user.id, {
             userId: user.id,
-            email: user.email,
             name: name || user.email,
+            email: isAdmin ? user.email : undefined,
             avatarUrl: talent.snapshot().avatar_url ?? user.toJSON().avatarUrl,
             accountType: user.account_type,
           });
@@ -109,16 +95,61 @@ export class SearchPeopleUseCase {
           if (!user || user.status !== UserStatus.ACTIVE) continue;
           results.set(user.id, {
             userId: user.id,
-            email: user.email,
             name: client.company_name || user.email,
+            email: isAdmin ? user.email : undefined,
             avatarUrl: client.logo_url ?? user.toJSON().avatarUrl,
             accountType: user.account_type,
           });
         }
       }
 
+      if (isAdmin && results.size < SEARCH_LIMIT) {
+        const byEmail = await this.userRepo.searchByEmail(
+          query,
+          SEARCH_LIMIT,
+          caller.id,
+        );
+        for (const user of byEmail) {
+          if (user.status !== UserStatus.ACTIVE) continue;
+          if (results.has(user.id)) continue;
+          let name = user.email;
+          let avatarUrl = user.toJSON().avatarUrl;
+          if (user.account_type === AccountType.TALENT) {
+            const profile = await this.talentProfileRepo.findByUserId(user.id);
+            if (profile) {
+              name =
+                `${profile.first_name} ${profile.last_name}`.trim() ||
+                user.email;
+              avatarUrl = profile.snapshot().avatar_url ?? avatarUrl;
+            }
+          } else if (user.account_type === AccountType.CLIENT) {
+            const profile = await this.clientProfileRepo.findByUserId(user.id);
+            if (profile) {
+              name = profile.company_name || user.email;
+              avatarUrl = profile.logo_url ?? avatarUrl;
+            }
+          }
+          results.set(user.id, {
+            userId: user.id,
+            name,
+            email: user.email,
+            avatarUrl,
+            accountType: user.account_type,
+          });
+        }
+      }
+
+      const onlineMap = await this.onlineUserService.getOnlineUsers([
+        ...results.keys(),
+      ]);
+
       return ResponseBuilder.success({
-        items: [...results.values()].slice(0, SEARCH_LIMIT),
+        items: [...results.values()]
+          .map(item => ({
+            ...item,
+            isOnline: onlineMap.get(item.userId) ?? false,
+          }))
+          .slice(0, SEARCH_LIMIT),
       });
     } catch (error) {
       this.logger.error("People search failed", error);

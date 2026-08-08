@@ -1,7 +1,8 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
-import { StructuredLogger } from "../../common/logging/structured-logger";
+import { StructuredLogger } from "@/common/logging/structured-logger";
+import { Collections } from "@/common/enums/collection.enum";
 
 /**
  * Database Warmup Service
@@ -26,10 +27,13 @@ export class DatabaseWarmupService implements OnModuleInit {
       // Warm up common queries
       await Promise.all([
         this.dataSource.query(
-          "SELECT COUNT(*) FROM service_definitions WHERE is_active = true",
+          `SELECT COUNT(*) FROM ${Collections.USERS} WHERE deleted_at IS NULL`,
         ),
         this.dataSource.query(
-          "SELECT COUNT(*) FROM service_addons WHERE is_active = true",
+          `SELECT COUNT(*) FROM ${Collections.JOBS} WHERE status = 'published'`,
+        ),
+        this.dataSource.query(
+          `SELECT COUNT(*) FROM ${Collections.TALENT_PROFILES} WHERE deleted_at IS NULL`,
         ),
       ]);
 

@@ -22,12 +22,15 @@ import { UpdateTalentProfileUseCase } from "@/domain/talent-profile/use-cases/up
 import { GetTalentProfileByIdUseCase } from "@/domain/talent-profile/use-cases/get-talent-profile-by-id.usecase";
 import { UpdateTalentProfileVisibilityUseCase } from "@/domain/talent-profile/use-cases/update-talent-profile-visibility.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
+import { Roles } from "@/common/decorators/roles.decorator";
 import {
   HttpUserId,
   HttpUser,
   Public,
 } from "@/common/decorators/auth.decorator";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { UserRole } from "@/common";
 import { Request } from "express";
 import {
   UpdateTalentProfileDto,
@@ -73,6 +76,20 @@ export class TalentProfileController {
     @HttpUserId() userId: string | undefined,
   ) {
     return this.updateTalentProfileUseCase.execute(dto, userId || "");
+  }
+
+  @Get("user/:userId")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiParam({ name: "userId", description: "User ID" })
+  @ApiOperation({
+    summary: "Get talent profile by user ID (admin only)",
+    description:
+      "Returns a talent profile by its owner's user ID. Restricted to admin roles.",
+  })
+  async getProfileByUserId(@Param("userId") userId: string) {
+    return this.getTalentProfileUseCase.execute(userId);
   }
 
   @Public()

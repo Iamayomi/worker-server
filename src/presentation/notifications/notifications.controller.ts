@@ -10,6 +10,8 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  BadRequestException,
+  NotFoundException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -20,11 +22,19 @@ import {
   ApiQuery,
 } from "@nestjs/swagger";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
+import { Roles } from "@/common/decorators/roles.decorator";
 import { HttpUser } from "@/common/decorators/auth.decorator";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { NotificationRepository } from "@/infrastructure/database/notification/notification.repository";
 import { NotificationPreferenceRepository } from "@/infrastructure/database/notification-preference/notification-preference.repository";
 import { DeviceTokenRepository } from "@/infrastructure/database/device-token/device-token.repository";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { ChatGateway } from "@/infrastructure/chat/chat.gateway";
+import { User as DomainUser } from "@/domain/user/entities/user.entity";
+import { UserRole, UserStatus } from "@/common";
+import { NotificationType } from "@/infrastructure/database/notification/notification.entity";
 import {
   resolvePreferences,
   mergePreferences,
@@ -35,17 +45,22 @@ import {
   NotificationIdParamsDto,
   DeviceTokenParamsDto,
   UpdateNotificationPreferencesDto,
+  AdminSendNotificationDto,
+  AdminListNotificationsQueryDto,
 } from "./dto/notification.dto";
 
 @ApiTags("Notifications")
 @Controller("notifications")
-@UseGuards(BearerTokenGuard)
+@UseGuards(BearerTokenGuard, RolesGuard)
 @ApiBearerAuth()
 export class NotificationsController {
   constructor(
     private readonly notificationRepo: NotificationRepository,
     private readonly deviceTokenRepo: DeviceTokenRepository,
     private readonly preferenceRepo: NotificationPreferenceRepository,
+    private readonly userRepo: UserRepository,
+    private readonly notificationHandler: NotificationHandler,
+    private readonly chatGateway: ChatGateway,
   ) {}
 
   @Get()
@@ -188,5 +203,138 @@ export class NotificationsController {
       await this.deviceTokenRepo.update(existing.id, { is_active: false });
     }
     return { success: true };
+  }
+
+  @Get("admin/all")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({ summary: "List all notifications across users (admin)" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Notifications retrieved successfully",
+  })
+  async listAdminNotifications(@Query() query: AdminListNotificationsQueryDto) {
+    return this.notificationRepo.findAllAdmin({
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+      category: query.category,
+      status: query.status,
+      type: query.type,
+      userId: query.userId,
+      q: query.q,
+    });
+  }
+
+  @Get("admin/stats")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({ summary: "Get notification statistics across users (admin)" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Notification statistics retrieved successfully",
+  })
+  async getAdminNotificationStats() {
+    return this.notificationRepo.getAdminStats();
+  }
+
+  @Post("admin/send")
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({ summary: "Send a notification to one or many users (admin)" })
+  @ApiBody({ type: AdminSendNotificationDto })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: "Notification(s) sent successfully",
+  })
+  async sendAdminNotification(
+    @Body() dto: AdminSendNotificationDto,
+    @HttpUser() user: UserContext,
+  ) {
+    const recipients = await this.resolveAdminRecipients(dto);
+    if (recipients.length === 0) {
+      throw new BadRequestException("No matching recipients found");
+    }
+
+    const metadata = dto.link ? { link: dto.link } : undefined;
+
+    for (const recipient of recipients) {
+      if (recipient.status !== UserStatus.ACTIVE) continue;
+
+      if (dto.type === NotificationType.PUSH) {
+        await this.notificationHandler.createPushNotification({
+          userId: recipient.id,
+          category: dto.category,
+          title: dto.title,
+          message: dto.message,
+          metadata,
+        });
+      } else {
+        await this.notificationHandler.createInAppNotification({
+          userId: recipient.id,
+          category: dto.category,
+          title: dto.title,
+          message: dto.message,
+          metadata,
+        });
+      }
+
+      this.chatGateway.emitToUser(recipient.id, "notification.created", {
+        userId: recipient.id,
+        category: dto.category,
+        type: dto.type ?? NotificationType.IN_APP,
+        title: dto.title,
+        message: dto.message,
+        metadata,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    return {
+      success: true,
+      recipientCount: recipients.length,
+      senderId: user.userId,
+    };
+  }
+
+  @Delete("admin/:id")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({ summary: "Delete a notification (admin)" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Notification deleted successfully",
+  })
+  async deleteAdminNotification(@Param() params: NotificationIdParamsDto) {
+    const deleted = await this.notificationRepo.deleteById(params.id);
+    if (!deleted) {
+      throw new NotFoundException("Notification not found");
+    }
+    return { success: true };
+  }
+
+  private async resolveAdminRecipients(
+    dto: AdminSendNotificationDto,
+  ): Promise<DomainUser[]> {
+    const isActive = (u: DomainUser) => u.status === UserStatus.ACTIVE;
+
+    if (dto.userIds?.length) {
+      const found: DomainUser[] = [];
+      for (const id of dto.userIds) {
+        const user = await this.userRepo.findByIdDomain(id);
+        if (user) found.push(user);
+      }
+      return found.filter(isActive);
+    }
+
+    if (dto.accountType) {
+      const all = await this.userRepo.findByAccountType(dto.accountType);
+      return all.filter(isActive);
+    }
+
+    if (dto.all) {
+      return this.userRepo.findActiveUsers();
+    }
+
+    return [];
   }
 }

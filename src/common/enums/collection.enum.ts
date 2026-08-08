@@ -30,4 +30,7 @@ export enum Collections {
   ANALYTICS_EVENTS = "analytics_events",
   HIRE_RATINGS = "hire_ratings",
   USER_FOLLOWS = "user_follows",
+  WORK_EXPERIENCES = "work_experiences",
+  EDUCATIONS = "educations",
+  CERTIFICATIONS = "certifications",
 }

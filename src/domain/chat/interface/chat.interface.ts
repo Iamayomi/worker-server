@@ -4,6 +4,7 @@ export interface ParticipantSummary {
   accountType?: string;
   name?: string;
   avatarUrl?: string;
+  isOnline?: boolean;
 }
 
 export interface MessageData {
@@ -65,10 +66,11 @@ export interface IPagination {
 
 export interface SearchPeopleItemData {
   userId: string;
-  email: string;
   name: string;
+  email?: string;
   avatarUrl?: string;
   accountType: string;
+  isOnline?: boolean;
 }
 
 export interface SearchPeopleData {

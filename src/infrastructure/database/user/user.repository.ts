@@ -62,24 +62,26 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   }
 
   /**
-   * Search users by email (case-insensitive, substring) for people search.
+   * Search active users by email (case-insensitive substring match).
+   * Used by admins to find anyone by email for direct messaging.
    */
   async searchByEmail(
     query: string,
-    accountTypes: AccountType[],
-    excludeUserId: string,
     limit: number,
+    excludeUserId?: string,
   ): Promise<DomainUser[]> {
-    const entities = await this.userRepository
+    const qb = this.userRepository
       .createQueryBuilder("u")
-      .where("u.email ILIKE :q", { q: `%${query}%` })
-      .andWhere("u.account_type IN (:...accountTypes)", { accountTypes })
-      .andWhere("u.id != :excludeUserId", { excludeUserId })
+      .where("u.email ILIKE :query", { query: `%${query}%` })
       .andWhere("u.status = :status", { status: UserStatus.ACTIVE })
-      .orderBy("u.created_at", "DESC")
-      .limit(limit)
-      .getMany();
-    return entities.map(entity => this.toDomain(entity));
+      .orderBy("u.created_at", "DESC");
+
+    if (excludeUserId) {
+      qb.andWhere("u.id != :excludeUserId", { excludeUserId });
+    }
+
+    const entities = await qb.take(Math.max(1, limit)).getMany();
+    return entities.map(e => this.toDomain(e));
   }
 
   /**

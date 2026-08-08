@@ -166,7 +166,6 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
         "app.id AS id",
         'app.job_id AS "jobId"',
         'job.title AS "jobTitle"',
-        'job.slug AS "jobSlug"',
         'cp.company_name AS "companyName"',
         'cu.email AS "clientEmail"',
         'app.talent_profile_id AS "talentProfileId"',

@@ -18,6 +18,7 @@ export interface ConversationListRow {
   participantEmail: string;
   participantAccountType: string;
   participantName: string;
+  participantAvatarUrl: string | null;
   unreadCount: number;
 }
 
@@ -130,6 +131,7 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
         'ou.email AS "participantEmail"',
         'ou.account_type AS "participantAccountType"',
         "COALESCE(NULLIF(oc.company_name, ''), NULLIF(ot.first_name || ' ' || ot.last_name, ' '), ou.email) AS \"participantName\"",
+        "COALESCE(NULLIF(oc.logo_url, ''), NULLIF(ou.avatar_url, '')) AS \"participantAvatarUrl\"",
         `(
           SELECT COUNT(*)::int
           FROM messages m2

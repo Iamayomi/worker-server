@@ -49,15 +49,19 @@ export class PageRepository extends TypeOrmBaseRepository<PageEntity> {
     page: number;
     limit: number;
     sort?: "newest" | "oldest";
+    status?: PostStatus;
   }): Promise<{ items: PageListRow[]; total: number }> {
     const qb = this.repo
       .createQueryBuilder("page")
       .where("page.deleted_at IS NULL");
 
+    if (params.status) {
+      qb.andWhere("page.status = :status", { status: params.status });
+    }
+
     const total = await qb.clone().getCount();
 
     qb.orderBy("page.created_at", params.sort === "oldest" ? "ASC" : "DESC");
-
     const rows = await qb
       .select([
         "page.id AS id",
