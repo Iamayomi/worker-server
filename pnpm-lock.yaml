@@ -80,6 +80,9 @@ importers:
       ioredis:
         specifier: ^5.11.1
         version: 5.11.1
+      js-yaml:
+        specifier: 5.2.1
+        version: 5.2.1
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3

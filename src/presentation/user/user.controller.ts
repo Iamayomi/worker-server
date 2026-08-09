@@ -92,11 +92,13 @@ export class UserController {
   @ApiOperation({
     summary: "List users (admin only)",
     description:
-      "Returns a paginated list of all users, optionally filtered by email. Restricted to admin roles.",
+      "Returns a paginated list of all users, optionally filtered by email, status or account type. Restricted to admin roles.",
   })
   async listUsers(@Query() query: ListUsersQueryDto) {
     return this.listUsersUseCase.execute({
       email: query.email,
+      status: query.status,
+      accountType: query.accountType,
       page: query.page ?? 1,
       limit: query.limit ?? 10,
     });

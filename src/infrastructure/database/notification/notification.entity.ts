@@ -30,6 +30,7 @@ export enum NotificationCategory {
   OFFER = "offer",
   CHAT = "chat",
   FOLLOW = "follow",
+  INTERVIEW = "interview",
 }
 
 @Entity(Collections.NOTIFICATIONS)

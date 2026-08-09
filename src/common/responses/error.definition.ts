@@ -166,6 +166,21 @@ export const createForbiddenError = (
   validationError: field ? [{ field, message }] : undefined,
 });
 
+export const createServiceUnavailableError = (
+  message: string,
+  field: string = "system",
+): ErrorDefinition => ({
+  message,
+  code: "SERVICE_UNAVAILABLE",
+  statusCode: 503,
+  validationError: [
+    {
+      field,
+      message,
+    },
+  ],
+});
+
 /**
  * Default internal error - used as fallback
  */

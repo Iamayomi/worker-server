@@ -7,10 +7,19 @@ import { RoleBasedThrottlerGuard } from "./infrastructure/auth/guards/role-based
 import { BootstrapModule } from "./bootstrap/bootstrap.module";
 import { MainBootstrapModule } from "./bootstrap/main.bootstrap";
 import { configurationFactory } from "./config";
-import { LoggingInterceptor, ResponseInterceptor } from "./common/interceptors";
-import { HttpExceptionFilter, RATE_LIMIT_CONSTANTS } from "./common";
+import {
+  LoggingInterceptor,
+  RequestMetricsInterceptor,
+  ResponseInterceptor,
+} from "./common/interceptors";
+import {
+  AllExceptionsFilter,
+  HttpExceptionFilter,
+  RATE_LIMIT_CONSTANTS,
+} from "./common";
 import { PresentationModule } from "./presentation/presentation.module";
 import { InfrastructureModule } from "./infrastructure/infrastructure.module";
+import { DomainModule } from "./domain/domain.module";
 import { EventsModule } from "./infrastructure/events/events.module";
 // import { SeedingModule } from "./infrastructure/database/seeding/seeding.module";
 
@@ -54,6 +63,7 @@ import { EventsModule } from "./infrastructure/events/events.module";
     BootstrapModule,
     InfrastructureModule,
     PresentationModule,
+    DomainModule,
     EventsModule,
     // SeedingModule,
   ],
@@ -70,6 +80,12 @@ import { EventsModule } from "./infrastructure/events/events.module";
       useClass: LoggingInterceptor,
     },
 
+    // Global request metrics recording
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: RequestMetricsInterceptor,
+    },
+
     // Global response formatting
     {
       provide: APP_INTERCEPTOR,
@@ -80,6 +96,12 @@ import { EventsModule } from "./infrastructure/events/events.module";
     {
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
+    },
+    // Catch-all for unhandled errors (must come after HttpExceptionFilter so
+    // HttpExceptions are routed to the more specific filter)
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
     },
   ],
 })

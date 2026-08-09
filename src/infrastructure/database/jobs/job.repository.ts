@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { JobEntity } from "./job.entity";
 import { Job } from "@/domain/jobs/entities/job.entity";
 import {
@@ -427,6 +427,14 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
   async findByIdDomain(id: string): Promise<Job | null> {
     const entity = await this.findById(id);
     return entity ? this.toDomain(entity) : null;
+  }
+
+  async findByIdsDomain(ids: string[]): Promise<Job[]> {
+    if (ids.length === 0) return [];
+    const entities = await this.repo.find({
+      where: { id: In(ids) },
+    });
+    return entities.map(entity => this.toDomain(entity));
   }
 
   /**

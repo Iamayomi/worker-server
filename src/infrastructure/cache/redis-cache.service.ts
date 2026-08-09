@@ -405,6 +405,16 @@ export class RedisCacheService implements OnModuleDestroy {
   // GENERAL CACHE OPERATIONS
   // =====================================
 
+  /**
+   * Ping Redis and return the round-trip latency in milliseconds.
+   * Throws if the connection is not healthy.
+   */
+  async ping(): Promise<number> {
+    const startedAt = Date.now();
+    await this.redis.ping();
+    return Date.now() - startedAt;
+  }
+
   async set(key: string, value: any, ttlSeconds?: number): Promise<void> {
     try {
       const stringValue =

@@ -1,0 +1,296 @@
+import { Injectable } from "@nestjs/common";
+import { In } from "typeorm";
+import { StructuredLogger } from "@/common/logging/structured-logger";
+import {
+  InterviewStatus,
+  InterviewEventType,
+  InterviewParty,
+  InterviewRsvpStatus,
+  InterviewType,
+} from "@/common";
+import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
+import { InterviewViewService } from "../policies/interview.policy";
+import { ResponseBuilder, createNotFoundError } from "@/common/responses";
+import { IApiResponse } from "@/common/interface/response.interface";
+import {
+  InterviewData,
+  ScheduleInterviewInput,
+} from "../interface/interview.interface";
+import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
+import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
+import { ClientProfileEntity } from "@/infrastructure/database/client-profile/client-profile.entity";
+import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { TalentProfileEntity } from "@/infrastructure/database/talent-profile/talent-profile.entity";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { User as DomainUser } from "@/domain/user/entities/user.entity";
+import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { Interview } from "../entities/interview.entity";
+
+/**
+ * ScheduleInterviewUseCase
+ * Client (recruiter / company) schedules a new interview for an application.
+ * One interview can invite multiple talents (the primary candidate plus
+ * additional candidates) and multiple client team members (interviewers).
+ * The interview is created in INVITED status and waits for the candidates to
+ * respond.
+ */
+@Injectable()
+export class ScheduleInterviewUseCase {
+  private readonly logger = new StructuredLogger(ScheduleInterviewUseCase.name);
+
+  constructor(
+    private readonly interviewRepo: InterviewRepository,
+    private readonly applicationRepo: ApplicationRepository,
+    private readonly jobRepo: JobRepository,
+    private readonly clientProfileRepo: ClientProfileRepository,
+    private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly userRepo: UserRepository,
+    private readonly googleCalendarService: GoogleCalendarService,
+    private readonly viewService: InterviewViewService,
+  ) {}
+
+  async execute(
+    data: ScheduleInterviewInput,
+  ): Promise<IApiResponse<InterviewData>> {
+    try {
+      const application = await this.applicationRepo.findByIdDomain(
+        data.applicationId,
+      );
+      if (!application) {
+        return ResponseBuilder.error(createNotFoundError("Application", "id"));
+      }
+
+      const job = await this.jobRepo.findByIdDomain(application.job_id);
+      if (!job) {
+        return ResponseBuilder.error(createNotFoundError("Job", "id"));
+      }
+
+      const talentIds = await this.resolveCandidateIds(
+        application.job_id,
+        application.talent_profile_id,
+        data.candidateIds,
+      );
+      if (talentIds === null) {
+        return ResponseBuilder.error(
+          "One or more candidates have not applied to this job",
+        );
+      }
+
+      const interviewerIds = await this.resolveInterviewerIds(
+        data.interviewerIds,
+      );
+
+      let meetingLink = data.meetingLink;
+      let videoProvider: string | undefined;
+      let googleEventId: string | undefined;
+
+      if (data.createMeetLink) {
+        if (data.type !== InterviewType.VIDEO_CALL) {
+          return ResponseBuilder.error(
+            "A Google Meet link can only be created for video call interviews",
+          );
+        }
+        try {
+          const result = await this.createMeetEvent(
+            data,
+            job.title,
+            talentIds,
+            interviewerIds,
+          );
+          meetingLink = result.hangoutLink;
+          videoProvider = "google_meet";
+          googleEventId = result.eventId;
+        } catch (error) {
+          this.logger.error("Meet link generation failed", error);
+          return ResponseBuilder.error(
+            "Could not create a Google Meet link. Connect your Google Calendar in Settings and try again.",
+          );
+        }
+      }
+
+      const interview = await this.interviewRepo.createFromDomain(
+        Interview.create({
+          application_id: data.applicationId,
+          job_id: application.job_id,
+          company_id: job.clientId,
+          candidate_id: application.talent_profile_id,
+          type: data.type,
+          status: InterviewStatus.INVITED,
+          scheduled_at: data.scheduledAt,
+          timezone: data.timezone,
+          duration_minutes: data.durationMinutes,
+          meeting_link: meetingLink,
+          video_provider: videoProvider,
+          google_event_id: googleEventId,
+          location: data.location,
+        }),
+      );
+
+      await this.interviewRepo.addParticipants([
+        ...talentIds.map(profileId => ({
+          interviewId: interview.id,
+          party: InterviewParty.TALENT,
+          profileId,
+          rsvpStatus: InterviewRsvpStatus.INVITED,
+        })),
+        ...interviewerIds.map(profileId => ({
+          interviewId: interview.id,
+          party: InterviewParty.CLIENT,
+          profileId,
+          rsvpStatus: InterviewRsvpStatus.ACCEPTED,
+        })),
+      ]);
+
+      await this.interviewRepo.addEvent({
+        interviewId: interview.id,
+        eventType: InterviewEventType.CREATED,
+        actorRole: "client",
+        note: data.note,
+      });
+
+      this.logger.info("Interview scheduled", {
+        interviewId: interview.id,
+        candidateCount: talentIds.length,
+        interviewerCount: interviewerIds.length,
+      });
+
+      const [events, participants] = await Promise.all([
+        this.interviewRepo.findEventsByInterviewId(interview.id),
+        this.interviewRepo.findParticipantsByInterviewId(interview.id),
+      ]);
+      const result = await this.viewService.forClient(
+        interview,
+        events,
+        participants,
+      );
+
+      return ResponseBuilder.success(
+        result,
+        "Interview scheduled successfully",
+      );
+    } catch (error) {
+      this.logger.error("Schedule interview failed", error);
+      return ResponseBuilder.internalError("Failed to schedule interview");
+    }
+  }
+
+  /**
+   * Builds the full talent participant list: the primary candidate plus any
+   * additional candidates. Each additional candidate must have applied to the
+   * same job. Returns null when any additional candidate is not an applicant.
+   */
+  private async resolveCandidateIds(
+    jobId: string,
+    primaryCandidateId: string,
+    candidateIds?: string[],
+  ): Promise<string[] | null> {
+    const ids = new Set<string>([primaryCandidateId]);
+    if (candidateIds?.length) {
+      for (const candidateId of candidateIds) {
+        if (ids.has(candidateId)) continue;
+        const application = await this.applicationRepo.findByJobAndTalent(
+          jobId,
+          candidateId,
+        );
+        if (!application) return null;
+        ids.add(candidateId);
+      }
+    }
+    return Array.from(ids);
+  }
+
+  private async resolveInterviewerIds(
+    interviewerIds?: string[],
+  ): Promise<string[]> {
+    if (!interviewerIds?.length) return [];
+    const resolved: string[] = [];
+    for (const profileId of interviewerIds) {
+      const client = await this.clientProfileRepo.findById(profileId);
+      if (client) resolved.push(profileId);
+    }
+    return resolved;
+  }
+
+  /**
+   * Creates a Google Calendar event with a Google Meet conference for the
+   * scheduled interview and returns the hangout link.
+   */
+  private async createMeetEvent(
+    data: ScheduleInterviewInput,
+    jobTitle: string,
+    talentProfileIds: string[],
+    interviewerProfileIds: string[],
+  ) {
+    const attendees = await this.resolveAttendees(
+      talentProfileIds,
+      interviewerProfileIds,
+    );
+    const endTime = new Date(
+      data.scheduledAt.getTime() + data.durationMinutes * 60 * 1000,
+    );
+    return this.googleCalendarService.createMeetEvent({
+      userId: data.userId,
+      summary: `${jobTitle} - Interview`,
+      description: data.note ?? undefined,
+      startTime: data.scheduledAt,
+      endTime,
+      timezone: data.timezone,
+      attendees,
+    });
+  }
+
+  /**
+   * Resolves participant emails/names for the calendar invite from talent and
+   * client profiles (via their linked user accounts).
+   */
+  private async resolveAttendees(
+    talentProfileIds: string[],
+    interviewerProfileIds: string[],
+  ): Promise<Array<{ email: string; displayName?: string }>> {
+    const attendees: Array<{ email: string; displayName?: string }> = [];
+    const [talentProfiles, clientProfiles] = await Promise.all([
+      talentProfileIds.length
+        ? this.talentProfileRepo.findMany({
+            where: { id: In(talentProfileIds) },
+          })
+        : Promise.resolve<TalentProfileEntity[]>([]),
+      interviewerProfileIds.length
+        ? this.clientProfileRepo.findMany({
+            where: { id: In(interviewerProfileIds) },
+          })
+        : Promise.resolve<ClientProfileEntity[]>([]),
+    ]);
+
+    const userIds = [
+      ...talentProfiles.map(p => p.user_id),
+      ...clientProfiles.map(p => p.user_id),
+    ];
+    const users = await this.userRepo.findByIdsDomain(userIds);
+    const userById = new Map<string, DomainUser>();
+    for (const user of users) {
+      if (user.id) userById.set(user.id, user);
+    }
+
+    for (const profile of talentProfiles) {
+      const user = userById.get(profile.user_id);
+      if (user?.email) {
+        attendees.push({
+          email: user.email,
+          displayName: `${profile.first_name} ${profile.last_name}`.trim(),
+        });
+      }
+    }
+    for (const profile of clientProfiles) {
+      const user = userById.get(profile.user_id);
+      if (user?.email) {
+        attendees.push({
+          email: user.email,
+          displayName:
+            `${profile.contact_first_name} ${profile.contact_last_name}`.trim(),
+        });
+      }
+    }
+    return attendees;
+  }
+}

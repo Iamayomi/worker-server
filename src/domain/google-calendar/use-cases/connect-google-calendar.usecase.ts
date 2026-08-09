@@ -1,0 +1,26 @@
+import { Injectable } from "@nestjs/common";
+import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { ResponseBuilder } from "@/common/responses";
+import { IApiResponse } from "@/common/interface/response.interface";
+import { GoogleCalendarAuthUrlData } from "../interface/google-calendar.interface";
+
+@Injectable()
+export class ConnectGoogleCalendarUseCase {
+  constructor(private readonly googleCalendarService: GoogleCalendarService) {}
+
+  async execute(
+    userId: string,
+  ): Promise<IApiResponse<GoogleCalendarAuthUrlData>> {
+    try {
+      const authUrl = this.googleCalendarService.generateAuthUrl(userId);
+      return ResponseBuilder.success(
+        { authUrl },
+        "Google Calendar authorization URL generated",
+      );
+    } catch {
+      return ResponseBuilder.internalError(
+        "Failed to generate Google Calendar authorization URL",
+      );
+    }
+  }
+}

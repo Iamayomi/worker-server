@@ -22,6 +22,7 @@ import { CreatePageUseCase } from "@/domain/content/use-cases/create-page.usecas
 import { UpdatePageUseCase } from "@/domain/content/use-cases/update-page.usecase";
 import { DeletePageUseCase } from "@/domain/content/use-cases/delete-page.usecase";
 import { GetPageUseCase } from "@/domain/content/use-cases/get-page.usecase";
+import { GetPageByIdUseCase } from "@/domain/content/use-cases/get-page-by-id.usecase";
 import { ListPagesUseCase } from "@/domain/content/use-cases/list-pages.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
@@ -45,6 +46,7 @@ export class ContentPageController {
     private readonly updatePageUseCase: UpdatePageUseCase,
     private readonly deletePageUseCase: DeletePageUseCase,
     private readonly getPageUseCase: GetPageUseCase,
+    private readonly getPageByIdUseCase: GetPageByIdUseCase,
     private readonly listPagesUseCase: ListPagesUseCase,
   ) {}
 
@@ -103,6 +105,28 @@ export class ContentPageController {
   })
   async listAllPages(@Query() query: ListPagesQueryDto) {
     return this.listPagesUseCase.execute(query);
+  }
+
+  @Get(":id")
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Get a page by id (admin only)",
+    description:
+      "Retrieves a single CMS page by its id across all statuses, including drafts. Restricted to admin roles.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Page retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Page not found",
+  })
+  async getPageById(@Param() params: PageIdParamsDto) {
+    return this.getPageByIdUseCase.execute({ id: params.id });
   }
 
   @Post()

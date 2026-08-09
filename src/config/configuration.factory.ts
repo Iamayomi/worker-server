@@ -247,6 +247,13 @@ export const configurationFactory = (): EnvironmentConfig => {
     callback_url:
       process.env.GOOGLE_CALLBACK_URL ||
       "http://localhost:3000/api/v1/auth/google/callback",
+    calendar_scopes: parseArray(process.env.GOOGLE_CALENDAR_SCOPES, [
+      "https://www.googleapis.com/auth/calendar.events",
+      "openid",
+      "email",
+    ]),
+    token_encryption_key:
+      process.env.GOOGLE_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET || "",
   };
 
   // Monitoring Configuration (optional)

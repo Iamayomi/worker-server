@@ -29,8 +29,12 @@ export enum Collections {
   FRAUD_SIGNALS = "fraud_signals",
   ANALYTICS_EVENTS = "analytics_events",
   HIRE_RATINGS = "hire_ratings",
+  INTERVIEWS = "interviews",
+  INTERVIEW_EVENTS = "interview_events",
+  INTERVIEW_PARTICIPANTS = "interview_participants",
   USER_FOLLOWS = "user_follows",
   WORK_EXPERIENCES = "work_experiences",
   EDUCATIONS = "educations",
   CERTIFICATIONS = "certifications",
+  GOOGLE_CALENDAR_TOKENS = "google_calendar_tokens",
 }
