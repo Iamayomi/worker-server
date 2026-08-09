@@ -36,6 +36,10 @@ import { UserFollowEntity } from "./follows/follow.entity";
 import { WorkExperienceEntity } from "./talent-experience/work-experience.entity";
 import { EducationEntity } from "./talent-education/education.entity";
 import { CertificationEntity } from "./talent-cert/certification.entity";
+import { InterviewEntity } from "./interview/interview.entity";
+import { InterviewEventEntity } from "./interview/interview-event.entity";
+import { InterviewParticipantEntity } from "./interview/interview-participant.entity";
+import { GoogleCalendarTokenEntity } from "./google-calendar/google-calendar-token.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -66,7 +70,10 @@ import { WorkExperienceRepository } from "./talent-experience/work-experience.re
 import { EducationRepository } from "./talent-education/education.repository";
 import { CertificationRepository } from "./talent-cert/certification.repository";
 import { FollowRepository } from "./follows/follow.repository";
+import { InterviewRepository } from "./interview/interview.repository";
+import { GoogleCalendarTokenRepository } from "./google-calendar/google-calendar-token.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
+import { EncryptionUtil } from "@/common/utils/encryption.utils";
 
 export class DatabaseConnectionLogger implements OnModuleInit {
   private readonly logger = new StructuredLogger("DatabaseModule");
@@ -126,6 +133,10 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       WorkExperienceEntity,
       EducationEntity,
       CertificationEntity,
+      InterviewEntity,
+      InterviewEventEntity,
+      InterviewParticipantEntity,
+      GoogleCalendarTokenEntity,
     ]),
   ],
   providers: [
@@ -159,8 +170,11 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     CertificationRepository,
 
     FollowRepository,
+    InterviewRepository,
+    GoogleCalendarTokenRepository,
 
     ReferralUtil,
+    EncryptionUtil,
 
     DatabaseConnectionLogger,
     DatabaseWarmupService,
@@ -197,8 +211,11 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     CertificationRepository,
 
     FollowRepository,
+    InterviewRepository,
+    GoogleCalendarTokenRepository,
 
     ReferralUtil,
+    EncryptionUtil,
 
     DatabaseConnectionLogger,
   ],

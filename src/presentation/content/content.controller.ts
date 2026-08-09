@@ -22,6 +22,7 @@ import { CreatePostUseCase } from "@/domain/content/use-cases/create-post.usecas
 import { UpdatePostUseCase } from "@/domain/content/use-cases/update-post.usecase";
 import { DeletePostUseCase } from "@/domain/content/use-cases/delete-post.usecase";
 import { GetPostUseCase } from "@/domain/content/use-cases/get-post.usecase";
+import { GetPostByIdUseCase } from "@/domain/content/use-cases/get-post-by-id.usecase";
 import { ListPostsUseCase } from "@/domain/content/use-cases/list-posts.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
@@ -46,6 +47,7 @@ export class ContentController {
     private readonly updatePostUseCase: UpdatePostUseCase,
     private readonly deletePostUseCase: DeletePostUseCase,
     private readonly getPostUseCase: GetPostUseCase,
+    private readonly getPostByIdUseCase: GetPostByIdUseCase,
     private readonly listPostsUseCase: ListPostsUseCase,
   ) {}
 
@@ -104,6 +106,28 @@ export class ContentController {
   })
   async getPostBySlug(@Param() params: PostSlugParamsDto) {
     return this.getPostUseCase.execute({ slug: params.slug });
+  }
+
+  @Get(":id")
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Get a post by id (admin only)",
+    description:
+      "Retrieves a single content post by its id across all statuses, including drafts. Restricted to admin roles.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Post retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Post not found",
+  })
+  async getPostById(@Param() params: PostIdParamsDto) {
+    return this.getPostByIdUseCase.execute({ id: params.id });
   }
 
   @Post()

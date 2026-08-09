@@ -1,8 +1,139 @@
 openapi: 3.0.0
 paths:
+  /api/v1/health/live:
+    get:
+      description: >-
+        Returns 200 as long as the process is alive. Does not check any
+        dependencies.
+      operationId: HealthController_live
+      parameters: []
+      responses:
+        '200':
+          description: Process is alive
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Liveness probe
+      tags: &ref_0
+        - Health
+  /api/v1/health/ready:
+    get:
+      description: >-
+        Checks database, Redis and queue connectivity. Returns 503 when any
+        critical dependency is unavailable.
+      operationId: HealthController_ready
+      parameters: []
+      responses:
+        '200':
+          description: Service is ready to accept traffic
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service is not ready
+      summary: Readiness probe
+      tags: *ref_0
   /api/v1/health:
     get:
-      description: Returns the health status of the application and its dependencies.
+      description: >-
+        Returns detailed health status of the application and its dependencies
+        including memory usage.
       operationId: HealthController_check
       parameters: []
       responses:
@@ -59,8 +190,66 @@ paths:
         '503':
           description: Application is unhealthy
       summary: Health check
-      tags:
-        - Health
+      tags: *ref_0
+  /api/v1/health/metrics:
+    get:
+      description: >-
+        Returns in-memory rolling request metrics (request counts, failures,
+        latency percentiles) per route over the last 15 minutes. Restricted to
+        administrators.
+      operationId: HealthController_metrics
+      parameters: []
+      responses:
+        '200':
+          description: System metrics retrieved
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Insufficient role
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: System metrics
+      tags: *ref_0
   /api/v1/auth/register/talent:
     post:
       description: |2-
@@ -168,7 +357,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Register a talent account
-      tags: &ref_0
+      tags: &ref_1
         - Auth
   /api/v1/auth/register/client:
     post:
@@ -277,7 +466,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Register a client account
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/login:
     post:
       description: |2-
@@ -398,7 +587,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Login with email and password
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/google:
     post:
       description: |2-
@@ -516,7 +705,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Login or register with Google
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/complete/talent-profile:
     post:
       description: |2-
@@ -605,7 +794,7 @@ paths:
       security:
         - bearer: []
       summary: Complete a talent profile after Google sign-up
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/complete/client-profile:
     post:
       description: |2-
@@ -694,7 +883,7 @@ paths:
       security:
         - bearer: []
       summary: Complete a client profile after Google sign-up
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/refresh:
     post:
       description: |2-
@@ -799,7 +988,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Refresh access token
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/logout:
     post:
       description: |2-
@@ -898,7 +1087,7 @@ paths:
       security:
         - bearer: []
       summary: Logout and invalidate tokens
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/forgot-password:
     post:
       description: |2-
@@ -1015,7 +1204,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Request password reset OTP
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/reset-password:
     post:
       description: |2-
@@ -1123,7 +1312,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Reset password with OTP
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/change-password:
     post:
       description: |2-
@@ -1206,7 +1395,7 @@ paths:
       security:
         - bearer: []
       summary: Change or set password
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/verify-email:
     post:
       description: |2-
@@ -1310,7 +1499,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Verify email with OTP
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/resend-verification:
     post:
       description: >-
@@ -1383,7 +1572,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Resend email verification OTP
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/invite:
     post:
       description: |2-
@@ -1495,7 +1684,7 @@ paths:
       security:
         - bearer: []
       summary: Invite a user to your organization
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/auth/accept-invite:
     post:
       description: |2-
@@ -1608,7 +1797,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Accept an invitation and set up account
-      tags: *ref_0
+      tags: *ref_1
   /api/v1/users/me:
     get:
       description: >-
@@ -1676,7 +1865,7 @@ paths:
       security:
         - bearer: []
       summary: Get current user profile
-      tags: &ref_1
+      tags: &ref_2
         - Users
   /api/v1/users/me/invitees:
     get:
@@ -1757,12 +1946,12 @@ paths:
       security:
         - bearer: []
       summary: List users I invited
-      tags: *ref_1
+      tags: *ref_2
   /api/v1/users:
     get:
       description: >-
-        Returns a paginated list of all users, optionally filtered by email.
-        Restricted to admin roles.
+        Returns a paginated list of all users, optionally filtered by email,
+        status or account type. Restricted to admin roles.
       operationId: UserController_listUsers
       parameters:
         - name: email
@@ -1863,7 +2052,7 @@ paths:
       security:
         - bearer: []
       summary: List users (admin only)
-      tags: *ref_1
+      tags: *ref_2
   /api/v1/users/invites:
     get:
       description: >-
@@ -1970,7 +2159,7 @@ paths:
       security:
         - bearer: []
       summary: List all invites (admin only)
-      tags: *ref_1
+      tags: *ref_2
   /api/v1/users/admin/dashboard:
     get:
       description: >-
@@ -2057,7 +2246,7 @@ paths:
       security:
         - bearer: []
       summary: Get admin dashboard analytics (admin only)
-      tags: *ref_1
+      tags: *ref_2
   /api/v1/users/{id}:
     delete:
       description: >-
@@ -2131,7 +2320,7 @@ paths:
       security:
         - bearer: []
       summary: Delete a user (super admin only)
-      tags: *ref_1
+      tags: *ref_2
     patch:
       description: Updates a user's roles and/or status. Restricted to super admins.
       operationId: UserController_updateUser
@@ -2208,7 +2397,7 @@ paths:
       security:
         - bearer: []
       summary: Update a user (super admin only)
-      tags: *ref_1
+      tags: *ref_2
     get:
       description: Returns a user's public profile by their unique identifier.
       operationId: UserController_getUser
@@ -2279,7 +2468,7 @@ paths:
       security:
         - bearer: []
       summary: Get user by ID
-      tags: *ref_1
+      tags: *ref_2
   /api/v1/users/{id}/suspend:
     patch:
       description: Suspends the specified user's account. Restricted to super admins.
@@ -2357,7 +2546,7 @@ paths:
       security:
         - bearer: []
       summary: Suspend a user (super admin only)
-      tags: *ref_1
+      tags: *ref_2
   /api/v1/users/{id}/activate:
     patch:
       description: Reactivates a suspended user's account. Restricted to super admins.
@@ -2435,7 +2624,7 @@ paths:
       security:
         - bearer: []
       summary: Activate a user (super admin only)
-      tags: *ref_1
+      tags: *ref_2
   /api/v1/sessions:
     get:
       description: |2-
@@ -2512,10 +2701,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_2
+      security: &ref_3
         - bearer: []
       summary: Get all active sessions
-      tags: &ref_3
+      tags: &ref_4
         - Sessions
     delete:
       description: |2-
@@ -2592,9 +2781,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_2
+      security: *ref_3
       summary: Revoke all sessions except current
-      tags: *ref_3
+      tags: *ref_4
   /api/v1/sessions/{sessionId}:
     delete:
       description: |2-
@@ -2673,9 +2862,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_2
+      security: *ref_3
       summary: Revoke a specific session
-      tags: *ref_3
+      tags: *ref_4
   /api/v1/upload/avatar:
     post:
       operationId: UploadController_uploadAvatar
@@ -2746,10 +2935,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_4
+      security: &ref_5
         - bearer: []
       summary: Upload user avatar
-      tags: &ref_5
+      tags: &ref_6
         - Upload
   /api/v1/upload/document:
     post:
@@ -2821,9 +3010,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_4
+      security: *ref_5
       summary: Upload document (PDF, image)
-      tags: *ref_5
+      tags: *ref_6
   /api/v1/upload/chat:
     post:
       description: >-
@@ -2899,9 +3088,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_4
+      security: *ref_5
       summary: Upload a chat attachment
-      tags: *ref_5
+      tags: *ref_6
   /api/v1/upload/cv:
     post:
       description: >-
@@ -2975,9 +3164,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_4
+      security: *ref_5
       summary: Upload CV (PDF)
-      tags: *ref_5
+      tags: *ref_6
   /api/v1/notifications:
     get:
       operationId: NotificationsController_listNotifications
@@ -3056,10 +3245,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_6
+      security: &ref_7
         - bearer: []
       summary: List my notifications
-      tags: &ref_7
+      tags: &ref_8
         - Notifications
   /api/v1/notifications/unread-count:
     get:
@@ -3122,9 +3311,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Get unread notification count
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/preferences:
     get:
       operationId: NotificationsController_getPreferences
@@ -3186,9 +3375,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Get my notification preferences
-      tags: *ref_7
+      tags: *ref_8
     patch:
       description: >-
         Merges the supplied category x channel toggles with the user's existing
@@ -3258,9 +3447,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Update my notification preferences
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/{id}/read:
     patch:
       operationId: NotificationsController_markAsRead
@@ -3328,9 +3517,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Mark notification as read
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/read-all:
     patch:
       operationId: NotificationsController_markAllAsRead
@@ -3392,9 +3581,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Mark all notifications as read
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/device-token:
     post:
       operationId: NotificationsController_registerDeviceToken
@@ -3462,9 +3651,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Register a device token for push notifications
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/device-token/{token}:
     delete:
       operationId: NotificationsController_unregisterDeviceToken
@@ -3532,9 +3721,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Unregister a device token
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/admin/all:
     get:
       operationId: NotificationsController_listAdminNotifications
@@ -3564,6 +3753,7 @@ paths:
               - offer
               - chat
               - follow
+              - interview
         - name: status
           required: false
           in: query
@@ -3657,9 +3847,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: List all notifications across users (admin)
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/admin/stats:
     get:
       operationId: NotificationsController_getAdminNotificationStats
@@ -3721,9 +3911,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Get notification statistics across users (admin)
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/admin/send:
     post:
       operationId: NotificationsController_sendAdminNotification
@@ -3791,9 +3981,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Send a notification to one or many users (admin)
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/notifications/admin/{id}:
     delete:
       operationId: NotificationsController_deleteAdminNotification
@@ -3861,9 +4051,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_6
+      security: *ref_7
       summary: Delete a notification (admin)
-      tags: *ref_7
+      tags: *ref_8
   /api/v1/referral/summary:
     get:
       description: |2-
@@ -3947,7 +4137,7 @@ paths:
       security:
         - bearer: []
       summary: Get referral summary
-      tags: &ref_8
+      tags: &ref_9
         - Referrals
   /api/v1/referral/admin/all:
     get:
@@ -4075,7 +4265,7 @@ paths:
       security:
         - bearer: []
       summary: List all referrals (admin)
-      tags: *ref_8
+      tags: *ref_9
   /api/v1/referral/admin/{id}:
     patch:
       description: |2-
@@ -4165,7 +4355,7 @@ paths:
       security:
         - bearer: []
       summary: Update a referral's status (super admin only)
-      tags: *ref_8
+      tags: *ref_9
   /api/v1/client-profiles/me:
     get:
       description: >-
@@ -4233,7 +4423,7 @@ paths:
       security:
         - bearer: []
       summary: Get my client profile
-      tags: &ref_9
+      tags: &ref_10
         - Client Profiles
     patch:
       description: Updates editable fields on the authenticated client's profile.
@@ -4305,7 +4495,7 @@ paths:
       security:
         - bearer: []
       summary: Update my client profile
-      tags: *ref_9
+      tags: *ref_10
   /api/v1/client-profiles/{id}:
     get:
       description: >-
@@ -4377,7 +4567,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get client profile by ID
-      tags: *ref_9
+      tags: *ref_10
   /api/v1/client-profiles/verification:
     patch:
       description: |2-
@@ -4461,7 +4651,7 @@ paths:
       security:
         - bearer: []
       summary: Review client verification (admin only)
-      tags: *ref_9
+      tags: *ref_10
   /api/v1/talent-profiles/me:
     get:
       description: Returns the authenticated talent's own profile.
@@ -4524,10 +4714,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_10
+      security: &ref_11
         - bearer: []
       summary: Get my talent profile
-      tags: &ref_11
+      tags: &ref_12
         - Talent Profiles
     patch:
       description: Updates editable fields on the authenticated talent's profile.
@@ -4596,9 +4786,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_10
+      security: *ref_11
       summary: Update my talent profile
-      tags: *ref_11
+      tags: *ref_12
   /api/v1/talent-profiles/user/{userId}:
     get:
       description: >-
@@ -4669,9 +4859,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_10
+      security: *ref_11
       summary: Get talent profile by user ID (admin only)
-      tags: *ref_11
+      tags: *ref_12
   /api/v1/talent-profiles/{id}:
     get:
       description: >-
@@ -4742,9 +4932,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_10
+      security: *ref_11
       summary: Get talent profile by ID
-      tags: *ref_11
+      tags: *ref_12
   /api/v1/talent-profiles/visibility:
     patch:
       description: |2-
@@ -4826,9 +5016,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_10
+      security: *ref_11
       summary: Update talent profile visibility
-      tags: *ref_11
+      tags: *ref_12
   /api/v1/jobs:
     get:
       description: >-
@@ -4978,10 +5168,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_12
+      security: &ref_13
         - bearer: []
       summary: List published jobs
-      tags: &ref_13
+      tags: &ref_14
         - Jobs
     post:
       description: >-
@@ -5046,9 +5236,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Create a job
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/mine:
     get:
       description: Lists all jobs posted by the authenticated client across every status.
@@ -5141,9 +5331,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: List my jobs (client)
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/recommendations:
     get:
       description: >-
@@ -5293,9 +5483,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Get job recommendations based on talent profile
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/analytics:
     get:
       description: >-
@@ -5388,9 +5578,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Get job analytics (client)
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/admin/all:
     get:
       description: >-
@@ -5488,9 +5678,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: List all jobs (admin)
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/admin/{id}:
     get:
       description: Retrieves a single job listing regardless of status.
@@ -5551,9 +5741,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Get a job (admin)
-      tags: *ref_13
+      tags: *ref_14
     delete:
       description: Soft-deletes any job listing regardless of owner.
       operationId: JobsController_deleteJobAdmin
@@ -5613,9 +5803,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Delete a job (admin)
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/{id}:
     get:
       description: >-
@@ -5683,9 +5873,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Get job by ID
-      tags: *ref_13
+      tags: *ref_14
     patch:
       description: >-
         Updates an existing job listing owned by the authenticated client. Only
@@ -5757,9 +5947,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Update a job
-      tags: *ref_13
+      tags: *ref_14
     delete:
       description: >-
         Deletes a job listing owned by the authenticated client. Performs a soft
@@ -5825,9 +6015,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_12
+      security: *ref_13
       summary: Delete a job
-      tags: *ref_13
+      tags: *ref_14
   /api/v1/jobs/{id}/apply:
     post:
       description: >-
@@ -5894,7 +6084,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Apply to a job
-      tags: &ref_14
+      tags: &ref_15
         - Applications
   /api/v1/applications:
     get:
@@ -6003,7 +6193,7 @@ paths:
       security:
         - bearer: []
       summary: List my applications
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/applications/analytics:
     get:
       description: >-
@@ -6077,7 +6267,7 @@ paths:
       security:
         - bearer: []
       summary: Get application analytics
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/applications/admin/all:
     get:
       description: >-
@@ -6191,7 +6381,7 @@ paths:
       security:
         - bearer: []
       summary: List all applications (admin)
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/applications/admin/{id}:
     get:
       description: >-
@@ -6261,7 +6451,7 @@ paths:
       security:
         - bearer: []
       summary: Get application by ID (admin)
-      tags: *ref_14
+      tags: *ref_15
     delete:
       description: Soft-deletes any application. Admin only.
       operationId: ApplicationsController_deleteAdmin
@@ -6332,7 +6522,7 @@ paths:
       security:
         - bearer: []
       summary: Delete an application (admin)
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/applications/admin/{id}/status:
     patch:
       description: Admins override an application's status, respecting the state machine.
@@ -6410,7 +6600,7 @@ paths:
       security:
         - bearer: []
       summary: Update application status (admin)
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/applications/{id}:
     get:
       description: >-
@@ -6480,7 +6670,7 @@ paths:
       security:
         - bearer: []
       summary: Get application by ID
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/jobs/{id}/applications:
     get:
       description: >-
@@ -6594,7 +6784,7 @@ paths:
       security:
         - bearer: []
       summary: List applications for a job (client)
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/applications/{id}/status:
     patch:
       description: >-
@@ -6674,7 +6864,7 @@ paths:
       security:
         - bearer: []
       summary: Update application status
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/applications/{id}/accept:
     post:
       description: The talent accepts the offer on an application in the `offered` state.
@@ -6746,7 +6936,7 @@ paths:
       security:
         - bearer: []
       summary: Accept an offer
-      tags: *ref_14
+      tags: *ref_15
   /api/v1/saved-jobs:
     get:
       description: >-
@@ -6830,10 +7020,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_15
+      security: &ref_16
         - bearer: []
       summary: List saved jobs
-      tags: &ref_16
+      tags: &ref_17
         - Saved Jobs
   /api/v1/saved-jobs/ids:
     get:
@@ -6899,9 +7089,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_15
+      security: *ref_16
       summary: List saved job ids
-      tags: *ref_16
+      tags: *ref_17
   /api/v1/saved-jobs/{id}:
     post:
       description: >-
@@ -6969,9 +7159,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_15
+      security: *ref_16
       summary: Save a job
-      tags: *ref_16
+      tags: *ref_17
     delete:
       description: >-
         Removes a job bookmark for the authenticated talent. Idempotent —
@@ -7038,9 +7228,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_15
+      security: *ref_16
       summary: Unsave a job
-      tags: *ref_16
+      tags: *ref_17
   /api/v1/content/posts:
     get:
       description: >-
@@ -7165,7 +7355,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: List published posts
-      tags: &ref_17
+      tags: &ref_18
         - Content
     post:
       description: Creates a new content post. Restricted to admin roles.
@@ -7233,7 +7423,7 @@ paths:
       security:
         - bearer: []
       summary: Create a post (admin only)
-      tags: *ref_17
+      tags: *ref_18
   /api/v1/content/posts/admin:
     get:
       description: >-
@@ -7360,7 +7550,7 @@ paths:
       security:
         - bearer: []
       summary: List all posts (admin only)
-      tags: *ref_17
+      tags: *ref_18
   /api/v1/content/posts/by-slug/{slug}:
     get:
       description: >-
@@ -7428,8 +7618,77 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get a post by slug
-      tags: *ref_17
+      tags: *ref_18
   /api/v1/content/posts/{id}:
+    get:
+      description: >-
+        Retrieves a single content post by its id across all statuses, including
+        drafts. Restricted to admin roles.
+      operationId: ContentController_getPostById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Post retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Post not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get a post by id (admin only)
+      tags: *ref_18
     patch:
       description: Updates an existing content post. Only provided fields are patched.
       operationId: ContentController_updatePost
@@ -7502,7 +7761,7 @@ paths:
       security:
         - bearer: []
       summary: Update a post (admin only)
-      tags: *ref_17
+      tags: *ref_18
     delete:
       description: Soft-deletes a content post. Restricted to admin roles.
       operationId: ContentController_deletePost
@@ -7569,7 +7828,7 @@ paths:
       security:
         - bearer: []
       summary: Delete a post (admin only)
-      tags: *ref_17
+      tags: *ref_18
   /api/v1/content/pages/by-slug/{slug}:
     get:
       description: >-
@@ -7637,7 +7896,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Get a page by slug
-      tags: &ref_18
+      tags: &ref_19
         - Content
   /api/v1/content/pages:
     get:
@@ -7731,7 +7990,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: List published pages (public)
-      tags: *ref_18
+      tags: *ref_19
     post:
       description: Creates a new CMS page. Restricted to admin roles.
       operationId: ContentPageController_createPage
@@ -7798,7 +8057,7 @@ paths:
       security:
         - bearer: []
       summary: Create a page (admin only)
-      tags: *ref_18
+      tags: *ref_19
   /api/v1/content/pages/admin:
     get:
       description: >-
@@ -7895,8 +8154,77 @@ paths:
       security:
         - bearer: []
       summary: List all pages (admin only)
-      tags: *ref_18
+      tags: *ref_19
   /api/v1/content/pages/{id}:
+    get:
+      description: >-
+        Retrieves a single CMS page by its id across all statuses, including
+        drafts. Restricted to admin roles.
+      operationId: ContentPageController_getPageById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Page retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Page not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get a page by id (admin only)
+      tags: *ref_19
     patch:
       description: Updates an existing CMS page. Only provided fields are patched.
       operationId: ContentPageController_updatePage
@@ -7969,7 +8297,7 @@ paths:
       security:
         - bearer: []
       summary: Update a page (admin only)
-      tags: *ref_18
+      tags: *ref_19
     delete:
       description: Soft-deletes a CMS page. Restricted to admin roles.
       operationId: ContentPageController_deletePage
@@ -8036,7 +8364,7 @@ paths:
       security:
         - bearer: []
       summary: Delete a page (admin only)
-      tags: *ref_18
+      tags: *ref_19
   /api/v1/chat/people/search:
     get:
       description: >-
@@ -8108,10 +8436,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_19
+      security: &ref_20
         - bearer: []
       summary: Search people to message
-      tags: &ref_20
+      tags: &ref_21
         - Chat
   /api/v1/chat/conversations:
     post:
@@ -8180,9 +8508,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_19
+      security: *ref_20
       summary: Create a conversation
-      tags: *ref_20
+      tags: *ref_21
     get:
       description: >-
         Returns the authenticated user's conversations (newest activity first)
@@ -8258,9 +8586,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_19
+      security: *ref_20
       summary: List my conversations
-      tags: *ref_20
+      tags: *ref_21
   /api/v1/chat/conversations/unread-count:
     get:
       description: >-
@@ -8325,9 +8653,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_19
+      security: *ref_20
       summary: Get unread message count
-      tags: *ref_20
+      tags: *ref_21
   /api/v1/chat/conversations/{id}/messages:
     get:
       description: >-
@@ -8406,9 +8734,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_19
+      security: *ref_20
       summary: List messages in a conversation
-      tags: *ref_20
+      tags: *ref_21
     post:
       description: >-
         Persists a message in the conversation, updates the last-message
@@ -8481,9 +8809,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_19
+      security: *ref_20
       summary: Send a message
-      tags: *ref_20
+      tags: *ref_21
   /api/v1/chat/conversations/{id}/read:
     patch:
       description: >-
@@ -8554,9 +8882,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_19
+      security: *ref_20
       summary: Mark conversation as read
-      tags: *ref_20
+      tags: *ref_21
   /api/v1/chat/conversations/{id}:
     get:
       description: >-
@@ -8623,9 +8951,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_19
+      security: *ref_20
       summary: Get conversation
-      tags: *ref_20
+      tags: *ref_21
   /api/v1/safety/reports:
     post:
       description: |2-
@@ -8715,7 +9043,7 @@ paths:
       security:
         - bearer: []
       summary: Report a user
-      tags: &ref_21
+      tags: &ref_22
         - Trust & Safety
     get:
       description: |2-
@@ -8847,7 +9175,7 @@ paths:
       security:
         - bearer: []
       summary: List user reports (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/reports/{id}:
     patch:
       description: |2-
@@ -8941,7 +9269,7 @@ paths:
       security:
         - bearer: []
       summary: Review a report (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/blocks:
     post:
       description: |2-
@@ -9028,7 +9356,7 @@ paths:
       security:
         - bearer: []
       summary: Block a user
-      tags: *ref_21
+      tags: *ref_22
     get:
       description: |2-
 
@@ -9126,7 +9454,7 @@ paths:
       security:
         - bearer: []
       summary: List users I blocked
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/blocks/{blockedId}:
     delete:
       description: |2-
@@ -9208,7 +9536,7 @@ paths:
       security:
         - bearer: []
       summary: Unblock a user
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/blocks/admin:
     get:
       description: |2-
@@ -9309,7 +9637,7 @@ paths:
       security:
         - bearer: []
       summary: List all user blocks (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/blocks/admin/{id}:
     delete:
       description: |2-
@@ -9392,7 +9720,7 @@ paths:
       security:
         - bearer: []
       summary: Remove a block (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/audit-logs:
     get:
       description: |2-
@@ -9549,7 +9877,7 @@ paths:
       security:
         - bearer: []
       summary: List audit logs (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/content-reports:
     post:
       description: |2-
@@ -9636,7 +9964,7 @@ paths:
       security:
         - bearer: []
       summary: Report content
-      tags: *ref_21
+      tags: *ref_22
     get:
       description: |2-
 
@@ -9756,7 +10084,7 @@ paths:
       security:
         - bearer: []
       summary: List content reports (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/content-reports/{id}:
     patch:
       description: |2-
@@ -9846,7 +10174,7 @@ paths:
       security:
         - bearer: []
       summary: Review a content report (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/account-links:
     post:
       description: |2-
@@ -9928,7 +10256,7 @@ paths:
       security:
         - bearer: []
       summary: Record an account fingerprint
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/duplicates:
     get:
       description: |2-
@@ -10017,7 +10345,7 @@ paths:
       security:
         - bearer: []
       summary: Detect duplicate accounts (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/duplicates/merge:
     post:
       description: |2-
@@ -10101,7 +10429,7 @@ paths:
       security:
         - bearer: []
       summary: Merge duplicate accounts (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/fraud-signals:
     post:
       description: |2-
@@ -10185,7 +10513,7 @@ paths:
       security:
         - bearer: []
       summary: Record a fraud signal (admin)
-      tags: *ref_21
+      tags: *ref_22
     get:
       description: |2-
 
@@ -10311,7 +10639,7 @@ paths:
       security:
         - bearer: []
       summary: List fraud signals (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/fraud-signals/risk/{id}:
     get:
       description: |2-
@@ -10394,7 +10722,7 @@ paths:
       security:
         - bearer: []
       summary: Get a user's fraud risk score (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/safety/fraud-signals/{id}:
     patch:
       description: |2-
@@ -10484,7 +10812,7 @@ paths:
       security:
         - bearer: []
       summary: Review a fraud signal (admin)
-      tags: *ref_21
+      tags: *ref_22
   /api/v1/follows/{followedUserId}:
     post:
       description: |2-
@@ -10567,10 +10895,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_22
+      security: &ref_23
         - bearer: []
       summary: Follow a user
-      tags: &ref_23
+      tags: &ref_24
         - Follows
     delete:
       description: |2-
@@ -10649,9 +10977,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_22
+      security: *ref_23
       summary: Unfollow a user
-      tags: *ref_23
+      tags: *ref_24
   /api/v1/follows/status/{followedUserId}:
     get:
       description: |2-
@@ -10730,9 +11058,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_22
+      security: *ref_23
       summary: Get follow status for a user
-      tags: *ref_23
+      tags: *ref_24
   /api/v1/follows/following:
     get:
       description: |2-
@@ -10812,9 +11140,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_22
+      security: *ref_23
       summary: List users I follow
-      tags: *ref_23
+      tags: *ref_24
   /api/v1/follows/followers:
     get:
       description: |2-
@@ -10894,9 +11222,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_22
+      security: *ref_23
       summary: List my followers
-      tags: *ref_23
+      tags: *ref_24
   /api/v1/follows/users/{userId}/followers:
     get:
       description: |2-
@@ -10982,9 +11310,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_22
+      security: *ref_23
       summary: List a user's followers (admin)
-      tags: *ref_23
+      tags: *ref_24
   /api/v1/follows/users/{userId}/following:
     get:
       description: |2-
@@ -11070,9 +11398,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_22
+      security: *ref_23
       summary: List users a user follows (admin)
-      tags: *ref_23
+      tags: *ref_24
   /api/v1/follows/users/{userId}/followers/{followerId}:
     delete:
       description: |2-
@@ -11152,9 +11480,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_22
+      security: *ref_23
       summary: Remove a follower from a user (admin)
-      tags: *ref_23
+      tags: *ref_24
   /api/v1/analytics/events:
     post:
       description: |2-
@@ -11232,7 +11560,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Record an analytics event
-      tags: &ref_24
+      tags: &ref_25
         - Analytics
   /api/v1/analytics/talent:
     get:
@@ -11311,7 +11639,7 @@ paths:
       security:
         - bearer: []
       summary: Talent analytics
-      tags: *ref_24
+      tags: *ref_25
   /api/v1/analytics/client:
     get:
       description: |2-
@@ -11388,7 +11716,7 @@ paths:
       security:
         - bearer: []
       summary: Client analytics
-      tags: *ref_24
+      tags: *ref_25
   /api/v1/analytics/hire-ratings:
     post:
       description: |2-
@@ -11465,7 +11793,7 @@ paths:
       security:
         - bearer: []
       summary: Rate a hire (quality of hire)
-      tags: *ref_24
+      tags: *ref_25
   /api/v1/analytics/preferences:
     get:
       description: Returns the current weekly email opt-in state.
@@ -11531,7 +11859,7 @@ paths:
       security:
         - bearer: []
       summary: Get analytics preferences
-      tags: *ref_24
+      tags: *ref_25
     patch:
       description: Toggles the weekly analytics summary email opt-in.
       operationId: AnalyticsController_updatePreferences
@@ -11602,7 +11930,7 @@ paths:
       security:
         - bearer: []
       summary: Update analytics preferences
-      tags: *ref_24
+      tags: *ref_25
   /api/v1/talent-experience/admin:
     post:
       description: Restricted to admin roles.
@@ -11671,10 +11999,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_25
+      security: &ref_26
         - bearer: []
       summary: Add work experience to any talent (admin only)
-      tags: &ref_26
+      tags: &ref_27
         - Talent Work Experience
   /api/v1/talent-experience/admin/{id}:
     patch:
@@ -11751,9 +12079,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_25
+      security: *ref_26
       summary: Update any talent's work experience (admin only)
-      tags: *ref_26
+      tags: *ref_27
     delete:
       description: Restricted to admin roles.
       operationId: TalentExperienceController_adminRemove
@@ -11828,9 +12156,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_25
+      security: *ref_26
       summary: Remove any talent's work experience (admin only)
-      tags: *ref_26
+      tags: *ref_27
   /api/v1/talent-experience/talent/{talentProfileId}:
     get:
       operationId: TalentExperienceController_listPublic
@@ -11898,9 +12226,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_25
+      security: *ref_26
       summary: List work experiences for a talent profile (public)
-      tags: *ref_26
+      tags: *ref_27
   /api/v1/talent-experience:
     get:
       description: Returns the authenticated talent's work history (newest first).
@@ -11963,9 +12291,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_25
+      security: *ref_26
       summary: List my work experiences
-      tags: *ref_26
+      tags: *ref_27
     post:
       operationId: TalentExperienceController_add
       parameters: []
@@ -12032,9 +12360,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_25
+      security: *ref_26
       summary: Add a work experience entry
-      tags: *ref_26
+      tags: *ref_27
   /api/v1/talent-experience/{id}:
     patch:
       operationId: TalentExperienceController_update
@@ -12109,9 +12437,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_25
+      security: *ref_26
       summary: Update a work experience entry
-      tags: *ref_26
+      tags: *ref_27
     delete:
       operationId: TalentExperienceController_remove
       parameters:
@@ -12179,9 +12507,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_25
+      security: *ref_26
       summary: Remove a work experience entry
-      tags: *ref_26
+      tags: *ref_27
   /api/v1/talent-education/admin:
     post:
       description: Restricted to admin roles.
@@ -12250,10 +12578,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_27
+      security: &ref_28
         - bearer: []
       summary: Add education to any talent (admin only)
-      tags: &ref_28
+      tags: &ref_29
         - Talent Education
   /api/v1/talent-education/admin/{id}:
     patch:
@@ -12330,9 +12658,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_27
+      security: *ref_28
       summary: Update any talent's education (admin only)
-      tags: *ref_28
+      tags: *ref_29
     delete:
       description: Restricted to admin roles.
       operationId: TalentEducationController_adminRemove
@@ -12407,9 +12735,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_27
+      security: *ref_28
       summary: Remove any talent's education (admin only)
-      tags: *ref_28
+      tags: *ref_29
   /api/v1/talent-education/talent/{talentProfileId}:
     get:
       operationId: TalentEducationController_listPublic
@@ -12477,9 +12805,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_27
+      security: *ref_28
       summary: List education entries for a talent profile (public)
-      tags: *ref_28
+      tags: *ref_29
   /api/v1/talent-education:
     get:
       description: Returns the authenticated talent's education history.
@@ -12542,9 +12870,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_27
+      security: *ref_28
       summary: List my education entries
-      tags: *ref_28
+      tags: *ref_29
     post:
       operationId: TalentEducationController_add
       parameters: []
@@ -12611,9 +12939,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_27
+      security: *ref_28
       summary: Add an education entry
-      tags: *ref_28
+      tags: *ref_29
   /api/v1/talent-education/{id}:
     patch:
       operationId: TalentEducationController_update
@@ -12688,9 +13016,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_27
+      security: *ref_28
       summary: Update an education entry
-      tags: *ref_28
+      tags: *ref_29
     delete:
       operationId: TalentEducationController_remove
       parameters:
@@ -12758,9 +13086,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_27
+      security: *ref_28
       summary: Remove an education entry
-      tags: *ref_28
+      tags: *ref_29
   /api/v1/talent-cert/admin:
     post:
       description: Restricted to admin roles.
@@ -12829,10 +13157,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_29
+      security: &ref_30
         - bearer: []
       summary: Add certification to any talent (admin only)
-      tags: &ref_30
+      tags: &ref_31
         - Talent Certifications
   /api/v1/talent-cert/admin/{id}:
     patch:
@@ -12909,9 +13237,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_29
+      security: *ref_30
       summary: Update any talent's certification (admin only)
-      tags: *ref_30
+      tags: *ref_31
     delete:
       description: Restricted to admin roles.
       operationId: TalentCertController_adminRemove
@@ -12986,9 +13314,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_29
+      security: *ref_30
       summary: Remove any talent's certification (admin only)
-      tags: *ref_30
+      tags: *ref_31
   /api/v1/talent-cert/talent/{talentProfileId}:
     get:
       operationId: TalentCertController_listPublic
@@ -13056,9 +13384,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_29
+      security: *ref_30
       summary: List certifications for a talent profile (public)
-      tags: *ref_30
+      tags: *ref_31
   /api/v1/talent-cert:
     get:
       description: Returns the authenticated talent's certifications.
@@ -13121,9 +13449,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_29
+      security: *ref_30
       summary: List my certifications
-      tags: *ref_30
+      tags: *ref_31
     post:
       operationId: TalentCertController_add
       parameters: []
@@ -13190,9 +13518,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_29
+      security: *ref_30
       summary: Add a certification
-      tags: *ref_30
+      tags: *ref_31
   /api/v1/talent-cert/{id}:
     patch:
       operationId: TalentCertController_update
@@ -13267,9 +13595,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_29
+      security: *ref_30
       summary: Update a certification
-      tags: *ref_30
+      tags: *ref_31
     delete:
       operationId: TalentCertController_remove
       parameters:
@@ -13337,9 +13665,1474 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_29
+      security: *ref_30
       summary: Remove a certification
-      tags: *ref_30
+      tags: *ref_31
+  /api/v1/interviews:
+    post:
+      operationId: InterviewController_schedule
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleInterviewDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_32
+        - bearer: []
+      summary: Schedule an interview
+      tags: &ref_33
+        - Interviews
+    get:
+      operationId: InterviewController_list
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - invited
+              - scheduled
+              - completed
+              - cancelled
+        - name: type
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - video_call
+              - phone_call
+              - in_person
+              - technical_assessment
+        - name: companyName
+          required: false
+          in: query
+          schema:
+            example: Acme
+            type: string
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-08-01T00:00:00.000Z'
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            example: '2026-08-31T23:59:59.000Z'
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 10
+            example: 10
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: List interviews for the current user
+      tags: *ref_33
+  /api/v1/interviews/calendar:
+    get:
+      operationId: InterviewController_calendar
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - invited
+              - scheduled
+              - completed
+              - cancelled
+        - name: type
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - video_call
+              - phone_call
+              - in_person
+              - technical_assessment
+        - name: from
+          required: false
+          in: query
+          schema:
+            example: '2026-08-01T00:00:00.000Z'
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            example: '2026-08-31T23:59:59.000Z'
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 50
+            example: 50
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Get interview calendar links + ICS
+      tags: *ref_33
+  /api/v1/interviews/{id}:
+    get:
+      operationId: InterviewController_getById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Get a single interview
+      tags: *ref_33
+  /api/v1/interviews/{id}/accept:
+    post:
+      operationId: InterviewController_accept
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewNoteDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Accept an interview invitation
+      tags: *ref_33
+  /api/v1/interviews/{id}/decline:
+    post:
+      operationId: InterviewController_decline
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewNoteDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Decline an interview invitation
+      tags: *ref_33
+  /api/v1/interviews/{id}/participants:
+    post:
+      operationId: InterviewController_addParticipants
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddInterviewParticipantsDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Add participants to an interview (client owner)
+      tags: *ref_33
+  /api/v1/interviews/{id}/join:
+    post:
+      operationId: InterviewController_join
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinInterviewDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Join an interview as a client team member (interviewer)
+      tags: *ref_33
+  /api/v1/interviews/{id}/meet-link:
+    post:
+      operationId: InterviewController_addMeetLink
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewNoteDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Create a Google Meet link for a video call interview (client)
+      tags: *ref_33
+  /api/v1/interviews/{id}/reschedule/request:
+    post:
+      operationId: InterviewController_requestReschedule
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestRescheduleDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Request a reschedule (client)
+      tags: *ref_33
+  /api/v1/interviews/{id}/reschedule:
+    post:
+      operationId: InterviewController_reschedule
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleInterviewDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Confirm a reschedule (client)
+      tags: *ref_33
+  /api/v1/interviews/{id}/cancel:
+    post:
+      operationId: InterviewController_cancel
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewNoteDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Cancel a scheduled interview (client)
+      tags: *ref_33
+  /api/v1/interviews/{id}/complete:
+    post:
+      operationId: InterviewController_complete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewNoteDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Mark an interview as completed (client)
+      tags: *ref_33
+  /api/v1/interviews/{id}/feedback:
+    post:
+      operationId: InterviewController_submitFeedback
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitFeedbackDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Submit interview feedback (client)
+      tags: *ref_33
+  /api/v1/interviews/{id}/status:
+    patch:
+      operationId: InterviewController_updateStatusAdmin
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInterviewStatusAdminDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_32
+      summary: Update interview status (admin)
+      tags: *ref_33
+  /api/v1/google-calendar/status:
+    get:
+      operationId: GoogleCalendarController_status
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Google Calendar connection status
+      tags: &ref_34
+        - Google Calendar
+  /api/v1/google-calendar/auth-url:
+    get:
+      operationId: GoogleCalendarController_authUrl
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Google Calendar OAuth authorization URL
+      tags: *ref_34
+  /api/v1/google-calendar/callback:
+    get:
+      operationId: GoogleCalendarController_callback
+      parameters:
+        - name: code
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: state
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Google Calendar OAuth callback (redirect)
+      tags: *ref_34
+  /api/v1/google-calendar/disconnect:
+    post:
+      operationId: GoogleCalendarController_disconnect
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Disconnect Google Calendar
+      tags: *ref_34
 info:
   title: Worker Server API
   description: |-
@@ -13594,7 +15387,7 @@ components:
           type: number
           example: 5
         skills:
-          example: &ref_31
+          example: &ref_35
             - TypeScript
             - Node.js
             - React
@@ -13612,7 +15405,7 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: &ref_32
+          enum: &ref_36
             - full-time
             - part-time
             - contract
@@ -13623,7 +15416,7 @@ components:
         workPreference:
           type: string
           example: remote
-          enum: &ref_33
+          enum: &ref_37
             - remote
             - on-site
             - hybrid
@@ -13807,7 +15600,7 @@ components:
           type: number
           example: 5
         skills:
-          example: *ref_31
+          example: *ref_35
           type: array
           items:
             type: string
@@ -13822,12 +15615,12 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: *ref_32
+          enum: *ref_36
           maxLength: 50
         workPreference:
           type: string
           example: remote
-          enum: *ref_33
+          enum: *ref_37
           maxLength: 50
         resumeUrl:
           type: string
@@ -14216,6 +16009,7 @@ components:
             - offer
             - chat
             - follow
+            - interview
           description: Notification category
         title:
           type: string
@@ -15547,3 +17341,142 @@ components:
           example: 550e8400-e29b-41d4-a716-446655440000
       required:
         - id
+    ScheduleInterviewDto:
+      type: object
+      properties:
+        applicationId:
+          type: string
+          example: 550e8400-e29b-41d4-a716-446655440000
+        type:
+          type: string
+          enum:
+            - video_call
+            - phone_call
+            - in_person
+            - technical_assessment
+          example: video_call
+        scheduledAt:
+          type: string
+          example: '2026-08-20T14:00:00.000Z'
+        timezone:
+          type: string
+          example: America/Los_Angeles
+        durationMinutes:
+          type: number
+          example: 60
+          default: 60
+        meetingLink:
+          type: string
+          example: https://meet.google.com/abc-defg-hij
+        location:
+          type: string
+          example: Room 5, Innovation Hub
+        note:
+          type: string
+          example: First round technical screening
+        candidateIds:
+          description: >-
+            Additional talent profile IDs to invite (must have applied to the
+            job)
+          type: array
+          items:
+            type: string
+        interviewerIds:
+          description: Client profile IDs (your team) to add as interviewers
+          type: array
+          items:
+            type: string
+        createMeetLink:
+          type: boolean
+          example: true
+          description: >-
+            Create a Google Meet link automatically (video_call only). Requires
+            the client's Google Calendar to be connected.
+      required:
+        - applicationId
+        - type
+        - scheduledAt
+        - timezone
+        - durationMinutes
+    InterviewNoteDto:
+      type: object
+      properties:
+        note:
+          type: string
+          example: Declined due to scheduling conflict
+    AddInterviewParticipantsDto:
+      type: object
+      properties:
+        candidateIds:
+          description: >-
+            Additional talent profile IDs to invite (must have applied to the
+            job)
+          type: array
+          items:
+            type: string
+        interviewerIds:
+          description: Client profile IDs (your team) to add as interviewers
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+          example: Adding a second panelist
+    JoinInterviewDto:
+      type: object
+      properties:
+        note:
+          type: string
+          example: Joining as a panelist
+    RequestRescheduleDto:
+      type: object
+      properties:
+        proposedAt:
+          type: string
+          example: '2026-08-22T16:00:00.000Z'
+        note:
+          type: string
+          example: Could we move this to Thursday?
+      required:
+        - proposedAt
+    RescheduleInterviewDto:
+      type: object
+      properties:
+        scheduledAt:
+          type: string
+          example: '2026-08-22T16:00:00.000Z'
+        timezone:
+          type: string
+          example: America/New_York
+        note:
+          type: string
+          example: Confirmed new time
+      required:
+        - scheduledAt
+    SubmitFeedbackDto:
+      type: object
+      properties:
+        rating:
+          type: number
+          example: 5
+        feedback:
+          type: string
+          example: Great communication and technical depth
+      required:
+        - rating
+    UpdateInterviewStatusAdminDto:
+      type: object
+      properties:
+        toStatus:
+          type: string
+          enum:
+            - invited
+            - scheduled
+            - completed
+            - cancelled
+          example: completed
+        note:
+          type: string
+          example: Forced completion after client request
+      required:
+        - toStatus

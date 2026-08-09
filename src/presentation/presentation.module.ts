@@ -23,6 +23,8 @@ import { AnalyticsController } from "./analytics/analytics.controller";
 import { TalentExperienceController } from "./talent-experience/talent-experience.controller";
 import { TalentEducationController } from "./talent-education/talent-education.controller";
 import { TalentCertController } from "./talent-cert/talent-cert.controller";
+import { InterviewController } from "./interview/interview.controller";
+import { GoogleCalendarController } from "./google-calendar/google-calendar.controller";
 
 @Module({
   imports: [InfrastructureModule, DomainModule, ChatGatewayModule],
@@ -48,6 +50,8 @@ import { TalentCertController } from "./talent-cert/talent-cert.controller";
     TalentExperienceController,
     TalentEducationController,
     TalentCertController,
+    InterviewController,
+    GoogleCalendarController,
   ],
 })
 export class PresentationModule {}

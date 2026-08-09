@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { ClientProfileEntity } from "./client-profile.entity";
 import { ClientProfile } from "@/domain/client-profile/entities/client-profile.entity";
 import { TypeOrmBaseRepository } from "../base";
@@ -37,6 +37,13 @@ export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile
       where: { user_id: userId },
     });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  async findByIds(ids: string[]): Promise<ClientProfileEntity[]> {
+    if (ids.length === 0) return [];
+    return this.clientProfileRepository.find({
+      where: { id: In(ids) },
+    });
   }
 
   async searchByCompanyName(

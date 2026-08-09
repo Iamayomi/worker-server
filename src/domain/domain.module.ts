@@ -3,6 +3,8 @@ import { UserModule } from "./user/user.module";
 import { OtpModule } from "./otp/otp.module";
 import { AuthModule } from "./auth/auth.module";
 import { UploadModule } from "./upload/upload.module";
+import { HealthModule } from "./health/health.module";
+import { MetricsModule } from "./metrics/metrics.module";
 import { ReferralModule } from "./referral/referral.module";
 import { ClientProfileModule } from "./client-profile/client-profile.module";
 import { TalentProfileModule } from "./talent-profile/talent-profile.module";
@@ -17,6 +19,8 @@ import { AnalyticsModule } from "./analytics/analytics.module";
 import { TalentExperienceModule } from "./talent-experience/talent-experience.module";
 import { TalentEducationModule } from "./talent-education/talent-education.module";
 import { TalentCertModule } from "./talent-cert/talent-cert.module";
+import { InterviewModule } from "./interview/interview.module";
+import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
 
 @Module({
   imports: [
@@ -24,6 +28,8 @@ import { TalentCertModule } from "./talent-cert/talent-cert.module";
     OtpModule,
     AuthModule,
     UploadModule,
+    HealthModule,
+    MetricsModule,
     ReferralModule,
     ClientProfileModule,
     TalentProfileModule,
@@ -38,12 +44,16 @@ import { TalentCertModule } from "./talent-cert/talent-cert.module";
     TalentExperienceModule,
     TalentEducationModule,
     TalentCertModule,
+    InterviewModule,
+    GoogleCalendarModule,
   ],
   exports: [
     UserModule,
     OtpModule,
     AuthModule,
     UploadModule,
+    HealthModule,
+    MetricsModule,
     ReferralModule,
     ClientProfileModule,
     TalentProfileModule,
@@ -58,6 +68,8 @@ import { TalentCertModule } from "./talent-cert/talent-cert.module";
     TalentExperienceModule,
     TalentEducationModule,
     TalentCertModule,
+    InterviewModule,
+    GoogleCalendarModule,
   ],
 })
 export class DomainModule {}

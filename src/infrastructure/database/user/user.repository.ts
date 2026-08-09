@@ -23,7 +23,7 @@
 
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, MoreThanOrEqual } from "typeorm";
+import { Repository, MoreThanOrEqual, In } from "typeorm";
 import { User } from "./user.entity";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
 import {
@@ -51,6 +51,17 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   async findByIdDomain(id: string): Promise<DomainUser | null> {
     const entity = await this.userRepository.findOne({ where: { id } });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  /**
+   * Find multiple users by ID and return domain entities
+   */
+  async findByIdsDomain(ids: string[]): Promise<DomainUser[]> {
+    if (ids.length === 0) return [];
+    const entities = await this.userRepository.find({
+      where: { id: In(ids) },
+    });
+    return entities.map(entity => this.toDomain(entity));
   }
 
   /**

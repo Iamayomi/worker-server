@@ -183,6 +183,8 @@ export interface GoogleConfig {
   client_id: string;
   client_secret: string;
   callback_url: string;
+  calendar_scopes: string[];
+  token_encryption_key: string;
 }
 
 /**

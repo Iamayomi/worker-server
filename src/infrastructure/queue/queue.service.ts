@@ -4,6 +4,7 @@ import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import { UploadedFileData, QueueName, JobName } from "@/common";
 import { FileUploadJobData } from "./file-upload.processor";
+import { HealthCheckResult } from "@/common/types/health.types";
 
 @Injectable()
 export class QueueService {
@@ -56,5 +57,37 @@ export class QueueService {
     });
 
     return { jobId: job.id };
+  }
+
+  async checkHealth(): Promise<HealthCheckResult> {
+    try {
+      const startedAt = Date.now();
+      const client = await this.fileUploadQueue.client;
+      await client.info();
+      const latencyMs = Date.now() - startedAt;
+      const counts = await this.fileUploadQueue.getJobCounts(
+        "waiting",
+        "active",
+        "failed",
+        "completed",
+      );
+      return {
+        status: "healthy",
+        latency_ms: latencyMs,
+        details: {
+          queue: QueueName.FILE_UPLOAD,
+          waiting: counts.waiting,
+          active: counts.active,
+          failed: counts.failed,
+          completed: counts.completed,
+        },
+      };
+    } catch (error) {
+      this.logger.error("Queue health check failed", error);
+      return {
+        status: "unhealthy",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
   }
 }
