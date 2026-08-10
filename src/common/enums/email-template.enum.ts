@@ -8,4 +8,5 @@ export enum EmailTemplateName {
   APPLICATION_RECEIVED = "application-received",
   APPLICATION_REJECTED = "application-rejected",
   WEEKLY_ANALYTICS_SUMMARY = "weekly-analytics-summary",
+  EVENT_REMINDER = "event-reminder",
 }

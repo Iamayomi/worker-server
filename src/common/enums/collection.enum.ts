@@ -37,4 +37,9 @@ export enum Collections {
   EDUCATIONS = "educations",
   CERTIFICATIONS = "certifications",
   GOOGLE_CALENDAR_TOKENS = "google_calendar_tokens",
+  COMMUNITY_POSTS = "community_posts",
+  COMMUNITY_COMMENTS = "community_comments",
+  COMMUNITY_EVENTS = "community_events",
+  EVENT_RSVPS = "event_rsvps",
+  COMMUNITY_POST_LIKES = "community_post_likes",
 }

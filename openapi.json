@@ -21244,10 +21244,7 @@
             "schema": {
               "type": "string",
               "enum": [
-                "video_call",
-                "phone_call",
-                "in_person",
-                "technical_assessment"
+                "video_call"
               ]
             }
           },
@@ -21430,10 +21427,7 @@
             "schema": {
               "type": "string",
               "enum": [
-                "video_call",
-                "phone_call",
-                "in_person",
-                "technical_assessment"
+                "video_call"
               ]
             }
           },
@@ -26452,10 +26446,7 @@
           "type": {
             "type": "string",
             "enum": [
-              "video_call",
-              "phone_call",
-              "in_person",
-              "technical_assessment"
+              "video_call"
             ],
             "example": "video_call"
           },
