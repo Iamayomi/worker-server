@@ -6,7 +6,6 @@ import {
   InterviewEventType,
   InterviewParty,
   InterviewRsvpStatus,
-  InterviewType,
 } from "@/common";
 import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
 import { InterviewViewService } from "../policies/interview.policy";
@@ -86,11 +85,6 @@ export class ScheduleInterviewUseCase {
       let googleEventId: string | undefined;
 
       if (data.createMeetLink) {
-        if (data.type !== InterviewType.VIDEO_CALL) {
-          return ResponseBuilder.error(
-            "A Google Meet link can only be created for video call interviews",
-          );
-        }
         try {
           const result = await this.createMeetEvent(
             data,

@@ -40,6 +40,13 @@ import { InterviewEntity } from "./interview/interview.entity";
 import { InterviewEventEntity } from "./interview/interview-event.entity";
 import { InterviewParticipantEntity } from "./interview/interview-participant.entity";
 import { GoogleCalendarTokenEntity } from "./google-calendar/google-calendar-token.entity";
+import { CommunityEntity } from "./community/community.entity";
+import { CommunityMemberEntity } from "./community/community-member.entity";
+import { CommunityPostEntity } from "./community/community-post.entity";
+import { CommunityCommentEntity } from "./community/community-comment.entity";
+import { CommunityEventEntity } from "./community/community-event.entity";
+import { EventRsvpEntity } from "./community/event-rsvp.entity";
+import { CommunityPostLikeEntity } from "./community/community-post-like.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -72,6 +79,13 @@ import { CertificationRepository } from "./talent-cert/certification.repository"
 import { FollowRepository } from "./follows/follow.repository";
 import { InterviewRepository } from "./interview/interview.repository";
 import { GoogleCalendarTokenRepository } from "./google-calendar/google-calendar-token.repository";
+import { CommunityRepository } from "./community/community.repository";
+import { CommunityMemberRepository } from "./community/community-member.repository";
+import { CommunityPostRepository } from "./community/community-post.repository";
+import { CommunityCommentRepository } from "./community/community-comment.repository";
+import { CommunityEventRepository } from "./community/community-event.repository";
+import { EventRsvpRepository } from "./community/event-rsvp.repository";
+import { CommunityPostLikeRepository } from "./community/community-post-like.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 import { EncryptionUtil } from "@/common/utils/encryption.utils";
 
@@ -137,6 +151,13 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       InterviewEventEntity,
       InterviewParticipantEntity,
       GoogleCalendarTokenEntity,
+      CommunityEntity,
+      CommunityMemberEntity,
+      CommunityPostEntity,
+      CommunityCommentEntity,
+      CommunityEventEntity,
+      EventRsvpEntity,
+      CommunityPostLikeEntity,
     ]),
   ],
   providers: [
@@ -172,6 +193,14 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FollowRepository,
     InterviewRepository,
     GoogleCalendarTokenRepository,
+
+    CommunityRepository,
+    CommunityMemberRepository,
+    CommunityPostRepository,
+    CommunityCommentRepository,
+    CommunityEventRepository,
+    EventRsvpRepository,
+    CommunityPostLikeRepository,
 
     ReferralUtil,
     EncryptionUtil,
@@ -213,6 +242,14 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FollowRepository,
     InterviewRepository,
     GoogleCalendarTokenRepository,
+
+    CommunityRepository,
+    CommunityMemberRepository,
+    CommunityPostRepository,
+    CommunityCommentRepository,
+    CommunityEventRepository,
+    EventRsvpRepository,
+    CommunityPostLikeRepository,
 
     ReferralUtil,
     EncryptionUtil,

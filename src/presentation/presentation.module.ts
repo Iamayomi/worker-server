@@ -25,6 +25,15 @@ import { TalentEducationController } from "./talent-education/talent-education.c
 import { TalentCertController } from "./talent-cert/talent-cert.controller";
 import { InterviewController } from "./interview/interview.controller";
 import { GoogleCalendarController } from "./google-calendar/google-calendar.controller";
+import {
+  CommunitiesController,
+  CommunityPostsController,
+  CommunityEventsController,
+  EventRsvpController,
+  CommunityFeedController,
+  CommunityAdminController,
+  CommunityAdminContentController,
+} from "./community";
 
 @Module({
   imports: [InfrastructureModule, DomainModule, ChatGatewayModule],
@@ -52,6 +61,13 @@ import { GoogleCalendarController } from "./google-calendar/google-calendar.cont
     TalentCertController,
     InterviewController,
     GoogleCalendarController,
+    CommunitiesController,
+    CommunityPostsController,
+    CommunityEventsController,
+    EventRsvpController,
+    CommunityFeedController,
+    CommunityAdminController,
+    CommunityAdminContentController,
   ],
 })
 export class PresentationModule {}

@@ -13760,9 +13760,6 @@ paths:
             type: string
             enum:
               - video_call
-              - phone_call
-              - in_person
-              - technical_assessment
         - name: companyName
           required: false
           in: query
@@ -13876,9 +13873,6 @@ paths:
             type: string
             enum:
               - video_call
-              - phone_call
-              - in_person
-              - technical_assessment
         - name: from
           required: false
           in: query
@@ -17351,9 +17345,6 @@ components:
           type: string
           enum:
             - video_call
-            - phone_call
-            - in_person
-            - technical_assessment
           example: video_call
         scheduledAt:
           type: string

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { In } from "typeorm";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { InterviewType, InterviewParty, InterviewStatus } from "@/common";
+import { InterviewParty, InterviewStatus } from "@/common";
 import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { ClientProfileEntity } from "@/infrastructure/database/client-profile/client-profile.entity";
@@ -54,12 +54,6 @@ export class AddMeetLinkUseCase {
       if (!client || interview.company_id !== client.id) {
         return ResponseBuilder.error(
           createForbiddenError("You do not own this interview"),
-        );
-      }
-
-      if (interview.type !== InterviewType.VIDEO_CALL) {
-        return ResponseBuilder.error(
-          "A Google Meet link can only be created for video call interviews",
         );
       }
 
