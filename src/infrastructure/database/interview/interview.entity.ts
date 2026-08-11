@@ -1,6 +1,10 @@
-import { Column, Entity, Index } from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base";
 import { Collections, InterviewStatus, InterviewType } from "@/common";
+import { Application } from "../applications/application.entity";
+import { Job } from "../jobs/job.entity";
+import { ClientProfile } from "../client-profile/client-profile.entity";
+import { TalentProfile } from "../talent-profile/talent-profile.entity";
 
 @Entity(Collections.INTERVIEWS)
 @Index(["application_id"])
@@ -9,18 +13,34 @@ import { Collections, InterviewStatus, InterviewType } from "@/common";
 @Index(["candidate_id"])
 @Index(["status"])
 @Index(["scheduled_at"])
-export class InterviewEntity extends BaseEntity {
+export class Interview extends BaseEntity {
   @Column({ name: "application_id", type: "uuid" })
   application_id!: string;
+
+  @ManyToOne(() => Application, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "application_id" })
+  application: Application;
 
   @Column({ name: "job_id", type: "uuid" })
   job_id!: string;
 
+  @ManyToOne(() => Job, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "job_id" })
+  job: Job;
+
   @Column({ name: "company_id", type: "uuid" })
   company_id!: string;
 
+  @ManyToOne(() => ClientProfile, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "company_id" })
+  company: ClientProfile;
+
   @Column({ name: "candidate_id", type: "uuid" })
   candidate_id!: string;
+
+  @ManyToOne(() => TalentProfile, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "candidate_id" })
+  candidate: TalentProfile;
 
   @Column({ type: "varchar", length: 30 })
   type!: InterviewType;

@@ -1,6 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { OAuth2Client } from "google-auth-library";
 import {
   UserRole,
   AccountType,
@@ -14,13 +12,13 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
+import { GoogleOauthService } from "@/infrastructure/google-oauth/google-oauth.service";
 import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { ApplyReferralUseCase } from "@/domain/referral/use-cases/apply-referral.usecase";
 import { GoogleAuthDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata, GoogleAuthData } from "../interface/auth.interface";
-import { EnvironmentConfig } from "@/config";
 import { BusinessEmailUtil } from "@/common/utils/business-email.utils";
 
 /**
@@ -33,8 +31,6 @@ import { BusinessEmailUtil } from "@/common/utils/business-email.utils";
 @Injectable()
 export class GoogleAuthUseCase {
   private readonly logger = new StructuredLogger(GoogleAuthUseCase.name);
-  private readonly googleClient: OAuth2Client;
-  private readonly googleClientId: string;
 
   constructor(
     private readonly userRepo: UserRepository,
@@ -42,15 +38,11 @@ export class GoogleAuthUseCase {
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
+    private readonly googleOauthService: GoogleOauthService,
     private readonly authPublisher: AuthEventPublisher,
     private readonly applyReferralUseCase: ApplyReferralUseCase,
     private readonly businessEmailUtil: BusinessEmailUtil,
-    private readonly configService: ConfigService<EnvironmentConfig>,
-  ) {
-    this.googleClientId =
-      this.configService.get("google.client_id", { infer: true }) || "";
-    this.googleClient = new OAuth2Client(this.googleClientId);
-  }
+  ) {}
 
   async execute(
     data: GoogleAuthDto,
@@ -58,13 +50,11 @@ export class GoogleAuthUseCase {
   ): Promise<IApiResponse<GoogleAuthData>> {
     try {
       // Verify the Google ID token server-side instead of trusting client data
-      const ticket = await this.googleClient.verifyIdToken({
-        idToken: data.id_token,
-        audience: this.googleClientId,
-      });
+      const ticketPayload = await this.googleOauthService.verifyIdToken(
+        data.id_token,
+      );
 
-      const ticketPayload = ticket.getPayload();
-      if (!ticketPayload) {
+      if (!ticketPayload || !ticketPayload.email) {
         return ResponseBuilder.error(
           createBadRequestError("Invalid Google token"),
         );
@@ -72,12 +62,6 @@ export class GoogleAuthUseCase {
 
       const email = ticketPayload.email;
       const emailVerified = ticketPayload.email_verified || false;
-
-      if (!email) {
-        return ResponseBuilder.error(
-          createBadRequestError("Google token missing email"),
-        );
-      }
 
       const ip_address = payload?.ip_address;
       const device_info = payload?.device_info;

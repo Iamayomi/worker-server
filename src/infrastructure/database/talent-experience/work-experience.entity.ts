@@ -1,11 +1,11 @@
 import { Entity, Column, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base/base-entity";
 import { Collections } from "@/common";
-import { TalentProfileEntity } from "../talent-profile/talent-profile.entity";
+import { TalentProfile } from "../talent-profile/talent-profile.entity";
 
 @Entity(Collections.WORK_EXPERIENCES)
 @Index(["talent_profile_id"])
-export class WorkExperienceEntity extends BaseEntity {
+export class WorkExperience extends BaseEntity {
   @Column({ name: "talent_profile_id", type: "uuid" })
   talent_profile_id: string;
 
@@ -27,7 +27,7 @@ export class WorkExperienceEntity extends BaseEntity {
   @Column({ name: "is_current", type: "boolean", default: false })
   is_current: boolean;
 
-  @ManyToOne(() => TalentProfileEntity)
+  @ManyToOne(() => TalentProfile, { onDelete: "CASCADE" })
   @JoinColumn({ name: "talent_profile_id" })
-  talent_profile: TalentProfileEntity;
+  talent_profile: TalentProfile;
 }

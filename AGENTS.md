@@ -45,10 +45,19 @@ Use cases without metadata just take `data`.
 
 ## Entities
 
-- `BaseEntity` provides `id` (UUID PK), `created_at`, `updated_at`, `deleted_at`, `version`.
+- **All entities extend `BaseEntity`** — no entity re-declares `id`, `created_at`, `updated_at`, `deleted_at`, or `version` (no `PrimaryGeneratedColumn`/`CreateDateColumn`/`UpdateDateColumn`/`DeleteDateColumn` in entity files).
+- `BaseEntity` provides `id` (UUID PK), `created_at`, `updated_at`, `deleted_at`. It has **no `@VersionColumn`** — optimistic locking is intentionally not used (`repository.update()` bypasses version checks, so a `version` column would be dead weight).
+- **Column names are always snake_case**, including FK columns, join columns, and index properties (`user_id`, `created_at`, `expires_at`). Presentation/DTO layers still expose camelCase via repo aliasing (`.addSelect("n.created_at", "createdAt")`).
 - Add `@Index` decorators for frequently queried columns.
 - Use `@Unique` for unique constraints.
 - Enum columns typed with custom enums, not `string`.
+
+## DB design decisions
+
+- **Relations are unidirectional `@ManyToOne`** (owning side + `@JoinColumn`) only. No inverse `@OneToMany`/`@OneToOne`/`@ManyToMany` sides unless a use case requires loading children from the parent — keep relations where they're actually queried.
+- **No entity lifecycle listeners** (`@BeforeInsert`/`@BeforeUpdate`). Timestamps come from `BaseEntity` columns; normalization (hashing, code/slug generation) lives in use cases, keeping entities as plain persistence models.
+- **No TypeORM subscribers** (`EntitySubscriberInterface`). Post-write side effects (email, in-app notifications) go through the event-bus (`EventBus` + BullMQ), not DB subscribers.
+- Schema changes go in SQL migrations (`migrations/`, `pnpm migration:run`); the physical schema is migration-driven, not `synchronize`-driven.
 
 ## DB/migrations
 

@@ -31,7 +31,7 @@ export const createTypeOrmOptions = (
 
     // Entity and migration management
     entities: [__dirname + "/../**/*.entity{.ts,.js}"],
-    synchronize: isLocalDevelopment,
+    synchronize: dbConfig?.synchronize ?? false,
     migrationsRun: !isLocalDevelopment,
     migrations: [__dirname + "/../../../migrations/*{.ts,.js}"],
 

@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { AccountType, ReferralStatus } from "@/common";
-import { ReferralEntity } from "./referral.entity";
+import { Referral } from "./referral.entity";
 import { TypeOrmBaseRepository } from "../base";
 
 export interface ReferredUserRow {
@@ -32,10 +32,10 @@ export interface FindAllReferralsFilters {
 }
 
 @Injectable()
-export class ReferralRepository extends TypeOrmBaseRepository<ReferralEntity> {
+export class ReferralRepository extends TypeOrmBaseRepository<Referral> {
   constructor(
-    @InjectRepository(ReferralEntity)
-    private readonly referralRepository: Repository<ReferralEntity>,
+    @InjectRepository(Referral)
+    private readonly referralRepository: Repository<Referral>,
   ) {
     super(referralRepository);
   }
@@ -64,7 +64,7 @@ export class ReferralRepository extends TypeOrmBaseRepository<ReferralEntity> {
    */
   async findPendingByReferredUserId(
     referredUserId: string,
-  ): Promise<ReferralEntity | null> {
+  ): Promise<Referral | null> {
     return this.referralRepository.findOne({
       where: {
         referred_user_id: referredUserId,
@@ -76,9 +76,7 @@ export class ReferralRepository extends TypeOrmBaseRepository<ReferralEntity> {
   /**
    * Find an existing referral by referred email
    */
-  async findByReferredEmail(
-    referredEmail: string,
-  ): Promise<ReferralEntity | null> {
+  async findByReferredEmail(referredEmail: string): Promise<Referral | null> {
     return this.referralRepository.findOne({
       where: { referred_email: referredEmail },
     });

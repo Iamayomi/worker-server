@@ -34,6 +34,7 @@ export interface DatabaseConfig {
   idle_timeout_ms: number;
   ssl?: boolean;
   ssl_reject_unauthorized?: boolean;
+  synchronize?: boolean;
 }
 
 /**

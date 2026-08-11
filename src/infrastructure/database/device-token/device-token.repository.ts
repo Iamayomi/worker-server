@@ -1,25 +1,25 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { DeviceTokenEntity } from "./device-token.entity";
+import { DeviceToken } from "./device-token.entity";
 import { TypeOrmBaseRepository } from "../base";
 
 @Injectable()
-export class DeviceTokenRepository extends TypeOrmBaseRepository<DeviceTokenEntity> {
+export class DeviceTokenRepository extends TypeOrmBaseRepository<DeviceToken> {
   constructor(
-    @InjectRepository(DeviceTokenEntity)
-    private readonly deviceTokenRepository: Repository<DeviceTokenEntity>,
+    @InjectRepository(DeviceToken)
+    private readonly deviceTokenRepository: Repository<DeviceToken>,
   ) {
     super(deviceTokenRepository);
   }
 
-  async findByUserId(userId: string): Promise<DeviceTokenEntity[]> {
+  async findByUserId(userId: string): Promise<DeviceToken[]> {
     return this.deviceTokenRepository.find({
       where: { user_id: userId, is_active: true },
     });
   }
 
-  async findByToken(token: string): Promise<DeviceTokenEntity | null> {
+  async findByToken(token: string): Promise<DeviceToken | null> {
     return this.deviceTokenRepository.findOne({ where: { token } }) || null;
   }
 

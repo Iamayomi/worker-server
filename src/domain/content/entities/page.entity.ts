@@ -1,4 +1,4 @@
-import { PostStatus } from "@/common";
+import { ContentStatus } from "@/common";
 import { PageProps, PageData } from "../interface/page.interface";
 
 export class Page {
@@ -27,7 +27,7 @@ export class Page {
     return this.props.slug;
   }
 
-  get status(): PostStatus {
+  get status(): ContentStatus {
     return this.props.status;
   }
 

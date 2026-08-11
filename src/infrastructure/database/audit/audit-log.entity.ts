@@ -1,17 +1,12 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  Index,
-} from "typeorm";
+import { Entity, Column, Index, ManyToOne, JoinColumn } from "typeorm";
 import {
   AuditAction,
   AuditSeverity,
   AuditTargetType,
   Collections,
 } from "@/common";
+import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.AUDIT_LOGS)
 @Index(["actor_id"])
@@ -19,12 +14,13 @@ import {
 @Index(["target_type", "target_id"])
 @Index(["severity"])
 @Index(["created_at"])
-export class AuditLogEntity {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+export class AuditLog extends BaseEntity {
   @Column({ type: "uuid", nullable: true })
   actor_id: string | null;
+
+  @ManyToOne(() => User, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "actor_id" })
+  actor: User;
 
   @Column({ type: "varchar", length: 255, nullable: true })
   actor_email: string | null;
@@ -49,10 +45,4 @@ export class AuditLogEntity {
 
   @Column({ type: "jsonb", nullable: true })
   metadata: Record<string, unknown> | null;
-
-  @CreateDateColumn({ type: "timestamptz" })
-  created_at: Date;
-
-  @UpdateDateColumn({ type: "timestamptz" })
-  updated_at: Date;
 }

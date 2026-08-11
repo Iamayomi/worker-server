@@ -63,7 +63,7 @@ export class NotificationHandler {
     });
 
     const notification = await this.notificationRepo.create({
-      userId: data.userId,
+      user_id: data.userId,
       type: NotificationType.IN_APP,
       category: data.category,
       title: data.title,
@@ -100,7 +100,7 @@ export class NotificationHandler {
     });
 
     const notification = await this.notificationRepo.create({
-      userId: data.userId,
+      user_id: data.userId,
       type: NotificationType.PUSH,
       category: data.category,
       title: data.title,
@@ -146,12 +146,12 @@ export class NotificationHandler {
     });
 
     const notification = await this.notificationRepo.create({
-      userId: data.userId,
+      user_id: data.userId,
       type: NotificationType.EMAIL,
       category: data.category,
       title: data.title,
       message: data.message,
-      templateName: data.templateName,
+      template_name: data.templateName,
       metadata: data.templateData,
     });
 

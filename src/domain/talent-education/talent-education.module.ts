@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
-import { EducationEntity } from "@/infrastructure/database/talent-education/education.entity";
+import { Education } from "@/infrastructure/database/talent-education/education.entity";
 import { EducationRepository } from "@/infrastructure/database/talent-education/education.repository";
 import { AddEducationUseCase } from "./use-cases/add-education.usecase";
 import { ListEducationsUseCase } from "./use-cases/list-educations.usecase";
@@ -24,7 +24,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule, TypeOrmModule.forFeature([EducationEntity])],
+  imports: [InfrastructureModule, TypeOrmModule.forFeature([Education])],
   providers: [EducationRepository, ...useCases],
   exports: [EducationRepository, ...useCases],
 })

@@ -18,12 +18,12 @@ import {
   ApiResponse,
   ApiBody,
 } from "@nestjs/swagger";
-import { CreatePostUseCase } from "@/domain/content/use-cases/create-post.usecase";
-import { UpdatePostUseCase } from "@/domain/content/use-cases/update-post.usecase";
-import { DeletePostUseCase } from "@/domain/content/use-cases/delete-post.usecase";
-import { GetPostUseCase } from "@/domain/content/use-cases/get-post.usecase";
-import { GetPostByIdUseCase } from "@/domain/content/use-cases/get-post-by-id.usecase";
-import { ListPostsUseCase } from "@/domain/content/use-cases/list-posts.usecase";
+import { CreateArticleUseCase } from "@/domain/content/use-cases/create-article.usecase";
+import { UpdateArticleUseCase } from "@/domain/content/use-cases/update-article.usecase";
+import { DeleteArticleUseCase } from "@/domain/content/use-cases/delete-article.usecase";
+import { GetArticleUseCase } from "@/domain/content/use-cases/get-article.usecase";
+import { GetArticleByIdUseCase } from "@/domain/content/use-cases/get-article-by-id.usecase";
+import { ListArticlesUseCase } from "@/domain/content/use-cases/list-articles.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
@@ -31,40 +31,40 @@ import { Public, HttpUser } from "@/common/decorators/auth.decorator";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { UserRole } from "@/common";
 import {
-  CreatePostDto,
-  UpdatePostDto,
-  ListPostsQueryDto,
-  PostIdParamsDto,
-  PostSlugParamsDto,
-} from "./dto/post.dto";
+  CreateArticleDto,
+  UpdateArticleDto,
+  ListArticlesQueryDto,
+  ArticleIdParamsDto,
+  ArticleSlugParamsDto,
+} from "./dto/article.dto";
 
 @ApiTags("Content")
-@Controller("content/posts")
+@Controller("content/articles")
 @UseGuards(BearerTokenGuard)
 export class ContentController {
   constructor(
-    private readonly createPostUseCase: CreatePostUseCase,
-    private readonly updatePostUseCase: UpdatePostUseCase,
-    private readonly deletePostUseCase: DeletePostUseCase,
-    private readonly getPostUseCase: GetPostUseCase,
-    private readonly getPostByIdUseCase: GetPostByIdUseCase,
-    private readonly listPostsUseCase: ListPostsUseCase,
+    private readonly createArticleUseCase: CreateArticleUseCase,
+    private readonly updateArticleUseCase: UpdateArticleUseCase,
+    private readonly deleteArticleUseCase: DeleteArticleUseCase,
+    private readonly getArticleUseCase: GetArticleUseCase,
+    private readonly getArticleByIdUseCase: GetArticleByIdUseCase,
+    private readonly listArticlesUseCase: ListArticlesUseCase,
   ) {}
 
   @Public()
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: "List published posts",
+    summary: "List published articles",
     description:
-      "Returns published content posts with optional filters. Accessible without authentication.",
+      "Returns published content articles with optional filters. Accessible without authentication.",
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Posts retrieved successfully",
+    description: "Articles retrieved successfully",
   })
-  async listPosts(@Query() query: ListPostsQueryDto) {
-    return this.listPostsUseCase.execute(query);
+  async listArticles(@Query() query: ListArticlesQueryDto) {
+    return this.listArticlesUseCase.execute(query);
   }
 
   @Get("admin")
@@ -73,16 +73,16 @@ export class ContentController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "List all posts (admin only)",
+    summary: "List all articles (admin only)",
     description:
-      "Returns posts across all statuses, including drafts. Restricted to admin roles.",
+      "Returns articles across all statuses, including drafts. Restricted to admin roles.",
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Posts retrieved successfully",
+    description: "Articles retrieved successfully",
   })
-  async listAllPosts(@Query() query: ListPostsQueryDto) {
-    return this.listPostsUseCase.execute({
+  async listAllArticles(@Query() query: ListArticlesQueryDto) {
+    return this.listArticlesUseCase.execute({
       ...query,
       includeUnpublished: true,
     });
@@ -92,20 +92,20 @@ export class ContentController {
   @Get("by-slug/:slug")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: "Get a post by slug",
+    summary: "Get an article by slug",
     description:
-      "Retrieves a single published post by its slug. Accessible without authentication.",
+      "Retrieves a single published article by its slug. Accessible without authentication.",
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Post retrieved successfully",
+    description: "Article retrieved successfully",
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: "Post not found",
+    description: "Article not found",
   })
-  async getPostBySlug(@Param() params: PostSlugParamsDto) {
-    return this.getPostUseCase.execute({ slug: params.slug });
+  async getArticleBySlug(@Param() params: ArticleSlugParamsDto) {
+    return this.getArticleUseCase.execute({ slug: params.slug });
   }
 
   @Get(":id")
@@ -114,20 +114,20 @@ export class ContentController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Get a post by id (admin only)",
+    summary: "Get an article by id (admin only)",
     description:
-      "Retrieves a single content post by its id across all statuses, including drafts. Restricted to admin roles.",
+      "Retrieves a single content article by its id across all statuses, including drafts. Restricted to admin roles.",
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Post retrieved successfully",
+    description: "Article retrieved successfully",
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: "Post not found",
+    description: "Article not found",
   })
-  async getPostById(@Param() params: PostIdParamsDto) {
-    return this.getPostByIdUseCase.execute({ id: params.id });
+  async getArticleById(@Param() params: ArticleIdParamsDto) {
+    return this.getArticleByIdUseCase.execute({ id: params.id });
   }
 
   @Post()
@@ -136,20 +136,23 @@ export class ContentController {
   @HttpCode(HttpStatus.CREATED)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Create a post (admin only)",
-    description: "Creates a new content post. Restricted to admin roles.",
+    summary: "Create an article (admin only)",
+    description: "Creates a new content article. Restricted to admin roles.",
   })
-  @ApiBody({ type: CreatePostDto })
+  @ApiBody({ type: CreateArticleDto })
   @ApiResponse({
     status: HttpStatus.CREATED,
-    description: "Post created successfully",
+    description: "Article created successfully",
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: "A post with this slug already exists",
+    description: "An article with this slug already exists",
   })
-  async createPost(@Body() dto: CreatePostDto, @HttpUser() user: UserContext) {
-    return this.createPostUseCase.execute({
+  async createArticle(
+    @Body() dto: CreateArticleDto,
+    @HttpUser() user: UserContext,
+  ) {
+    return this.createArticleUseCase.execute({
       ...dto,
       authorId: user.userId,
     });
@@ -161,24 +164,24 @@ export class ContentController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Update a post (admin only)",
+    summary: "Update an article (admin only)",
     description:
-      "Updates an existing content post. Only provided fields are patched.",
+      "Updates an existing content article. Only provided fields are patched.",
   })
-  @ApiBody({ type: UpdatePostDto })
+  @ApiBody({ type: UpdateArticleDto })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Post updated successfully",
+    description: "Article updated successfully",
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: "Post not found",
+    description: "Article not found",
   })
-  async updatePost(
-    @Param() params: PostIdParamsDto,
-    @Body() dto: UpdatePostDto,
+  async updateArticle(
+    @Param() params: ArticleIdParamsDto,
+    @Body() dto: UpdateArticleDto,
   ) {
-    return this.updatePostUseCase.execute({ id: params.id, ...dto });
+    return this.updateArticleUseCase.execute({ id: params.id, ...dto });
   }
 
   @Delete(":id")
@@ -187,18 +190,18 @@ export class ContentController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Delete a post (admin only)",
-    description: "Soft-deletes a content post. Restricted to admin roles.",
+    summary: "Delete an article (admin only)",
+    description: "Soft-deletes a content article. Restricted to admin roles.",
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Post deleted successfully",
+    description: "Article deleted successfully",
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: "Post not found",
+    description: "Article not found",
   })
-  async deletePost(@Param() params: PostIdParamsDto) {
-    return this.deletePostUseCase.execute({ id: params.id });
+  async deleteArticle(@Param() params: ArticleIdParamsDto) {
+    return this.deleteArticleUseCase.execute({ id: params.id });
   }
 }

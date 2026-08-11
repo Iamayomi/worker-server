@@ -1,4 +1,4 @@
-import { Entity, Column, Unique, Index } from "typeorm";
+import { Entity, Column, Unique, Index, ManyToOne, JoinColumn } from "typeorm";
 import {
   Collections,
   EmploymentType,
@@ -7,6 +7,7 @@ import {
   ApplicationType,
 } from "@/common";
 import { BaseEntity } from "../base";
+import { ClientProfile } from "../client-profile/client-profile.entity";
 
 @Entity(Collections.JOBS)
 @Unique(["client_profile_id", "title"])
@@ -16,9 +17,13 @@ import { BaseEntity } from "../base";
 @Index(["employment_type"])
 @Index(["work_preference"])
 @Index(["created_at"])
-export class JobEntity extends BaseEntity {
+export class Job extends BaseEntity {
   @Column({ type: "uuid" })
   client_profile_id: string;
+
+  @ManyToOne(() => ClientProfile, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "client_profile_id" })
+  clientProfile: ClientProfile;
 
   @Column({ type: "varchar", length: 255 })
   title: string;

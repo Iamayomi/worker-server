@@ -1,4 +1,4 @@
-import { PostStatus } from "@/common";
+import { ContentStatus } from "@/common";
 import { PaginationMeta } from "@/common/utils/query-builder.util";
 
 export interface PageSection {
@@ -15,7 +15,7 @@ export interface PageProps {
   hero_subtitle?: string;
   hero_image?: string;
   sections: PageSection[];
-  status: PostStatus;
+  status: ContentStatus;
   created_at: Date;
   updated_at: Date;
 }
@@ -28,7 +28,7 @@ export interface PageData {
   heroSubtitle?: string;
   heroImage?: string;
   sections: PageSection[];
-  status: PostStatus;
+  status: ContentStatus;
   createdAt: Date;
   updatedAt: Date;
 }

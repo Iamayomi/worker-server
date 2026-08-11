@@ -1,12 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { InterviewEntity } from "./interview.entity";
-import { InterviewEventEntity } from "./interview-event.entity";
-import { InterviewParticipantEntity } from "./interview-participant.entity";
-import { Interview } from "@/domain/interview/entities/interview.entity";
-import { InterviewEvent } from "@/domain/interview/entities/interview-event.entity";
-import { InterviewParticipant } from "@/domain/interview/entities/interview-participant.entity";
+import { Interview } from "./interview.entity";
+import { InterviewEvent } from "./interview-event.entity";
+import { InterviewParticipant } from "./interview-participant.entity";
+import { Interview as DomainInterview } from "@/domain/interview/entities/interview.entity";
+import { InterviewEvent as DomainInterviewEvent } from "@/domain/interview/entities/interview-event.entity";
+import { InterviewParticipant as DomainInterviewParticipant } from "@/domain/interview/entities/interview-participant.entity";
 import { TypeOrmBaseRepository } from "../base";
 import {
   InterviewStatus,
@@ -32,34 +32,34 @@ export interface InterviewSearchParams {
 }
 
 @Injectable()
-export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> {
+export class InterviewRepository extends TypeOrmBaseRepository<Interview> {
   constructor(
-    @InjectRepository(InterviewEntity)
-    private readonly interviewRepo: Repository<InterviewEntity>,
-    @InjectRepository(InterviewEventEntity)
-    private readonly eventRepo: Repository<InterviewEventEntity>,
-    @InjectRepository(InterviewParticipantEntity)
-    private readonly participantRepo: Repository<InterviewParticipantEntity>,
+    @InjectRepository(Interview)
+    private readonly interviewRepo: Repository<Interview>,
+    @InjectRepository(InterviewEvent)
+    private readonly eventRepo: Repository<InterviewEvent>,
+    @InjectRepository(InterviewParticipant)
+    private readonly participantRepo: Repository<InterviewParticipant>,
   ) {
     super(interviewRepo);
   }
 
-  async findByIdDomain(id: string): Promise<Interview | null> {
+  async findByIdDomain(id: string): Promise<DomainInterview | null> {
     const entity = await this.findById(id);
     return entity ? this.toDomain(entity) : null;
   }
 
-  async createFromDomain(domain: Interview): Promise<Interview> {
+  async createFromDomain(domain: DomainInterview): Promise<DomainInterview> {
     const entity = await this.create(this.toPersistence(domain));
     return this.toDomain(entity);
   }
 
-  async save(domain: Interview): Promise<Interview> {
+  async save(domain: DomainInterview): Promise<DomainInterview> {
     const props = domain.snapshot();
     const entity = await this.interviewRepo.findOne({
       where: { id: props.id },
     });
-    if (!entity) throw new Error("Interview not found");
+    if (!entity) throw new Error("DomainInterview not found");
     Object.assign(entity, this.toPersistence(domain));
     const saved = await this.interviewRepo.save(entity);
     return this.toDomain(saved);
@@ -67,7 +67,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
 
   async search(
     params: InterviewSearchParams,
-  ): Promise<{ items: InterviewEntity[]; total: number }> {
+  ): Promise<{ items: Interview[]; total: number }> {
     const qb = this.interviewRepo.createQueryBuilder("i");
 
     if (params.status) {
@@ -142,7 +142,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
     actorId?: string;
     actorRole?: string;
     note?: string;
-  }): Promise<InterviewEvent> {
+  }): Promise<DomainInterviewEvent> {
     const entity = await this.eventRepo.save(
       this.eventRepo.create({
         interview_id: input.interviewId,
@@ -159,7 +159,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
 
   async findEventsByInterviewId(
     interviewId: string,
-  ): Promise<InterviewEvent[]> {
+  ): Promise<DomainInterviewEvent[]> {
     const entities = await this.eventRepo.find({
       where: { interview_id: interviewId },
       order: { created_at: "ASC" },
@@ -169,7 +169,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
 
   async findEventsByInterviewIds(
     interviewIds: string[],
-  ): Promise<InterviewEvent[]> {
+  ): Promise<DomainInterviewEvent[]> {
     if (interviewIds.length === 0) return [];
     const entities = await this.eventRepo
       .createQueryBuilder("event")
@@ -185,7 +185,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
     profileId: string;
     rsvpStatus?: InterviewRsvpStatus;
     note?: string;
-  }): Promise<InterviewParticipant> {
+  }): Promise<DomainInterviewParticipant> {
     const existing = await this.participantRepo.findOne({
       where: {
         interview_id: input.interviewId,
@@ -216,8 +216,8 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
       rsvpStatus?: InterviewRsvpStatus;
       note?: string;
     }>,
-  ): Promise<InterviewParticipant[]> {
-    const created: InterviewParticipant[] = [];
+  ): Promise<DomainInterviewParticipant[]> {
+    const created: DomainInterviewParticipant[] = [];
     for (const input of inputs) {
       created.push(await this.addParticipant(input));
     }
@@ -226,7 +226,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
 
   async findParticipantsByInterviewId(
     interviewId: string,
-  ): Promise<InterviewParticipant[]> {
+  ): Promise<DomainInterviewParticipant[]> {
     const entities = await this.participantRepo.find({
       where: { interview_id: interviewId },
       order: { created_at: "ASC" },
@@ -236,7 +236,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
 
   async findParticipantsByInterviewIds(
     interviewIds: string[],
-  ): Promise<InterviewParticipant[]> {
+  ): Promise<DomainInterviewParticipant[]> {
     if (interviewIds.length === 0) return [];
     const entities = await this.participantRepo
       .createQueryBuilder("p")
@@ -246,7 +246,9 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
     return entities.map(e => this.toDomainParticipant(e));
   }
 
-  async findParticipantById(id: string): Promise<InterviewParticipant | null> {
+  async findParticipantById(
+    id: string,
+  ): Promise<DomainInterviewParticipant | null> {
     const entity = await this.participantRepo.findOne({ where: { id } });
     return entity ? this.toDomainParticipant(entity) : null;
   }
@@ -254,7 +256,7 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
   async findParticipantByInterviewAndProfile(
     interviewId: string,
     profileId: string,
-  ): Promise<InterviewParticipant | null> {
+  ): Promise<DomainInterviewParticipant | null> {
     const entity = await this.participantRepo.findOne({
       where: { interview_id: interviewId, profile_id: profileId },
     });
@@ -262,19 +264,19 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
   }
 
   async updateParticipant(
-    participant: InterviewParticipant,
-  ): Promise<InterviewParticipant> {
+    participant: DomainInterviewParticipant,
+  ): Promise<DomainInterviewParticipant> {
     const props = participant.snapshot();
     const entity = await this.participantRepo.findOne({
       where: { id: props.id },
     });
-    if (!entity) throw new Error("Interview participant not found");
+    if (!entity) throw new Error("DomainInterview participant not found");
     Object.assign(entity, this.toPersistenceParticipant(participant));
     const saved = await this.participantRepo.save(entity);
     return this.toDomainParticipant(saved);
   }
 
-  toPersistence(domain: Interview): Partial<InterviewEntity> {
+  toPersistence(domain: DomainInterview): Partial<Interview> {
     const props = domain.snapshot();
     return {
       application_id: props.application_id,
@@ -299,8 +301,8 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
     };
   }
 
-  toDomain(entity: InterviewEntity): Interview {
-    return Interview.fromPersistence({
+  toDomain(entity: Interview): DomainInterview {
+    return DomainInterview.fromPersistence({
       id: entity.id,
       application_id: entity.application_id,
       job_id: entity.job_id,
@@ -326,8 +328,8 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
     });
   }
 
-  private toDomainEvent(entity: InterviewEventEntity): InterviewEvent {
-    return InterviewEvent.fromPersistence({
+  private toDomainEvent(entity: InterviewEvent): DomainInterviewEvent {
+    return DomainInterviewEvent.fromPersistence({
       id: entity.id,
       interview_id: entity.interview_id,
       event_type: entity.event_type,
@@ -341,8 +343,8 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
   }
 
   private toPersistenceParticipant(
-    domain: InterviewParticipant,
-  ): Partial<InterviewParticipantEntity> {
+    domain: DomainInterviewParticipant,
+  ): Partial<InterviewParticipant> {
     const props = domain.snapshot();
     return {
       interview_id: props.interview_id,
@@ -355,9 +357,9 @@ export class InterviewRepository extends TypeOrmBaseRepository<InterviewEntity> 
   }
 
   private toDomainParticipant(
-    entity: InterviewParticipantEntity,
-  ): InterviewParticipant {
-    return InterviewParticipant.fromPersistence({
+    entity: InterviewParticipant,
+  ): DomainInterviewParticipant {
+    return DomainInterviewParticipant.fromPersistence({
       id: entity.id,
       interview_id: entity.interview_id,
       party: entity.party,

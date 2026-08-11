@@ -1,10 +1,10 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base";
-import { ApplicationEntity } from "./application.entity";
+import { Application } from "./application.entity";
 
 @Entity("application_events")
 @Index(["application_id", "created_at"])
-export class ApplicationEventEntity extends BaseEntity {
+export class ApplicationEvent extends BaseEntity {
   @Column({ name: "application_id", type: "uuid" })
   application_id!: string;
 
@@ -23,7 +23,7 @@ export class ApplicationEventEntity extends BaseEntity {
   @Column({ type: "text", nullable: true })
   note?: string;
 
-  @ManyToOne(() => ApplicationEntity, { onDelete: "CASCADE" })
+  @ManyToOne(() => Application, { onDelete: "CASCADE" })
   @JoinColumn({ name: "application_id" })
-  application?: ApplicationEntity;
+  application?: Application;
 }

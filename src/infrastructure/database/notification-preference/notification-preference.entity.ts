@@ -1,14 +1,19 @@
-import { Column, Entity, Index, Unique } from "typeorm";
+import { Column, Entity, Index, Unique, ManyToOne, JoinColumn } from "typeorm";
 import { Collections } from "@/common";
 import { BaseEntity } from "../base";
 import { NotificationPreferences } from "@/domain/notifications/interface/notification-preference.interface";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.NOTIFICATION_PREFERENCES)
-@Unique(["userId"])
-@Index(["userId"])
-export class NotificationPreferenceEntity extends BaseEntity {
+@Unique(["user_id"])
+@Index(["user_id"])
+export class NotificationPreference extends BaseEntity {
   @Column({ type: "uuid" })
-  userId: string;
+  user_id: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({ type: "jsonb" })
   preferences: Partial<NotificationPreferences>;

@@ -16,9 +16,7 @@ export class AdminUpdateWorkExperienceUseCase {
     AdminUpdateWorkExperienceUseCase.name,
   );
 
-  constructor(
-    private readonly workExperienceRepo: WorkExperienceRepository,
-  ) {}
+  constructor(private readonly workExperienceRepo: WorkExperienceRepository) {}
 
   async execute(
     data: AdminUpdateWorkExperienceDto & { id: string },
@@ -61,9 +59,7 @@ export class AdminUpdateWorkExperienceUseCase {
       );
     } catch (error) {
       this.logger.error("Admin update work experience failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to update work experience",
-      );
+      return ResponseBuilder.internalError("Failed to update work experience");
     }
   }
 }

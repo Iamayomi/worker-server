@@ -64,19 +64,19 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
 
     const qb = this.notificationRepository
       .createQueryBuilder("n")
-      .leftJoin(Collections.USERS, "u", "u.id = n.userId")
+      .leftJoin(Collections.USERS, "u", "u.id = n.user_id")
       .addSelect("n.id", "id")
-      .addSelect("n.userId", "userId")
+      .addSelect("n.user_id", "userId")
       .addSelect("n.type", "type")
       .addSelect("n.category", "category")
       .addSelect("n.title", "title")
       .addSelect("n.message", "message")
       .addSelect("n.status", "status")
       .addSelect("n.metadata", "metadata")
-      .addSelect("n.sentAt", "sentAt")
-      .addSelect("n.readAt", "readAt")
-      .addSelect("n.createdAt", "createdAt")
-      .addSelect("n.updatedAt", "updatedAt")
+      .addSelect("n.sent_at", "sentAt")
+      .addSelect("n.read_at", "readAt")
+      .addSelect("n.created_at", "createdAt")
+      .addSelect("n.updated_at", "updatedAt")
       .addSelect("u.email", "recipientEmail")
       .addSelect("u.account_type", "recipientAccountType");
 
@@ -96,7 +96,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
       qb.andWhere("n.type = :type", { type: options.type });
     }
     if (options?.userId) {
-      qb.andWhere("n.userId = :userId", { userId: options.userId });
+      qb.andWhere("n.user_id = :userId", { userId: options.userId });
     }
     if (options?.q) {
       qb.andWhere(
@@ -107,7 +107,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
 
     const total = await qb.clone().getCount();
     const rows = await qb
-      .orderBy("n.createdAt", "DESC")
+      .orderBy("n.created_at", "DESC")
       .offset((page - 1) * limit)
       .limit(limit)
       .getRawMany();
@@ -168,14 +168,16 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
     const page = options?.page || 1;
     const limit = Math.min(options?.limit || 20, 100);
 
-    const where: { userId: string; status?: NotificationStatus } = { userId };
+    const where: { user_id: string; status?: NotificationStatus } = {
+      user_id: userId,
+    };
     if (options?.unreadOnly) {
       where.status = NotificationStatus.PENDING;
     }
 
     const [items, total] = await this.notificationRepository.findAndCount({
       where,
-      order: { createdAt: "DESC" },
+      order: { created_at: "DESC" },
       skip: (page - 1) * limit,
       take: limit,
     });
@@ -188,7 +190,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
    */
   async getUnreadCount(userId: string): Promise<number> {
     return this.notificationRepository.count({
-      where: { userId, status: NotificationStatus.PENDING },
+      where: { user_id: userId, status: NotificationStatus.PENDING },
     });
   }
 
@@ -198,7 +200,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
   async markAsRead(id: string): Promise<void> {
     await this.notificationRepository.update(id, {
       status: NotificationStatus.READ,
-      readAt: new Date(),
+      read_at: new Date(),
     });
   }
 
@@ -207,8 +209,8 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
    */
   async markAllAsRead(userId: string): Promise<void> {
     await this.notificationRepository.update(
-      { userId, status: NotificationStatus.PENDING },
-      { status: NotificationStatus.READ, readAt: new Date() },
+      { user_id: userId, status: NotificationStatus.PENDING },
+      { status: NotificationStatus.READ, read_at: new Date() },
     );
   }
 
@@ -221,8 +223,8 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
     emailId?: string,
   ): Promise<void> {
     const update: Partial<Notification> = { status };
-    if (emailId) update.emailId = emailId;
-    if (status === NotificationStatus.SENT) update.sentAt = new Date();
+    if (emailId) update.email_id = emailId;
+    if (status === NotificationStatus.SENT) update.sent_at = new Date();
     await this.notificationRepository.update(id, update);
   }
 
@@ -230,7 +232,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
    * Delete all notifications for a user
    */
   async deleteByUserId(userId: string): Promise<void> {
-    await this.notificationRepository.delete({ userId });
+    await this.notificationRepository.delete({ user_id: userId });
   }
 
   /**
@@ -241,8 +243,8 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
     type: string,
   ): Promise<Notification[]> {
     return await this.notificationRepository.find({
-      where: { userId, type: type as any },
-      order: { createdAt: "DESC" },
+      where: { user_id: userId, type: type as any },
+      order: { created_at: "DESC" },
     });
   }
 
@@ -252,7 +254,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
   async findByStatus(status: NotificationStatus): Promise<Notification[]> {
     return await this.notificationRepository.find({
       where: { status },
-      order: { createdAt: "DESC" },
+      order: { created_at: "DESC" },
     });
   }
 
@@ -266,16 +268,16 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
     sent: number;
   }> {
     const total = await this.notificationRepository.count({
-      where: { userId },
+      where: { user_id: userId },
     });
     const unread = await this.notificationRepository.count({
-      where: { userId, status: NotificationStatus.PENDING },
+      where: { user_id: userId, status: NotificationStatus.PENDING },
     });
     const read = await this.notificationRepository.count({
-      where: { userId, status: NotificationStatus.READ },
+      where: { user_id: userId, status: NotificationStatus.READ },
     });
     const sent = await this.notificationRepository.count({
-      where: { userId, status: NotificationStatus.SENT },
+      where: { user_id: userId, status: NotificationStatus.SENT },
     });
 
     return { total, unread, read, sent };

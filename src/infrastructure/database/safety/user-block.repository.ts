@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { UserBlockEntity } from "./user-block.entity";
+import { UserBlock } from "./user-block.entity";
 import { UserBlock as DomainBlock } from "@/domain/safety/entities/user-block.entity";
 import { BlockData } from "@/domain/safety/interface/safety.interface";
 import { TypeOrmBaseRepository } from "../base";
@@ -12,10 +12,10 @@ export interface ListBlocksFilters {
 }
 
 @Injectable()
-export class UserBlockRepository extends TypeOrmBaseRepository<UserBlockEntity> {
+export class UserBlockRepository extends TypeOrmBaseRepository<UserBlock> {
   constructor(
-    @InjectRepository(UserBlockEntity)
-    private readonly blockRepository: Repository<UserBlockEntity>,
+    @InjectRepository(UserBlock)
+    private readonly blockRepository: Repository<UserBlock>,
   ) {
     super(blockRepository);
   }
@@ -135,7 +135,7 @@ export class UserBlockRepository extends TypeOrmBaseRepository<UserBlockEntity> 
     return { blocks: rows as BlockData[], total };
   }
 
-  toDomain(entity: UserBlockEntity): DomainBlock {
+  toDomain(entity: UserBlock): DomainBlock {
     return DomainBlock.fromPersistence({
       id: entity.id,
       blocker_id: entity.blocker_id,

@@ -10,43 +10,36 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { User } from "./user/user.entity";
 import { OtpCode } from "./otp/otp.entity";
 import { Notification } from "./notification/notification.entity";
-import { NotificationPreferenceEntity } from "./notification-preference/notification-preference.entity";
-import { DeviceTokenEntity } from "./device-token/device-token.entity";
-import { ReferralEntity } from "./referral/referral.entity";
-import { TalentProfileEntity } from "./talent-profile/talent-profile.entity";
-import { ClientProfileEntity } from "./client-profile/client-profile.entity";
-import { JobEntity } from "./jobs/job.entity";
-import { ApplicationEntity } from "./applications/application.entity";
-import { ApplicationEventEntity } from "./applications/application-event.entity";
-import { SavedJobEntity } from "./saved-jobs/saved-job.entity";
-import { PostEntity } from "./content/post.entity";
-import { PageEntity } from "./content/page.entity";
-import { ConversationEntity } from "./chat/conversation.entity";
-import { ConversationParticipantEntity } from "./chat/conversation-participant.entity";
-import { MessageEntity } from "./chat/message.entity";
-import { UserReportEntity } from "./safety/user-report.entity";
-import { UserBlockEntity } from "./safety/user-block.entity";
-import { AuditLogEntity } from "./audit/audit-log.entity";
-import { ContentReportEntity } from "./content-report/content-report.entity";
-import { AccountLinkEntity } from "./account-link/account-link.entity";
-import { FraudSignalEntity } from "./fraud-signal/fraud-signal.entity";
-import { AnalyticsEventEntity } from "./analytics/analytics-event.entity";
-import { HireRatingEntity } from "./hire-rating/hire-rating.entity";
-import { UserFollowEntity } from "./follows/follow.entity";
-import { WorkExperienceEntity } from "./talent-experience/work-experience.entity";
-import { EducationEntity } from "./talent-education/education.entity";
-import { CertificationEntity } from "./talent-cert/certification.entity";
-import { InterviewEntity } from "./interview/interview.entity";
-import { InterviewEventEntity } from "./interview/interview-event.entity";
-import { InterviewParticipantEntity } from "./interview/interview-participant.entity";
-import { GoogleCalendarTokenEntity } from "./google-calendar/google-calendar-token.entity";
-import { CommunityEntity } from "./community/community.entity";
-import { CommunityMemberEntity } from "./community/community-member.entity";
-import { CommunityPostEntity } from "./community/community-post.entity";
-import { CommunityCommentEntity } from "./community/community-comment.entity";
-import { CommunityEventEntity } from "./community/community-event.entity";
-import { EventRsvpEntity } from "./community/event-rsvp.entity";
-import { CommunityPostLikeEntity } from "./community/community-post-like.entity";
+import { NotificationPreference } from "./notification-preference/notification-preference.entity";
+import { DeviceToken } from "./device-token/device-token.entity";
+import { Referral } from "./referral/referral.entity";
+import { TalentProfile } from "./talent-profile/talent-profile.entity";
+import { ClientProfile } from "./client-profile/client-profile.entity";
+import { Job } from "./jobs/job.entity";
+import { Application } from "./applications/application.entity";
+import { ApplicationEvent } from "./applications/application-event.entity";
+import { SavedJob } from "./saved-jobs/saved-job.entity";
+import { Article } from "./content/article.entity";
+import { Page } from "./content/page.entity";
+import { Conversation } from "./chat/conversation.entity";
+import { ConversationParticipant } from "./chat/conversation-participant.entity";
+import { Message } from "./chat/message.entity";
+import { UserReport } from "./safety/user-report.entity";
+import { UserBlock } from "./safety/user-block.entity";
+import { AuditLog } from "./audit/audit-log.entity";
+import { ContentReport } from "./content-report/content-report.entity";
+import { AccountLink } from "./account-link/account-link.entity";
+import { FraudSignal } from "./fraud-signal/fraud-signal.entity";
+import { AnalyticsEvent } from "./analytics/analytics-event.entity";
+import { HireRating } from "./hire-rating/hire-rating.entity";
+import { UserFollow } from "./follows/follow.entity";
+import { WorkExperience } from "./talent-experience/work-experience.entity";
+import { Education } from "./talent-education/education.entity";
+import { Certification } from "./talent-cert/certification.entity";
+import { Interview } from "./interview/interview.entity";
+import { InterviewEvent } from "./interview/interview-event.entity";
+import { InterviewParticipant } from "./interview/interview-participant.entity";
+import { GoogleCalendarToken } from "./google-calendar/google-calendar-token.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -60,7 +53,7 @@ import { ClientProfileRepository } from "./client-profile/client-profile.reposit
 import { JobRepository } from "./jobs/job.repository";
 import { ApplicationRepository } from "./applications/application.repository";
 import { SavedJobRepository } from "./saved-jobs/saved-job.repository";
-import { PostRepository } from "./content/post.repository";
+import { ArticleRepository } from "./content/article.repository";
 import { PageRepository } from "./content/page.repository";
 import { ConversationRepository } from "./chat/conversation.repository";
 import { ConversationParticipantRepository } from "./chat/conversation-participant.repository";
@@ -79,13 +72,6 @@ import { CertificationRepository } from "./talent-cert/certification.repository"
 import { FollowRepository } from "./follows/follow.repository";
 import { InterviewRepository } from "./interview/interview.repository";
 import { GoogleCalendarTokenRepository } from "./google-calendar/google-calendar-token.repository";
-import { CommunityRepository } from "./community/community.repository";
-import { CommunityMemberRepository } from "./community/community-member.repository";
-import { CommunityPostRepository } from "./community/community-post.repository";
-import { CommunityCommentRepository } from "./community/community-comment.repository";
-import { CommunityEventRepository } from "./community/community-event.repository";
-import { EventRsvpRepository } from "./community/event-rsvp.repository";
-import { CommunityPostLikeRepository } from "./community/community-post-like.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 import { EncryptionUtil } from "@/common/utils/encryption.utils";
 
@@ -121,43 +107,36 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       User,
       OtpCode,
       Notification,
-      NotificationPreferenceEntity,
-      DeviceTokenEntity,
-      ReferralEntity,
-      TalentProfileEntity,
-      ClientProfileEntity,
-      JobEntity,
-      ApplicationEntity,
-      ApplicationEventEntity,
-      SavedJobEntity,
-      PostEntity,
-      PageEntity,
-      ConversationEntity,
-      ConversationParticipantEntity,
-      MessageEntity,
-      UserReportEntity,
-      UserBlockEntity,
-      AuditLogEntity,
-      ContentReportEntity,
-      AccountLinkEntity,
-      FraudSignalEntity,
-      AnalyticsEventEntity,
-      HireRatingEntity,
-      UserFollowEntity,
-      WorkExperienceEntity,
-      EducationEntity,
-      CertificationEntity,
-      InterviewEntity,
-      InterviewEventEntity,
-      InterviewParticipantEntity,
-      GoogleCalendarTokenEntity,
-      CommunityEntity,
-      CommunityMemberEntity,
-      CommunityPostEntity,
-      CommunityCommentEntity,
-      CommunityEventEntity,
-      EventRsvpEntity,
-      CommunityPostLikeEntity,
+      NotificationPreference,
+      DeviceToken,
+      Referral,
+      TalentProfile,
+      ClientProfile,
+      Job,
+      Application,
+      ApplicationEvent,
+      SavedJob,
+      Article,
+      Page,
+      Conversation,
+      ConversationParticipant,
+      Message,
+      UserReport,
+      UserBlock,
+      AuditLog,
+      ContentReport,
+      AccountLink,
+      FraudSignal,
+      AnalyticsEvent,
+      HireRating,
+      UserFollow,
+      WorkExperience,
+      Education,
+      Certification,
+      Interview,
+      InterviewEvent,
+      InterviewParticipant,
+      GoogleCalendarToken,
     ]),
   ],
   providers: [
@@ -172,7 +151,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     JobRepository,
     ApplicationRepository,
     SavedJobRepository,
-    PostRepository,
+    ArticleRepository,
     PageRepository,
     ConversationRepository,
     ConversationParticipantRepository,
@@ -193,14 +172,6 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FollowRepository,
     InterviewRepository,
     GoogleCalendarTokenRepository,
-
-    CommunityRepository,
-    CommunityMemberRepository,
-    CommunityPostRepository,
-    CommunityCommentRepository,
-    CommunityEventRepository,
-    EventRsvpRepository,
-    CommunityPostLikeRepository,
 
     ReferralUtil,
     EncryptionUtil,
@@ -221,7 +192,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     JobRepository,
     ApplicationRepository,
     SavedJobRepository,
-    PostRepository,
+    ArticleRepository,
     PageRepository,
     ConversationRepository,
     ConversationParticipantRepository,
@@ -242,14 +213,6 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FollowRepository,
     InterviewRepository,
     GoogleCalendarTokenRepository,
-
-    CommunityRepository,
-    CommunityMemberRepository,
-    CommunityPostRepository,
-    CommunityCommentRepository,
-    CommunityEventRepository,
-    EventRsvpRepository,
-    CommunityPostLikeRepository,
 
     ReferralUtil,
     EncryptionUtil,

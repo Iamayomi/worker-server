@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
-import { JobEntity } from "./job.entity";
-import { Job } from "@/domain/jobs/entities/job.entity";
+import { Job } from "./job.entity";
+import { Job as DomainJob } from "@/domain/jobs/entities/job.entity";
 import {
   JobData,
   JobAdminRow,
@@ -67,15 +67,15 @@ export interface RecommendParams {
 }
 
 @Injectable()
-export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
+export class JobRepository extends TypeOrmBaseRepository<Job> {
   constructor(
-    @InjectRepository(JobEntity)
-    private readonly repo: Repository<JobEntity>,
+    @InjectRepository(Job)
+    private readonly repo: Repository<Job>,
   ) {
     super(repo);
   }
 
-  async findByClientId(profileId: string): Promise<JobEntity[]> {
+  async findByClientId(profileId: string): Promise<Job[]> {
     return this.repo.find({
       where: { client_profile_id: profileId },
       order: { created_at: "DESC" },
@@ -312,7 +312,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
   async expireOverdue(): Promise<number> {
     const result = await this.repo
       .createQueryBuilder()
-      .update(JobEntity)
+      .update(Job)
       .set({ status: JobStatus.EXPIRED })
       .where("status = :status", { status: JobStatus.PUBLISHED })
       .andWhere("expires_at < NOW()")
@@ -424,12 +424,12 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     return { items: rows.map(row => this.mapRow(row)), total };
   }
 
-  async findByIdDomain(id: string): Promise<Job | null> {
+  async findByIdDomain(id: string): Promise<DomainJob | null> {
     const entity = await this.findById(id);
     return entity ? this.toDomain(entity) : null;
   }
 
-  async findByIdsDomain(ids: string[]): Promise<Job[]> {
+  async findByIdsDomain(ids: string[]): Promise<DomainJob[]> {
     if (ids.length === 0) return [];
     const entities = await this.repo.find({
       where: { id: In(ids) },
@@ -659,7 +659,7 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     return { items: rows.map(row => this.mapRow(row)), total };
   }
 
-  toPersistence(domain: Job): Partial<JobEntity> {
+  toPersistence(domain: DomainJob): Partial<Job> {
     const props = domain.snapshot();
     return {
       client_profile_id: props.client_id,
@@ -683,10 +683,10 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     };
   }
 
-  async save(domain: Job): Promise<Job> {
+  async save(domain: DomainJob): Promise<DomainJob> {
     const props = domain.snapshot();
     const entity = await this.repo.findOne({ where: { id: props.id } });
-    if (!entity) throw new Error("Job not found");
+    if (!entity) throw new Error("DomainJob not found");
     Object.assign(entity, this.toPersistence(domain));
     const saved = await this.repo.save(entity);
     return this.toDomain(saved);
@@ -697,8 +697,8 @@ export class JobRepository extends TypeOrmBaseRepository<JobEntity> {
     return (result.affected || 0) > 0;
   }
 
-  toDomain(entity: JobEntity): Job {
-    return Job.fromPersistence({
+  toDomain(entity: Job): DomainJob {
+    return DomainJob.fromPersistence({
       id: entity.id,
       client_id: entity.client_profile_id,
       title: entity.title,

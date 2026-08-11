@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { ApplicationEntity } from "./application.entity";
-import { ApplicationEventEntity } from "./application-event.entity";
-import { Application } from "@/domain/applications/entities/application.entity";
-import { ApplicationEvent } from "@/domain/applications/entities/application-event.entity";
+import { Application } from "./application.entity";
+import { ApplicationEvent } from "./application-event.entity";
+import { Application as DomainApplication } from "@/domain/applications/entities/application.entity";
+import { ApplicationEvent as DomainApplicationEvent } from "@/domain/applications/entities/application-event.entity";
 import { TypeOrmBaseRepository } from "../base";
 import {
   ApplicationStatus,
@@ -30,17 +30,17 @@ export interface ApplicationAdminSearchParams {
 }
 
 @Injectable()
-export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEntity> {
+export class ApplicationRepository extends TypeOrmBaseRepository<Application> {
   constructor(
-    @InjectRepository(ApplicationEntity)
-    private readonly appRepo: Repository<ApplicationEntity>,
-    @InjectRepository(ApplicationEventEntity)
-    private readonly eventRepo: Repository<ApplicationEventEntity>,
+    @InjectRepository(Application)
+    private readonly appRepo: Repository<Application>,
+    @InjectRepository(ApplicationEvent)
+    private readonly eventRepo: Repository<ApplicationEvent>,
   ) {
     super(appRepo);
   }
 
-  async findByIdDomain(id: string): Promise<Application | null> {
+  async findByIdDomain(id: string): Promise<DomainApplication | null> {
     const entity = await this.findById(id);
     return entity ? this.toDomain(entity) : null;
   }
@@ -48,7 +48,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
   async findByJobAndTalent(
     jobId: string,
     talentProfileId: string,
-  ): Promise<Application | null> {
+  ): Promise<DomainApplication | null> {
     const entity = await this.appRepo.findOne({
       where: { job_id: jobId, talent_profile_id: talentProfileId },
     });
@@ -72,7 +72,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     return count > 0;
   }
 
-  async findEntitiesByJobId(jobId: string): Promise<ApplicationEntity[]> {
+  async findEntitiesByJobId(jobId: string): Promise<Application[]> {
     return this.appRepo.find({
       where: { job_id: jobId },
       order: { created_at: "DESC" },
@@ -81,7 +81,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
 
   async search(
     params: ApplicationSearchParams,
-  ): Promise<{ items: ApplicationEntity[]; total: number }> {
+  ): Promise<{ items: Application[]; total: number }> {
     const qb = this.appRepo.createQueryBuilder("app");
 
     if (params.jobId) {
@@ -462,7 +462,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     return Number(row?.count ?? 0);
   }
 
-  toPersistence(domain: Application): Partial<ApplicationEntity> {
+  toPersistence(domain: DomainApplication): Partial<Application> {
     const props = domain.snapshot();
     return {
       job_id: props.job_id,
@@ -481,15 +481,17 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     };
   }
 
-  async createFromDomain(domain: Application): Promise<Application> {
+  async createFromDomain(
+    domain: DomainApplication,
+  ): Promise<DomainApplication> {
     const entity = await this.create(this.toPersistence(domain));
     return this.toDomain(entity);
   }
 
-  async save(domain: Application): Promise<Application> {
+  async save(domain: DomainApplication): Promise<DomainApplication> {
     const props = domain.snapshot();
     const entity = await this.appRepo.findOne({ where: { id: props.id } });
-    if (!entity) throw new Error("Application not found");
+    if (!entity) throw new Error("DomainApplication not found");
     Object.assign(entity, this.toPersistence(domain));
     const saved = await this.appRepo.save(entity);
     return this.toDomain(saved);
@@ -500,8 +502,8 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     return (result.affected || 0) > 0;
   }
 
-  toDomain(entity: ApplicationEntity): Application {
-    return Application.fromPersistence({
+  toDomain(entity: Application): DomainApplication {
+    return DomainApplication.fromPersistence({
       id: entity.id,
       job_id: entity.job_id,
       talent_profile_id: entity.talent_profile_id,
@@ -528,7 +530,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     actorId?: string;
     actorRole?: string;
     note?: string;
-  }): Promise<ApplicationEvent> {
+  }): Promise<DomainApplicationEvent> {
     const entity = await this.eventRepo.save(
       this.eventRepo.create({
         application_id: input.applicationId,
@@ -544,7 +546,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
 
   async findEventsByApplicationId(
     applicationId: string,
-  ): Promise<ApplicationEvent[]> {
+  ): Promise<DomainApplicationEvent[]> {
     const entities = await this.eventRepo.find({
       where: { application_id: applicationId },
       order: { created_at: "ASC" },
@@ -554,7 +556,7 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
 
   async findEventsByApplicationIds(
     applicationIds: string[],
-  ): Promise<ApplicationEvent[]> {
+  ): Promise<DomainApplicationEvent[]> {
     if (applicationIds.length === 0) return [];
     const entities = await this.eventRepo
       .createQueryBuilder("event")
@@ -566,8 +568,8 @@ export class ApplicationRepository extends TypeOrmBaseRepository<ApplicationEnti
     return entities.map(e => this.toDomainEvent(e));
   }
 
-  private toDomainEvent(entity: ApplicationEventEntity): ApplicationEvent {
-    return ApplicationEvent.fromPersistence({
+  private toDomainEvent(entity: ApplicationEvent): DomainApplicationEvent {
+    return DomainApplicationEvent.fromPersistence({
       id: entity.id,
       application_id: entity.application_id,
       from_status: entity.from_status,

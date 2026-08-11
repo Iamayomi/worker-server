@@ -8,6 +8,9 @@ import {
 import { Reflector } from "@nestjs/core";
 import { JwtValidationService } from "../jwt/jwt-validation.service";
 import { IS_PUBLIC_KEY } from "@/common/decorators/auth.decorator";
+import { UserContext } from "../interface/user-context.interface";
+
+export { UserContext } from "../interface/user-context.interface";
 
 @Injectable()
 export class BearerTokenGuard implements CanActivate {
@@ -49,23 +52,6 @@ export class BearerTokenGuard implements CanActivate {
     };
     return true;
   }
-}
-
-/**
- * User Context Interface for metadata
- */
-export interface UserContext {
-  userId: string;
-  email?: string;
-  accountType?: string;
-  roles?: string[];
-  // JWT claims
-  sub: string;
-  iss?: string;
-  aud?: string;
-  exp?: number;
-  iat?: number;
-  [key: string]: any;
 }
 
 /**

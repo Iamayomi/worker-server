@@ -5,13 +5,9 @@ import { DomainEvent } from "@/common/events/domain-event";
 import { IEventBus } from "@/common/interface/event-bus.interface";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { QueueName, JobName } from "@/common";
+import { SerializedEvent } from "./interface/serialized-event.interface";
 
-export interface SerializedEvent {
-  eventName: string;
-  timestamp: string;
-  correlationId?: string;
-  payload: Record<string, any>;
-}
+export { SerializedEvent } from "./interface/serialized-event.interface";
 
 type EventHandler<T extends DomainEvent = DomainEvent> = (
   event: T,

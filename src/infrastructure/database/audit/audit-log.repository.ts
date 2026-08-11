@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { AuditLogEntity } from "./audit-log.entity";
+import { AuditLog } from "./audit-log.entity";
 import { AuditLog as DomainAuditLog } from "@/domain/safety/entities/audit-log.entity";
 import { AuditLogData } from "@/domain/safety/interface/audit-log.interface";
 import { TypeOrmBaseRepository } from "../base";
@@ -18,10 +18,10 @@ export interface ListAuditLogsFilters {
 }
 
 @Injectable()
-export class AuditLogRepository extends TypeOrmBaseRepository<AuditLogEntity> {
+export class AuditLogRepository extends TypeOrmBaseRepository<AuditLog> {
   constructor(
-    @InjectRepository(AuditLogEntity)
-    private readonly auditRepository: Repository<AuditLogEntity>,
+    @InjectRepository(AuditLog)
+    private readonly auditRepository: Repository<AuditLog>,
   ) {
     super(auditRepository);
   }
@@ -98,7 +98,7 @@ export class AuditLogRepository extends TypeOrmBaseRepository<AuditLogEntity> {
     return { logs: rows as AuditLogData[], total };
   }
 
-  toDomain(entity: AuditLogEntity): DomainAuditLog {
+  toDomain(entity: AuditLog): DomainAuditLog {
     return DomainAuditLog.fromPersistence({
       id: entity.id,
       actor_id: entity.actor_id,

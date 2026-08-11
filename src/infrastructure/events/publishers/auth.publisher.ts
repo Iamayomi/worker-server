@@ -12,7 +12,7 @@ import {
   PasswordChangedEvent,
   OtpGeneratedEvent,
   OtpVerifiedEvent,
-} from "../event.interface";
+} from "../interface/event.interface";
 
 @Injectable()
 export class AuthEventPublisher {

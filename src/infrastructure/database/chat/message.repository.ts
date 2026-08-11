@@ -1,22 +1,22 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { MessageEntity } from "./message.entity";
+import { Message } from "./message.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { Message } from "@/domain/chat/entities/message.entity";
+import { Message as DomainMessage } from "@/domain/chat/entities/message.entity";
 import { MessageData } from "@/domain/chat/interface/chat.interface";
 import { Collections } from "@/common";
 
 @Injectable()
-export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
+export class MessageRepository extends TypeOrmBaseRepository<Message> {
   constructor(
-    @InjectRepository(MessageEntity)
-    private readonly msgRepo: Repository<MessageEntity>,
+    @InjectRepository(Message)
+    private readonly msgRepo: Repository<Message>,
   ) {
     super(msgRepo);
   }
 
-  async createFromDomain(domain: Message): Promise<Message> {
+  async createFromDomain(domain: DomainMessage): Promise<DomainMessage> {
     const entity = await this.create(this.toPersistence(domain));
     return this.toDomain(entity);
   }
@@ -120,7 +120,7 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
     };
   }
 
-  toPersistence(domain: Message): Partial<MessageEntity> {
+  toPersistence(domain: DomainMessage): Partial<Message> {
     const props = domain.snapshot();
     return {
       conversation_id: props.conversation_id,
@@ -133,8 +133,8 @@ export class MessageRepository extends TypeOrmBaseRepository<MessageEntity> {
     };
   }
 
-  toDomain(entity: MessageEntity): Message {
-    return Message.fromPersistence({
+  toDomain(entity: Message): DomainMessage {
+    return DomainMessage.fromPersistence({
       id: entity.id,
       conversation_id: entity.conversation_id,
       sender_id: entity.sender_id,

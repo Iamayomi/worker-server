@@ -1,4 +1,4 @@
-import { Entity, Column, Unique, Index } from "typeorm";
+import { Entity, Column, Unique, Index, ManyToOne, JoinColumn } from "typeorm";
 import {
   Collections,
   EmploymentType,
@@ -6,6 +6,7 @@ import {
   ProfileVisibility,
 } from "@/common";
 import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.TALENT_PROFILES)
 @Unique(["user_id"])
@@ -15,9 +16,13 @@ import { BaseEntity } from "../base";
 @Index(["country"])
 @Index(["years_of_experience"])
 @Index(["visibility"])
-export class TalentProfileEntity extends BaseEntity {
+export class TalentProfile extends BaseEntity {
   @Column({ type: "uuid" })
   user_id: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({ type: "varchar", length: 100 })
   first_name: string;

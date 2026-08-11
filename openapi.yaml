@@ -7231,12 +7231,12 @@ paths:
       security: *ref_16
       summary: Unsave a job
       tags: *ref_17
-  /api/v1/content/posts:
+  /api/v1/content/articles:
     get:
       description: >-
-        Returns published content posts with optional filters. Accessible
+        Returns published content articles with optional filters. Accessible
         without authentication.
-      operationId: ContentController_listPosts
+      operationId: ContentController_listArticles
       parameters:
         - name: query
           required: false
@@ -7248,7 +7248,7 @@ paths:
         - name: category
           required: false
           in: query
-          description: Post category
+          description: Article category
           schema:
             example: Blog
             type: string
@@ -7299,7 +7299,7 @@ paths:
             type: number
       responses:
         '200':
-          description: Posts retrieved successfully
+          description: Articles retrieved successfully
         '400':
           description: Bad Request
           content:
@@ -7354,22 +7354,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: List published posts
+      summary: List published articles
       tags: &ref_18
         - Content
     post:
-      description: Creates a new content post. Restricted to admin roles.
-      operationId: ContentController_createPost
+      description: Creates a new content article. Restricted to admin roles.
+      operationId: ContentController_createArticle
       parameters: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreatePostDto'
+              $ref: '#/components/schemas/CreateArticleDto'
       responses:
         '201':
-          description: Post created successfully
+          description: Article created successfully
         '400':
           description: Bad Request
           content:
@@ -7395,7 +7395,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: A post with this slug already exists
+          description: An article with this slug already exists
         '422':
           description: Unprocessable Entity
           content:
@@ -7422,14 +7422,14 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearer: []
-      summary: Create a post (admin only)
+      summary: Create an article (admin only)
       tags: *ref_18
-  /api/v1/content/posts/admin:
+  /api/v1/content/articles/admin:
     get:
       description: >-
-        Returns posts across all statuses, including drafts. Restricted to admin
-        roles.
-      operationId: ContentController_listAllPosts
+        Returns articles across all statuses, including drafts. Restricted to
+        admin roles.
+      operationId: ContentController_listAllArticles
       parameters:
         - name: query
           required: false
@@ -7441,7 +7441,7 @@ paths:
         - name: category
           required: false
           in: query
-          description: Post category
+          description: Article category
           schema:
             example: Blog
             type: string
@@ -7492,7 +7492,7 @@ paths:
             type: number
       responses:
         '200':
-          description: Posts retrieved successfully
+          description: Articles retrieved successfully
         '400':
           description: Bad Request
           content:
@@ -7549,14 +7549,14 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearer: []
-      summary: List all posts (admin only)
+      summary: List all articles (admin only)
       tags: *ref_18
-  /api/v1/content/posts/by-slug/{slug}:
+  /api/v1/content/articles/by-slug/{slug}:
     get:
       description: >-
-        Retrieves a single published post by its slug. Accessible without
+        Retrieves a single published article by its slug. Accessible without
         authentication.
-      operationId: ContentController_getPostBySlug
+      operationId: ContentController_getArticleBySlug
       parameters:
         - name: slug
           required: true
@@ -7566,7 +7566,7 @@ paths:
             type: string
       responses:
         '200':
-          description: Post retrieved successfully
+          description: Article retrieved successfully
         '400':
           description: Bad Request
           content:
@@ -7586,7 +7586,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Post not found
+          description: Article not found
         '409':
           description: Conflict
           content:
@@ -7617,14 +7617,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      summary: Get a post by slug
+      summary: Get an article by slug
       tags: *ref_18
-  /api/v1/content/posts/{id}:
+  /api/v1/content/articles/{id}:
     get:
       description: >-
-        Retrieves a single content post by its id across all statuses, including
-        drafts. Restricted to admin roles.
-      operationId: ContentController_getPostById
+        Retrieves a single content article by its id across all statuses,
+        including drafts. Restricted to admin roles.
+      operationId: ContentController_getArticleById
       parameters:
         - name: id
           required: true
@@ -7634,7 +7634,7 @@ paths:
             type: string
       responses:
         '200':
-          description: Post retrieved successfully
+          description: Article retrieved successfully
         '400':
           description: Bad Request
           content:
@@ -7654,7 +7654,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Post not found
+          description: Article not found
         '409':
           description: Conflict
           content:
@@ -7687,11 +7687,11 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearer: []
-      summary: Get a post by id (admin only)
+      summary: Get an article by id (admin only)
       tags: *ref_18
     patch:
-      description: Updates an existing content post. Only provided fields are patched.
-      operationId: ContentController_updatePost
+      description: Updates an existing content article. Only provided fields are patched.
+      operationId: ContentController_updateArticle
       parameters:
         - name: id
           required: true
@@ -7704,10 +7704,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdatePostDto'
+              $ref: '#/components/schemas/UpdateArticleDto'
       responses:
         '200':
-          description: Post updated successfully
+          description: Article updated successfully
         '400':
           description: Bad Request
           content:
@@ -7727,7 +7727,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Post not found
+          description: Article not found
         '409':
           description: Conflict
           content:
@@ -7760,11 +7760,11 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearer: []
-      summary: Update a post (admin only)
+      summary: Update an article (admin only)
       tags: *ref_18
     delete:
-      description: Soft-deletes a content post. Restricted to admin roles.
-      operationId: ContentController_deletePost
+      description: Soft-deletes a content article. Restricted to admin roles.
+      operationId: ContentController_deleteArticle
       parameters:
         - name: id
           required: true
@@ -7774,7 +7774,7 @@ paths:
             type: string
       responses:
         '200':
-          description: Post deleted successfully
+          description: Article deleted successfully
         '400':
           description: Bad Request
           content:
@@ -7794,7 +7794,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Post not found
+          description: Article not found
         '409':
           description: Conflict
           content:
@@ -7827,7 +7827,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearer: []
-      summary: Delete a post (admin only)
+      summary: Delete an article (admin only)
       tags: *ref_18
   /api/v1/content/pages/by-slug/{slug}:
     get:
@@ -9996,10 +9996,9 @@ paths:
           schema:
             type: string
             enum:
-              - post
+              - article
               - page
               - message
-              - comment
         - name: reason
           required: false
           in: query
@@ -16535,7 +16534,7 @@ components:
           example: Position has been filled
       required:
         - toStatus
-    CreatePostDto:
+    CreateArticleDto:
       type: object
       properties:
         title:
@@ -16577,7 +16576,7 @@ components:
       required:
         - title
         - content
-    UpdatePostDto:
+    UpdateArticleDto:
       type: object
       properties:
         title:
@@ -16783,10 +16782,9 @@ components:
         targetType:
           type: string
           enum:
-            - post
+            - article
             - page
             - message
-            - comment
         targetId:
           type: string
           example: 550e8400-e29b-41d4-a716-446655440000

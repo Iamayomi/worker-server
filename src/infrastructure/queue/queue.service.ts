@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import { UploadedFileData, QueueName, JobName } from "@/common";
-import { FileUploadJobData } from "./file-upload.processor";
+import { FileUploadJobData } from "./interface/file-upload.interface";
 import { HealthCheckResult } from "@/common/types/health.types";
 
 @Injectable()

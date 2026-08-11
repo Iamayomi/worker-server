@@ -43,14 +43,14 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
     return {
       reference: props.reference,
       otp: props.otp,
-      userId: props.user_id,
+      user_id: props.user_id,
       email: props.email,
       type: props.type,
       status: props.status,
       attempts: props.attempts,
-      maxAttempts: props.max_attempts,
-      expiresAt: props.expires_at,
-      verifiedAt: props.verified_at,
+      max_attempts: props.max_attempts,
+      expires_at: props.expires_at,
+      verified_at: props.verified_at,
     };
   }
 
@@ -93,7 +93,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
         reference,
         otp,
         status: OtpStatus.PENDING,
-        expiresAt: MoreThan(new Date()),
+        expires_at: MoreThan(new Date()),
       },
     });
     return entity ? this.toDomain(entity) : null;
@@ -104,8 +104,8 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
    */
   async findLatestByUser(userId: string, type: OtpType): Promise<Otp | null> {
     const entity = await this.otpRepository.findOne({
-      where: { userId, type },
-      order: { createdAt: "DESC" },
+      where: { user_id: userId, type },
+      order: { created_at: "DESC" },
     });
     return entity ? this.toDomain(entity) : null;
   }
@@ -118,8 +118,8 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
     type: OtpType,
   ): Promise<Otp | null> {
     const entity = await this.otpRepository.findOne({
-      where: { userId, type, status: OtpStatus.PENDING },
-      order: { createdAt: "DESC" },
+      where: { user_id: userId, type, status: OtpStatus.PENDING },
+      order: { created_at: "DESC" },
     });
     return entity ? this.toDomain(entity) : null;
   }
@@ -145,7 +145,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
     const props = otp.snapshot();
     await this.otpRepository.update(
       { reference: props.reference },
-      { status: OtpStatus.VERIFIED, verifiedAt: new Date() },
+      { status: OtpStatus.VERIFIED, verified_at: new Date() },
     );
     return otp.markVerified();
   }
@@ -179,7 +179,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
    */
   async invalidatePendingOtps(userId: string, type: OtpType): Promise<void> {
     await this.otpRepository.update(
-      { userId, type, status: OtpStatus.PENDING },
+      { user_id: userId, type, status: OtpStatus.PENDING },
       { status: OtpStatus.EXPIRED },
     );
   }
@@ -196,7 +196,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
    */
   async countPending(userId: string): Promise<number> {
     return this.otpRepository.count({
-      where: { userId, status: OtpStatus.PENDING },
+      where: { user_id: userId, status: OtpStatus.PENDING },
     });
   }
 
@@ -205,8 +205,8 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
    */
   async findByUserId(userId: string): Promise<Otp[]> {
     const entities = await this.otpRepository.find({
-      where: { userId },
-      order: { createdAt: "DESC" },
+      where: { user_id: userId },
+      order: { created_at: "DESC" },
     });
     return entities.map(e => this.toDomain(e));
   }
@@ -217,7 +217,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
   async findByType(type: OtpType): Promise<Otp[]> {
     const entities = await this.otpRepository.find({
       where: { type },
-      order: { createdAt: "DESC" },
+      order: { created_at: "DESC" },
     });
     return entities.map(e => this.toDomain(e));
   }
@@ -228,7 +228,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
   async findByStatus(status: OtpStatus): Promise<Otp[]> {
     const entities = await this.otpRepository.find({
       where: { status },
-      order: { createdAt: "DESC" },
+      order: { created_at: "DESC" },
     });
     return entities.map(e => this.toDomain(e));
   }
@@ -268,16 +268,16 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
       id: entity.id,
       reference: entity.reference,
       otp: entity.otp,
-      user_id: entity.userId,
+      user_id: entity.user_id,
       email: entity.email,
       type: entity.type,
       status: entity.status,
       attempts: entity.attempts,
-      max_attempts: entity.maxAttempts,
-      expires_at: entity.expiresAt,
-      verified_at: entity.verifiedAt,
-      created_at: entity.createdAt,
-      updated_at: entity.updatedAt,
+      max_attempts: entity.max_attempts,
+      expires_at: entity.expires_at,
+      verified_at: entity.verified_at,
+      created_at: entity.created_at,
+      updated_at: entity.updated_at,
     });
   }
 }

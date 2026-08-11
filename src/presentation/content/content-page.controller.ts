@@ -28,7 +28,7 @@ import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guar
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
 import { Public } from "@/common/decorators/auth.decorator";
-import { UserRole, PostStatus } from "@/common";
+import { UserRole, ContentStatus } from "@/common";
 import {
   CreatePageDto,
   UpdatePageDto,
@@ -85,7 +85,7 @@ export class ContentPageController {
   async listPublishedPages(@Query() query: ListPagesQueryDto) {
     return this.listPagesUseCase.execute({
       ...query,
-      status: PostStatus.PUBLISHED,
+      status: ContentStatus.PUBLISHED,
     });
   }
 

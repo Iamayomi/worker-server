@@ -2,7 +2,7 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import * as jwt from "jsonwebtoken";
-import { JwtPayload } from "../types/jwt-payload.interface";
+import { JwtPayload } from "../interface/jwt-payload.interface";
 import { RedisCacheService } from "../../cache/redis-cache.service";
 import { EnvironmentConfig } from "@/config";
 import { TokenUtils } from "@/common/utils/token.utils";

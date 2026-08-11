@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { PostStatus } from "@/common";
+import { ContentStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { PageRepository } from "@/infrastructure/database/content/page.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
@@ -22,7 +22,7 @@ export class GetPageUseCase {
       if (
         !entity ||
         entity.deleted_at ||
-        entity.status !== PostStatus.PUBLISHED
+        entity.status !== ContentStatus.PUBLISHED
       ) {
         return ResponseBuilder.error(createNotFoundError("Page", "slug"));
       }

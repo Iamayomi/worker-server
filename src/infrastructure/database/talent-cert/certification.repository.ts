@@ -1,22 +1,20 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { CertificationEntity } from "./certification.entity";
+import { Certification } from "./certification.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { Certification } from "@/domain/talent-cert/entities/certification.entity";
+import { Certification as DomainCertification } from "@/domain/talent-cert/entities/certification.entity";
 
 @Injectable()
-export class CertificationRepository extends TypeOrmBaseRepository<CertificationEntity> {
+export class CertificationRepository extends TypeOrmBaseRepository<Certification> {
   constructor(
-    @InjectRepository(CertificationEntity)
-    private readonly certRepo: Repository<CertificationEntity>,
+    @InjectRepository(Certification)
+    private readonly certRepo: Repository<Certification>,
   ) {
     super(certRepo);
   }
 
-  async listByTalentProfile(
-    talentProfileId: string,
-  ): Promise<CertificationEntity[]> {
+  async listByTalentProfile(talentProfileId: string): Promise<Certification[]> {
     return this.certRepo
       .createQueryBuilder("c")
       .where("c.talent_profile_id = :talentProfileId", { talentProfileId })
@@ -25,7 +23,7 @@ export class CertificationRepository extends TypeOrmBaseRepository<Certification
       .getMany();
   }
 
-  toPersistence(domain: Certification): Partial<CertificationEntity> {
+  toPersistence(domain: DomainCertification): Partial<Certification> {
     const props = domain.snapshot();
     return {
       talent_profile_id: props.talent_id,
@@ -39,8 +37,8 @@ export class CertificationRepository extends TypeOrmBaseRepository<Certification
     };
   }
 
-  toDomain(entity: CertificationEntity): Certification {
-    return Certification.fromPersistence({
+  toDomain(entity: Certification): DomainCertification {
+    return DomainCertification.fromPersistence({
       id: entity.id,
       talent_id: entity.talent_profile_id,
       name: entity.name,

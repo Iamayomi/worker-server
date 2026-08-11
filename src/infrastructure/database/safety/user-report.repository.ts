@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { UserReportEntity } from "./user-report.entity";
+import { UserReport } from "./user-report.entity";
 import { UserReport as DomainReport } from "@/domain/safety/entities/user-report.entity";
 import { ReportData } from "@/domain/safety/interface/safety.interface";
 import { TypeOrmBaseRepository } from "../base";
@@ -16,10 +16,10 @@ export interface ListReportsFilters {
 }
 
 @Injectable()
-export class UserReportRepository extends TypeOrmBaseRepository<UserReportEntity> {
+export class UserReportRepository extends TypeOrmBaseRepository<UserReport> {
   constructor(
-    @InjectRepository(UserReportEntity)
-    private readonly reportRepository: Repository<UserReportEntity>,
+    @InjectRepository(UserReport)
+    private readonly reportRepository: Repository<UserReport>,
   ) {
     super(reportRepository);
   }
@@ -64,7 +64,7 @@ export class UserReportRepository extends TypeOrmBaseRepository<UserReportEntity
     return this.toDomain(saved);
   }
 
-  toPersistence(report: DomainReport): Partial<UserReportEntity> {
+  toPersistence(report: DomainReport): Partial<UserReport> {
     const props = report.snapshot();
     return {
       reporter_id: props.reporter_id,
@@ -153,7 +153,7 @@ export class UserReportRepository extends TypeOrmBaseRepository<UserReportEntity
     return { reports: rows as ReportData[], total, byStatus };
   }
 
-  toDomain(entity: UserReportEntity): DomainReport {
+  toDomain(entity: UserReport): DomainReport {
     return DomainReport.fromPersistence({
       id: entity.id,
       reporter_id: entity.reporter_id,

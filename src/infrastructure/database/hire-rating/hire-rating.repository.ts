@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { HireRatingEntity } from "./hire-rating.entity";
+import { HireRating } from "./hire-rating.entity";
 import { HireRating as DomainHireRating } from "@/domain/analytics/entities/hire-rating.entity";
 import { TypeOrmBaseRepository } from "../base";
 
@@ -11,10 +11,10 @@ export interface ClientRatingStats {
 }
 
 @Injectable()
-export class HireRatingRepository extends TypeOrmBaseRepository<HireRatingEntity> {
+export class HireRatingRepository extends TypeOrmBaseRepository<HireRating> {
   constructor(
-    @InjectRepository(HireRatingEntity)
-    private readonly ratingRepo: Repository<HireRatingEntity>,
+    @InjectRepository(HireRating)
+    private readonly ratingRepo: Repository<HireRating>,
   ) {
     super(ratingRepo);
   }
@@ -58,7 +58,7 @@ export class HireRatingRepository extends TypeOrmBaseRepository<HireRatingEntity
     };
   }
 
-  toDomain(entity: HireRatingEntity): DomainHireRating {
+  toDomain(entity: HireRating): DomainHireRating {
     return DomainHireRating.fromPersistence({
       id: entity.id,
       application_id: entity.application_id,

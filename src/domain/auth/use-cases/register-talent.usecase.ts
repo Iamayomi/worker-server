@@ -108,13 +108,13 @@ export class RegisterTalentUseCase {
       await this.otpRepo.create({
         reference: otpProps.reference,
         otp: otpProps.otp,
-        userId: otpProps.user_id,
+        user_id: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
         status: otpProps.status,
         attempts: otpProps.attempts,
-        maxAttempts: otpProps.max_attempts,
-        expiresAt: otpProps.expires_at,
+        max_attempts: otpProps.max_attempts,
+        expires_at: otpProps.expires_at,
       });
 
       await this.authPublisher.userRegistered(

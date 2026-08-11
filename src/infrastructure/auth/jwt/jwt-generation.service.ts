@@ -4,7 +4,7 @@ import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
 import { EnvironmentConfig } from "@/config";
 import { v4 as uuidv4 } from "uuid";
-import { JwtPayload } from "../types/jwt-payload.interface";
+import { JwtPayload } from "../interface/jwt-payload.interface";
 
 /**
  * JWT Token Generation Service

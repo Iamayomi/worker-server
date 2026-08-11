@@ -1,10 +1,9 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable } from "@nestjs/common";
 import { RedisCacheService } from "../redis-cache.service";
+import { IdempotencyOptions } from "../interface/idempotency.interface";
 
-export interface IdempotencyOptions {
-  ttlSeconds?: number;
-}
+export { IdempotencyOptions } from "../interface/idempotency.interface";
 
 /**
  * Idempotency Store

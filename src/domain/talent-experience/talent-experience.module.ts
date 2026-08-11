@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
-import { WorkExperienceEntity } from "@/infrastructure/database/talent-experience/work-experience.entity";
+import { WorkExperience } from "@/infrastructure/database/talent-experience/work-experience.entity";
 import { WorkExperienceRepository } from "@/infrastructure/database/talent-experience/work-experience.repository";
 import { AddWorkExperienceUseCase } from "./use-cases/add-work-experience.usecase";
 import { ListWorkExperiencesUseCase } from "./use-cases/list-work-experiences.usecase";
@@ -24,7 +24,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule, TypeOrmModule.forFeature([WorkExperienceEntity])],
+  imports: [InfrastructureModule, TypeOrmModule.forFeature([WorkExperience])],
   providers: [WorkExperienceRepository, ...useCases],
   exports: [WorkExperienceRepository, ...useCases],
 })

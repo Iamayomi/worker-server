@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { ConversationEntity } from "./conversation.entity";
+import { Conversation } from "./conversation.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { Conversation } from "@/domain/chat/entities/conversation.entity";
+import { Conversation as DomainConversation } from "@/domain/chat/entities/conversation.entity";
 import { Collections } from "@/common";
 
 export interface ConversationListRow {
@@ -23,20 +23,22 @@ export interface ConversationListRow {
 }
 
 @Injectable()
-export class ConversationRepository extends TypeOrmBaseRepository<ConversationEntity> {
+export class ConversationRepository extends TypeOrmBaseRepository<Conversation> {
   constructor(
-    @InjectRepository(ConversationEntity)
-    private readonly convRepo: Repository<ConversationEntity>,
+    @InjectRepository(Conversation)
+    private readonly convRepo: Repository<Conversation>,
   ) {
     super(convRepo);
   }
 
-  async findByIdDomain(id: string): Promise<Conversation | null> {
+  async findByIdDomain(id: string): Promise<DomainConversation | null> {
     const entity = await this.findById(id);
     return entity ? this.toDomain(entity) : null;
   }
 
-  async createFromDomain(domain: Conversation): Promise<Conversation> {
+  async createFromDomain(
+    domain: DomainConversation,
+  ): Promise<DomainConversation> {
     const entity = await this.create(this.toPersistence(domain));
     return this.toDomain(entity);
   }
@@ -59,7 +61,7 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
     userA: string,
     userB: string,
     jobId?: string,
-  ): Promise<Conversation | null> {
+  ): Promise<DomainConversation | null> {
     const qb = this.convRepo
       .createQueryBuilder("c")
       .innerJoin(
@@ -182,7 +184,7 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
     return Number(row?.total ?? 0);
   }
 
-  toPersistence(domain: Conversation): Partial<ConversationEntity> {
+  toPersistence(domain: DomainConversation): Partial<Conversation> {
     const props = domain.snapshot();
     return {
       job_id: props.job_id,
@@ -192,8 +194,8 @@ export class ConversationRepository extends TypeOrmBaseRepository<ConversationEn
     };
   }
 
-  toDomain(entity: ConversationEntity): Conversation {
-    return Conversation.fromPersistence({
+  toDomain(entity: Conversation): DomainConversation {
+    return DomainConversation.fromPersistence({
       id: entity.id,
       job_id: entity.job_id,
       created_by: entity.created_by,

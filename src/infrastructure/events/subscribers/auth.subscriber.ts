@@ -17,7 +17,7 @@ import {
   UserActivatedEvent,
   EmailVerifiedEvent,
   PasswordResetEvent,
-} from "../event.interface";
+} from "../interface/event.interface";
 
 @Injectable()
 export class AuthSubscriber implements OnModuleInit {

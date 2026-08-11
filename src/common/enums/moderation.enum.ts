@@ -1,8 +1,7 @@
 export enum ContentType {
-  POST = "post",
+  ARTICLE = "article",
   PAGE = "page",
   MESSAGE = "message",
-  COMMENT = "comment",
 }
 
 export enum ModerationStatus {

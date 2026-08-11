@@ -1,15 +1,15 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from "typeorm";
 import { BaseEntity } from "../base";
 import { ApplicationStatus } from "@/common";
-import { JobEntity } from "../jobs/job.entity";
-import { TalentProfileEntity } from "../talent-profile/talent-profile.entity";
+import { Job } from "../jobs/job.entity";
+import { TalentProfile } from "../talent-profile/talent-profile.entity";
 
 @Entity("applications")
 @Unique(["job_id", "talent_profile_id"])
 @Index(["job_id", "talent_profile_id"])
 @Index(["status"])
 @Index(["talent_profile_id"])
-export class ApplicationEntity extends BaseEntity {
+export class Application extends BaseEntity {
   @Column({ name: "job_id", type: "uuid" })
   job_id!: string;
 
@@ -55,11 +55,11 @@ export class ApplicationEntity extends BaseEntity {
   @Column({ name: "rejection_reason", type: "text", nullable: true })
   rejection_reason?: string;
 
-  @ManyToOne(() => JobEntity)
+  @ManyToOne(() => Job, { onDelete: "CASCADE" })
   @JoinColumn({ name: "job_id" })
-  job?: JobEntity;
+  job?: Job;
 
-  @ManyToOne(() => TalentProfileEntity)
+  @ManyToOne(() => TalentProfile, { onDelete: "CASCADE" })
   @JoinColumn({ name: "talent_profile_id" })
-  talent_profile?: TalentProfileEntity;
+  talent_profile?: TalentProfile;
 }

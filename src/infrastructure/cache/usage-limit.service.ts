@@ -1,14 +1,9 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable } from "@nestjs/common";
 import { RedisCacheService } from "./redis-cache.service";
+import { UsageCheckResult } from "./interface/usage.interface";
 
-export interface UsageCheckResult {
-  allowed: boolean;
-  current: number;
-  limit: number;
-  remaining: number;
-  resetsAt: Date;
-}
+export { UsageCheckResult } from "./interface/usage.interface";
 
 @Injectable()
 export class UsageLimitService {

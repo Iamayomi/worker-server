@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { TypeOrmBaseRepository } from "../base";
-import { GoogleCalendarTokenEntity } from "./google-calendar-token.entity";
+import { GoogleCalendarToken } from "./google-calendar-token.entity";
 
 export interface GoogleCalendarTokenData {
   googleEmail?: string;
@@ -13,24 +13,22 @@ export interface GoogleCalendarTokenData {
 }
 
 @Injectable()
-export class GoogleCalendarTokenRepository extends TypeOrmBaseRepository<GoogleCalendarTokenEntity> {
+export class GoogleCalendarTokenRepository extends TypeOrmBaseRepository<GoogleCalendarToken> {
   constructor(
-    @InjectRepository(GoogleCalendarTokenEntity)
-    private readonly tokenRepo: Repository<GoogleCalendarTokenEntity>,
+    @InjectRepository(GoogleCalendarToken)
+    private readonly tokenRepo: Repository<GoogleCalendarToken>,
   ) {
     super(tokenRepo);
   }
 
-  async findByUserId(
-    userId: string,
-  ): Promise<GoogleCalendarTokenEntity | null> {
+  async findByUserId(userId: string): Promise<GoogleCalendarToken | null> {
     return this.findOne({ user_id: userId });
   }
 
   async upsertForUser(
     userId: string,
     data: GoogleCalendarTokenData,
-  ): Promise<GoogleCalendarTokenEntity> {
+  ): Promise<GoogleCalendarToken> {
     const existing = await this.findByUserId(userId);
     if (existing) {
       Object.assign(existing, {

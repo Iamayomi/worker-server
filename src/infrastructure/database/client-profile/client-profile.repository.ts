@@ -1,20 +1,20 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
-import { ClientProfileEntity } from "./client-profile.entity";
-import { ClientProfile } from "@/domain/client-profile/entities/client-profile.entity";
+import { ClientProfile } from "./client-profile.entity";
+import { ClientProfile as DomainClientProfile } from "@/domain/client-profile/entities/client-profile.entity";
 import { TypeOrmBaseRepository } from "../base";
 
 @Injectable()
-export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfileEntity> {
+export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile> {
   constructor(
-    @InjectRepository(ClientProfileEntity)
-    private readonly clientProfileRepository: Repository<ClientProfileEntity>,
+    @InjectRepository(ClientProfile)
+    private readonly clientProfileRepository: Repository<ClientProfile>,
   ) {
     super(clientProfileRepository);
   }
 
-  toPersistence(domain: ClientProfile): Partial<ClientProfileEntity> {
+  toPersistence(domain: DomainClientProfile): Partial<ClientProfile> {
     const props = domain.snapshot();
     return {
       user_id: props.user_id,
@@ -32,14 +32,14 @@ export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile
     };
   }
 
-  async findByUserId(userId: string): Promise<ClientProfile | null> {
+  async findByUserId(userId: string): Promise<DomainClientProfile | null> {
     const entity = await this.clientProfileRepository.findOne({
       where: { user_id: userId },
     });
     return entity ? this.toDomain(entity) : null;
   }
 
-  async findByIds(ids: string[]): Promise<ClientProfileEntity[]> {
+  async findByIds(ids: string[]): Promise<ClientProfile[]> {
     if (ids.length === 0) return [];
     return this.clientProfileRepository.find({
       where: { id: In(ids) },
@@ -49,7 +49,7 @@ export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile
   async searchByCompanyName(
     query: string,
     limit: number,
-  ): Promise<ClientProfile[]> {
+  ): Promise<DomainClientProfile[]> {
     const entities = await this.clientProfileRepository
       .createQueryBuilder("cp")
       .where("cp.company_name ILIKE :q", { q: `%${query}%` })
@@ -59,7 +59,7 @@ export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile
     return entities.map(entity => this.toDomain(entity));
   }
 
-  async save(profile: ClientProfile): Promise<ClientProfile> {
+  async save(profile: DomainClientProfile): Promise<DomainClientProfile> {
     const props = profile.snapshot();
     const entity = await this.clientProfileRepository.findOne({
       where: { id: props.id },
@@ -70,8 +70,8 @@ export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile
     return this.toDomain(saved);
   }
 
-  toDomain(entity: ClientProfileEntity): ClientProfile {
-    return ClientProfile.fromPersistence({
+  toDomain(entity: ClientProfile): DomainClientProfile {
+    return DomainClientProfile.fromPersistence({
       id: entity.id,
       user_id: entity.user_id,
       company_name: entity.company_name,
