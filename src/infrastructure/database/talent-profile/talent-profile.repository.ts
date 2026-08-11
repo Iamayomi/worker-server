@@ -1,21 +1,21 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
-import { TalentProfileEntity } from "./talent-profile.entity";
-import { TalentProfile } from "@/domain/talent-profile/entities/talent-profile.entity";
+import { TalentProfile } from "./talent-profile.entity";
+import { TalentProfile as DomainTalentProfile } from "@/domain/talent-profile/entities/talent-profile.entity";
 import { TypeOrmBaseRepository } from "../base";
 import { ProfileVisibility } from "@/common";
 
 @Injectable()
-export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfileEntity> {
+export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile> {
   constructor(
-    @InjectRepository(TalentProfileEntity)
-    private readonly talentProfileRepository: Repository<TalentProfileEntity>,
+    @InjectRepository(TalentProfile)
+    private readonly talentProfileRepository: Repository<TalentProfile>,
   ) {
     super(talentProfileRepository);
   }
 
-  toPersistence(domain: TalentProfile): Partial<TalentProfileEntity> {
+  toPersistence(domain: DomainTalentProfile): Partial<TalentProfile> {
     const props = domain.snapshot();
     return {
       user_id: props.user_id,
@@ -39,21 +39,24 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     };
   }
 
-  async findByUserId(userId: string): Promise<TalentProfile | null> {
+  async findByUserId(userId: string): Promise<DomainTalentProfile | null> {
     const entity = await this.talentProfileRepository.findOne({
       where: { user_id: userId },
     });
     return entity ? this.toDomain(entity) : null;
   }
 
-  async findByIds(ids: string[]): Promise<TalentProfileEntity[]> {
+  async findByIds(ids: string[]): Promise<TalentProfile[]> {
     if (ids.length === 0) return [];
     return this.talentProfileRepository.find({
       where: { id: In(ids) },
     });
   }
 
-  async searchByName(query: string, limit: number): Promise<TalentProfile[]> {
+  async searchByName(
+    query: string,
+    limit: number,
+  ): Promise<DomainTalentProfile[]> {
     const entities = await this.talentProfileRepository
       .createQueryBuilder("tp")
       .where("tp.first_name ILIKE :q", { q: `%${query}%` })
@@ -67,7 +70,7 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     return entities.map(entity => this.toDomain(entity));
   }
 
-  async save(profile: TalentProfile): Promise<TalentProfile> {
+  async save(profile: DomainTalentProfile): Promise<DomainTalentProfile> {
     const props = profile.snapshot();
     const entity = await this.talentProfileRepository.findOne({
       where: { id: props.id },
@@ -78,8 +81,8 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     return this.toDomain(saved);
   }
 
-  toDomain(entity: TalentProfileEntity): TalentProfile {
-    return TalentProfile.fromPersistence({
+  toDomain(entity: TalentProfile): DomainTalentProfile {
+    return DomainTalentProfile.fromPersistence({
       id: entity.id,
       user_id: entity.user_id,
       first_name: entity.first_name,

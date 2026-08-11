@@ -1,11 +1,11 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base";
 import { Collections, InterviewEventType, InterviewStatus } from "@/common";
-import { InterviewEntity } from "./interview.entity";
+import { Interview } from "./interview.entity";
 
 @Entity(Collections.INTERVIEW_EVENTS)
 @Index(["interview_id", "created_at"])
-export class InterviewEventEntity extends BaseEntity {
+export class InterviewEvent extends BaseEntity {
   @Column({ name: "interview_id", type: "uuid" })
   interview_id!: string;
 
@@ -37,7 +37,7 @@ export class InterviewEventEntity extends BaseEntity {
   @Column({ type: "text", nullable: true })
   note?: string;
 
-  @ManyToOne(() => InterviewEntity, { onDelete: "CASCADE" })
+  @ManyToOne(() => Interview, { onDelete: "CASCADE" })
   @JoinColumn({ name: "interview_id" })
-  interview?: InterviewEntity;
+  interview?: Interview;
 }

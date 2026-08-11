@@ -2,28 +2,28 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
 import {
-  UserReportEntity,
-  UserBlockEntity,
+  UserReport,
+  UserBlock,
   UserReportRepository,
   UserBlockRepository,
 } from "@/infrastructure/database/safety";
 import {
-  AuditLogEntity,
+  AuditLog,
   AuditLogRepository,
 } from "@/infrastructure/database/audit";
 import {
-  ContentReportEntity,
+  ContentReport,
   ContentReportRepository,
 } from "@/infrastructure/database/content-report";
 import {
-  AccountLinkEntity,
+  AccountLink,
   AccountLinkRepository,
 } from "@/infrastructure/database/account-link";
 import {
-  FraudSignalEntity,
+  FraudSignal,
   FraudSignalRepository,
 } from "@/infrastructure/database/fraud-signal";
-import { PostRepository } from "@/infrastructure/database/content/post.repository";
+import { ArticleRepository } from "@/infrastructure/database/content/article.repository";
 import { PageRepository } from "@/infrastructure/database/content/page.repository";
 import { MessageRepository } from "@/infrastructure/database/chat/message.repository";
 import { CreateReportUseCase } from "./use-cases/create-report.usecase";
@@ -74,12 +74,12 @@ const useCases = [
   imports: [
     InfrastructureModule,
     TypeOrmModule.forFeature([
-      UserReportEntity,
-      UserBlockEntity,
-      AuditLogEntity,
-      ContentReportEntity,
-      AccountLinkEntity,
-      FraudSignalEntity,
+      UserReport,
+      UserBlock,
+      AuditLog,
+      ContentReport,
+      AccountLink,
+      FraudSignal,
     ]),
   ],
   providers: [
@@ -90,7 +90,7 @@ const useCases = [
     ContentReportRepository,
     AccountLinkRepository,
     FraudSignalRepository,
-    PostRepository,
+    ArticleRepository,
     PageRepository,
     MessageRepository,
   ],
@@ -102,7 +102,7 @@ const useCases = [
     ContentReportRepository,
     AccountLinkRepository,
     FraudSignalRepository,
-    PostRepository,
+    ArticleRepository,
     PageRepository,
     MessageRepository,
   ],

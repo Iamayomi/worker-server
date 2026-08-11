@@ -1,17 +1,22 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base";
 import { Collections } from "@/common";
-import { ConversationEntity } from "./conversation.entity";
+import { Conversation } from "./conversation.entity";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.MESSAGES)
 @Index(["conversation_id", "created_at"])
 @Index(["sender_id"])
-export class MessageEntity extends BaseEntity {
+export class Message extends BaseEntity {
   @Column({ name: "conversation_id", type: "uuid" })
   conversation_id!: string;
 
   @Column({ name: "sender_id", type: "uuid" })
   sender_id!: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "sender_id" })
+  sender: User;
 
   @Column({ type: "text" })
   body!: string;
@@ -51,7 +56,7 @@ export class MessageEntity extends BaseEntity {
   })
   attachment_type?: string | null;
 
-  @ManyToOne(() => ConversationEntity, { onDelete: "CASCADE" })
+  @ManyToOne(() => Conversation, { onDelete: "CASCADE" })
   @JoinColumn({ name: "conversation_id" })
-  conversation?: ConversationEntity;
+  conversation?: Conversation;
 }

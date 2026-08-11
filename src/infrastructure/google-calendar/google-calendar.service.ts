@@ -6,28 +6,12 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EnvironmentConfig } from "@/config";
 import { EncryptionUtil } from "@/common/utils/encryption.utils";
 import { GoogleCalendarTokenRepository } from "@/infrastructure/database/google-calendar/google-calendar-token.repository";
-
-export interface GoogleCalendarConnection {
-  connected: boolean;
-  googleEmail?: string;
-  scopes?: string[];
-}
-
-export interface GoogleMeetEventInput {
-  userId: string;
-  summary: string;
-  description?: string;
-  startTime: Date;
-  endTime: Date;
-  timezone: string;
-  attendees?: Array<{ email: string; displayName?: string }>;
-}
-
-export interface GoogleMeetEventResult {
-  eventId: string;
-  hangoutLink: string;
-  htmlLink: string;
-}
+import {
+  GoogleCalendarConnection,
+  GoogleMeetEventInput,
+  GoogleMeetEventResult,
+  IGoogleCalendarService,
+} from "./interface/google-calendar.interface";
 
 const CALENDAR_API_BASE = "https://www.googleapis.com/calendar/v3";
 
@@ -39,7 +23,7 @@ const CALENDAR_API_BASE = "https://www.googleapis.com/calendar/v3";
  * (`conferenceDataVersion=1`) via the Calendar v3 REST API.
  */
 @Injectable()
-export class GoogleCalendarService {
+export class GoogleCalendarService implements IGoogleCalendarService {
   private readonly logger = new StructuredLogger(GoogleCalendarService.name);
   private readonly clientId: string;
   private readonly clientSecret: string;

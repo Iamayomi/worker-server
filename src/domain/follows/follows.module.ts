@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
 import {
-  UserFollowEntity,
+  UserFollow,
   FollowRepository,
 } from "@/infrastructure/database/follows";
 import {
@@ -24,7 +24,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule, TypeOrmModule.forFeature([UserFollowEntity])],
+  imports: [InfrastructureModule, TypeOrmModule.forFeature([UserFollow])],
   providers: [...useCases, FollowRepository],
   exports: [...useCases, FollowRepository],
 })

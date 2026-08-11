@@ -1,12 +1,7 @@
-import {
-  Entity,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  Index,
-  PrimaryGeneratedColumn,
-} from "typeorm";
+import { Entity, Column, Index, ManyToOne, JoinColumn } from "typeorm";
 import { Collections } from "@/common";
+import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 export enum DevicePlatform {
   IOS = "ios",
@@ -17,13 +12,14 @@ export enum DevicePlatform {
 @Entity(Collections.DEVICE_TOKENS)
 @Index(["user_id", "platform"])
 @Index(["token"], { unique: true })
-export class DeviceTokenEntity {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+export class DeviceToken extends BaseEntity {
   @Column({ type: "uuid" })
   @Index()
   user_id: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({ type: "varchar", length: 512 })
   token: string;
@@ -33,10 +29,4 @@ export class DeviceTokenEntity {
 
   @Column({ type: "boolean", default: true })
   is_active: boolean;
-
-  @CreateDateColumn({ type: "timestamptz" })
-  created_at: Date;
-
-  @UpdateDateColumn({ type: "timestamptz" })
-  updated_at: Date;
 }

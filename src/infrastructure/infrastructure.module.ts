@@ -16,7 +16,8 @@ import { DatabaseModule } from "./database";
 import { ResendModule } from "./resend/resend.module";
 import { QueueModule } from "./queue/queue.module";
 import { SeedModule } from "./seed/seed.module";
-import { GoogleCalendarService } from "./google-calendar/google-calendar.service";
+import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
+import { GoogleOauthModule } from "./google-oauth/google-oauth.module";
 
 @Module({
   imports: [
@@ -35,6 +36,8 @@ import { GoogleCalendarService } from "./google-calendar/google-calendar.service
 
     CacheModule,
     CloudinaryModule,
+    GoogleOauthModule,
+    GoogleCalendarModule,
     ResendModule,
     QueueModule,
   ],
@@ -46,7 +49,6 @@ import { GoogleCalendarService } from "./google-calendar/google-calendar.service
     WsJwtGuard,
     WsRateLimitGuard,
     PasswordUtils,
-    GoogleCalendarService,
   ],
   exports: [
     DatabaseModule,
@@ -57,10 +59,11 @@ import { GoogleCalendarService } from "./google-calendar/google-calendar.service
     WsJwtGuard,
     WsRateLimitGuard,
     PasswordUtils,
-    GoogleCalendarService,
     JwtModule,
     CacheModule,
     CloudinaryModule,
+    GoogleOauthModule,
+    GoogleCalendarModule,
     ResendModule,
     QueueModule,
     SeedModule,

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { FraudSignalEntity } from "./fraud-signal.entity";
+import { FraudSignal } from "./fraud-signal.entity";
 import { FraudSignal as DomainFraudSignal } from "@/domain/safety/entities/fraud-signal.entity";
 import { FraudSignalData } from "@/domain/safety/interface/fraud.interface";
 import { TypeOrmBaseRepository } from "../base";
@@ -15,10 +15,10 @@ export interface ListFraudSignalsFilters {
 }
 
 @Injectable()
-export class FraudSignalRepository extends TypeOrmBaseRepository<FraudSignalEntity> {
+export class FraudSignalRepository extends TypeOrmBaseRepository<FraudSignal> {
   constructor(
-    @InjectRepository(FraudSignalEntity)
-    private readonly signalRepository: Repository<FraudSignalEntity>,
+    @InjectRepository(FraudSignal)
+    private readonly signalRepository: Repository<FraudSignal>,
   ) {
     super(signalRepository);
   }
@@ -47,7 +47,7 @@ export class FraudSignalRepository extends TypeOrmBaseRepository<FraudSignalEnti
     return this.toDomain(saved);
   }
 
-  toPersistence(signal: DomainFraudSignal): Partial<FraudSignalEntity> {
+  toPersistence(signal: DomainFraudSignal): Partial<FraudSignal> {
     const props = signal.snapshot();
     return {
       user_id: props.user_id,
@@ -162,7 +162,7 @@ export class FraudSignalRepository extends TypeOrmBaseRepository<FraudSignalEnti
     return { signals: rows as FraudSignalData[], total, byStatus, bySeverity };
   }
 
-  toDomain(entity: FraudSignalEntity): DomainFraudSignal {
+  toDomain(entity: FraudSignal): DomainFraudSignal {
     return DomainFraudSignal.fromPersistence({
       id: entity.id,
       user_id: entity.user_id,

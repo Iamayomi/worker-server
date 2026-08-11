@@ -4,11 +4,11 @@ import { BullModule } from "@nestjs/bullmq";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
 import { QueueName } from "@/common";
 import {
-  AnalyticsEventEntity,
+  AnalyticsEvent,
   AnalyticsEventRepository,
 } from "@/infrastructure/database/analytics";
 import {
-  HireRatingEntity,
+  HireRating,
   HireRatingRepository,
 } from "@/infrastructure/database/hire-rating";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
@@ -39,7 +39,7 @@ const useCases = [
 @Module({
   imports: [
     InfrastructureModule,
-    TypeOrmModule.forFeature([AnalyticsEventEntity, HireRatingEntity]),
+    TypeOrmModule.forFeature([AnalyticsEvent, HireRating]),
     BullModule.registerQueue({
       name: QueueName.ANALYTICS,
       defaultJobOptions: {

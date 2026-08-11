@@ -1,15 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { SavedJobEntity } from "./saved-job.entity";
+import { SavedJob } from "./saved-job.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { SavedJob } from "@/domain/saved-jobs/entities/saved-job.entity";
+import { SavedJob as DomainSavedJob } from "@/domain/saved-jobs/entities/saved-job.entity";
 
 @Injectable()
-export class SavedJobRepository extends TypeOrmBaseRepository<SavedJobEntity> {
+export class SavedJobRepository extends TypeOrmBaseRepository<SavedJob> {
   constructor(
-    @InjectRepository(SavedJobEntity)
-    private readonly savedRepo: Repository<SavedJobEntity>,
+    @InjectRepository(SavedJob)
+    private readonly savedRepo: Repository<SavedJob>,
   ) {
     super(savedRepo);
   }
@@ -17,14 +17,14 @@ export class SavedJobRepository extends TypeOrmBaseRepository<SavedJobEntity> {
   async findByTalentAndJob(
     talentProfileId: string,
     jobId: string,
-  ): Promise<SavedJob | null> {
+  ): Promise<DomainSavedJob | null> {
     const entity = await this.savedRepo.findOne({
       where: { talent_profile_id: talentProfileId, job_id: jobId },
     });
     return entity ? this.toDomain(entity) : null;
   }
 
-  async createFromDomain(domain: SavedJob): Promise<SavedJob> {
+  async createFromDomain(domain: DomainSavedJob): Promise<DomainSavedJob> {
     const entity = await this.create(this.toPersistence(domain));
     return this.toDomain(entity);
   }
@@ -44,7 +44,7 @@ export class SavedJobRepository extends TypeOrmBaseRepository<SavedJobEntity> {
     talentProfileId: string,
     page: number,
     limit: number,
-  ): Promise<{ items: SavedJobEntity[]; total: number }> {
+  ): Promise<{ items: SavedJob[]; total: number }> {
     const qb = this.savedRepo
       .createQueryBuilder("sj")
       .where("sj.talent_profile_id = :talentProfileId", { talentProfileId })
@@ -71,7 +71,7 @@ export class SavedJobRepository extends TypeOrmBaseRepository<SavedJobEntity> {
     return rows.map(row => row.jobId);
   }
 
-  toPersistence(domain: SavedJob): Partial<SavedJobEntity> {
+  toPersistence(domain: DomainSavedJob): Partial<SavedJob> {
     const props = domain.snapshot();
     return {
       talent_profile_id: props.talent_profile_id,
@@ -79,8 +79,8 @@ export class SavedJobRepository extends TypeOrmBaseRepository<SavedJobEntity> {
     };
   }
 
-  toDomain(entity: SavedJobEntity): SavedJob {
-    return SavedJob.fromPersistence({
+  toDomain(entity: SavedJob): DomainSavedJob {
+    return DomainSavedJob.fromPersistence({
       id: entity.id,
       talent_profile_id: entity.talent_profile_id,
       job_id: entity.job_id,

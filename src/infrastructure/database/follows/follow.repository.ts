@@ -1,16 +1,16 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { UserFollowEntity } from "./follow.entity";
+import { UserFollow } from "./follow.entity";
 import { Follow as DomainFollow } from "@/domain/follows/entities/follow.entity";
 import { FollowUserData } from "@/domain/follows/interface/follows.interface";
 import { TypeOrmBaseRepository } from "../base";
 
 @Injectable()
-export class FollowRepository extends TypeOrmBaseRepository<UserFollowEntity> {
+export class FollowRepository extends TypeOrmBaseRepository<UserFollow> {
   constructor(
-    @InjectRepository(UserFollowEntity)
-    private readonly followRepository: Repository<UserFollowEntity>,
+    @InjectRepository(UserFollow)
+    private readonly followRepository: Repository<UserFollow>,
   ) {
     super(followRepository);
   }
@@ -164,7 +164,7 @@ export class FollowRepository extends TypeOrmBaseRepository<UserFollowEntity> {
     };
   }
 
-  toDomain(entity: UserFollowEntity): DomainFollow {
+  toDomain(entity: UserFollow): DomainFollow {
     return DomainFollow.fromPersistence({
       id: entity.id,
       follower_id: entity.follower_id,

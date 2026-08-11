@@ -1,17 +1,12 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  Index,
-} from "typeorm";
+import { Entity, Column, Index, ManyToOne, JoinColumn } from "typeorm";
 import {
   Collections,
   FraudSeverity,
   FraudSignalStatus,
   FraudSignalType,
 } from "@/common";
+import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.FRAUD_SIGNALS)
 @Index(["user_id"])
@@ -19,12 +14,13 @@ import {
 @Index(["severity"])
 @Index(["status"])
 @Index(["created_at"])
-export class FraudSignalEntity {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+export class FraudSignal extends BaseEntity {
   @Column({ type: "uuid" })
   user_id: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({ type: "varchar", length: 50 })
   signal_type: FraudSignalType;
@@ -54,12 +50,10 @@ export class FraudSignalEntity {
   @Column({ type: "uuid", nullable: true })
   reviewed_by: string | null;
 
+  @ManyToOne(() => User, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "reviewed_by" })
+  reviewer: User;
+
   @Column({ type: "timestamptz", nullable: true })
   reviewed_at: Date | null;
-
-  @CreateDateColumn({ type: "timestamptz" })
-  created_at: Date;
-
-  @UpdateDateColumn({ type: "timestamptz" })
-  updated_at: Date;
 }

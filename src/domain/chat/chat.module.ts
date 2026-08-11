@@ -3,9 +3,9 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
 import { ChatGatewayModule } from "@/infrastructure/chat/chat-gateway.module";
 import {
-  ConversationEntity,
-  ConversationParticipantEntity,
-  MessageEntity,
+  Conversation,
+  ConversationParticipant,
+  Message,
   ConversationRepository,
   ConversationParticipantRepository,
   MessageRepository,
@@ -25,9 +25,9 @@ import { SearchPeopleUseCase } from "./use-cases/search-people.usecase";
     InfrastructureModule,
     ChatGatewayModule,
     TypeOrmModule.forFeature([
-      ConversationEntity,
-      ConversationParticipantEntity,
-      MessageEntity,
+      Conversation,
+      ConversationParticipant,
+      Message,
     ]),
   ],
   providers: [

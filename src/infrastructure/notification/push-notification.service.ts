@@ -5,13 +5,9 @@ import { DeviceTokenRepository } from "../database/device-token/device-token.rep
 import { EnvironmentConfig } from "@/config";
 import { initializeApp, cert } from "firebase-admin";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
+import { PushNotificationPayload } from "./interface/notification.interface";
 
-export interface PushNotificationPayload {
-  userId: string;
-  title: string;
-  body: string;
-  data?: Record<string, unknown>;
-}
+export { PushNotificationPayload } from "./interface/notification.interface";
 
 @Injectable()
 export class PushNotificationService implements OnModuleInit {

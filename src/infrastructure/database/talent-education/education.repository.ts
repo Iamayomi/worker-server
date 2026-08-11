@@ -1,22 +1,20 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { EducationEntity } from "./education.entity";
+import { Education } from "./education.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { Education } from "@/domain/talent-education/entities/education.entity";
+import { Education as DomainEducation } from "@/domain/talent-education/entities/education.entity";
 
 @Injectable()
-export class EducationRepository extends TypeOrmBaseRepository<EducationEntity> {
+export class EducationRepository extends TypeOrmBaseRepository<Education> {
   constructor(
-    @InjectRepository(EducationEntity)
-    private readonly eduRepo: Repository<EducationEntity>,
+    @InjectRepository(Education)
+    private readonly eduRepo: Repository<Education>,
   ) {
     super(eduRepo);
   }
 
-  async listByTalentProfile(
-    talentProfileId: string,
-  ): Promise<EducationEntity[]> {
+  async listByTalentProfile(talentProfileId: string): Promise<Education[]> {
     return this.eduRepo
       .createQueryBuilder("e")
       .where("e.talent_profile_id = :talentProfileId", { talentProfileId })
@@ -25,7 +23,7 @@ export class EducationRepository extends TypeOrmBaseRepository<EducationEntity> 
       .getMany();
   }
 
-  toPersistence(domain: Education): Partial<EducationEntity> {
+  toPersistence(domain: DomainEducation): Partial<Education> {
     const props = domain.snapshot();
     return {
       talent_profile_id: props.talent_id,
@@ -40,8 +38,8 @@ export class EducationRepository extends TypeOrmBaseRepository<EducationEntity> 
     };
   }
 
-  toDomain(entity: EducationEntity): Education {
-    return Education.fromPersistence({
+  toDomain(entity: Education): DomainEducation {
+    return DomainEducation.fromPersistence({
       id: entity.id,
       talent_id: entity.talent_profile_id,
       institution: entity.institution,

@@ -1,17 +1,17 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { AccountLinkEntity } from "./account-link.entity";
+import { AccountLink } from "./account-link.entity";
 import { AccountLink as DomainAccountLink } from "@/domain/safety/entities/account-link.entity";
 import { DuplicateGroupData } from "@/domain/safety/interface/duplicate.interface";
 import { TypeOrmBaseRepository } from "../base";
 import { AccountLinkType } from "@/common";
 
 @Injectable()
-export class AccountLinkRepository extends TypeOrmBaseRepository<AccountLinkEntity> {
+export class AccountLinkRepository extends TypeOrmBaseRepository<AccountLink> {
   constructor(
-    @InjectRepository(AccountLinkEntity)
-    private readonly linkRepository: Repository<AccountLinkEntity>,
+    @InjectRepository(AccountLink)
+    private readonly linkRepository: Repository<AccountLink>,
   ) {
     super(linkRepository);
   }
@@ -20,7 +20,7 @@ export class AccountLinkRepository extends TypeOrmBaseRepository<AccountLinkEnti
     userId: string,
     linkType: AccountLinkType,
     linkValue: string,
-  ): Promise<AccountLinkEntity | null> {
+  ): Promise<AccountLink | null> {
     return this.linkRepository.findOne({
       where: { user_id: userId, link_type: linkType, link_value: linkValue },
     });
@@ -161,7 +161,7 @@ export class AccountLinkRepository extends TypeOrmBaseRepository<AccountLinkEnti
     return { groups, total };
   }
 
-  toDomain(entity: AccountLinkEntity): DomainAccountLink {
+  toDomain(entity: AccountLink): DomainAccountLink {
     return DomainAccountLink.fromPersistence({
       id: entity.id,
       user_id: entity.user_id,

@@ -1,22 +1,11 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  DeleteDateColumn,
-  Unique,
-  Index,
-} from "typeorm";
+import { Entity, Column, Unique, Index, ManyToOne, JoinColumn } from "typeorm";
 import { Collections, UserRole, UserStatus, AccountType } from "@/common";
+import { BaseEntity } from "../base";
 
 @Entity(Collections.USERS)
 @Unique(["email"])
 @Index(["email"])
-export class User {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+export class User extends BaseEntity {
   @Column({ type: "varchar", length: 255 })
   email: string;
 
@@ -55,6 +44,10 @@ export class User {
   @Column({ type: "uuid", nullable: true })
   invited_by: string;
 
+  @ManyToOne(() => User, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "invited_by" })
+  inviter: User;
+
   @Column({ type: "timestamp", nullable: true })
   invited_at: Date;
 
@@ -69,13 +62,4 @@ export class User {
 
   @Column({ type: "varchar", length: 2048, nullable: true })
   avatar_url: string | null;
-
-  @CreateDateColumn({ type: "timestamptz" })
-  created_at: Date;
-
-  @UpdateDateColumn({ type: "timestamptz" })
-  updated_at: Date;
-
-  @DeleteDateColumn({ type: "timestamptz", nullable: true })
-  deleted_at: Date;
 }

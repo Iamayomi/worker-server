@@ -1,12 +1,7 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  Index,
-} from "typeorm";
+import { Entity, Column, Index, ManyToOne, JoinColumn } from "typeorm";
 import { Collections } from "@/common";
+import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 export enum NotificationType {
   EMAIL = "email",
@@ -31,20 +26,20 @@ export enum NotificationCategory {
   CHAT = "chat",
   FOLLOW = "follow",
   INTERVIEW = "interview",
-  COMMUNITY = "community",
 }
 
 @Entity(Collections.NOTIFICATIONS)
-@Index(["userId", "status"])
-@Index(["userId", "createdAt"])
+@Index(["user_id", "status"])
+@Index(["user_id", "created_at"])
 @Index(["type", "status"])
-export class Notification {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+export class Notification extends BaseEntity {
   @Column({ type: "uuid" })
   @Index()
-  userId: string;
+  user_id: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({ type: "enum", enum: NotificationType })
   type: NotificationType;
@@ -66,23 +61,17 @@ export class Notification {
   status: NotificationStatus;
 
   @Column({ type: "varchar", length: 255, nullable: true })
-  emailId: string; // Resend email ID
+  email_id: string | null; // Resend email ID
 
   @Column({ type: "varchar", length: 255, nullable: true })
-  templateName: string;
+  template_name: string | null;
 
   @Column({ type: "jsonb", nullable: true })
-  metadata: Record<string, any>;
+  metadata: Record<string, any> | null;
 
   @Column({ type: "timestamptz", nullable: true })
-  sentAt: Date;
+  sent_at: Date | null;
 
   @Column({ type: "timestamptz", nullable: true })
-  readAt: Date;
-
-  @CreateDateColumn({ type: "timestamptz" })
-  createdAt: Date;
-
-  @UpdateDateColumn({ type: "timestamptz" })
-  updatedAt: Date;
+  read_at: Date | null;
 }

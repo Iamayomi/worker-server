@@ -8,4 +8,4 @@ export * from "./guards/ws-jwt.guard";
 export * from "./jwt/jwt-validation.service";
 export * from "./jwt/jwt-generation.service";
 export * from "./session/session.service";
-export * from "./types/jwt-payload.interface";
+export * from "./interface/jwt-payload.interface";

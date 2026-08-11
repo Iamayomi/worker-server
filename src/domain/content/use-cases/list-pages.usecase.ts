@@ -5,13 +5,13 @@ import { PageRepository } from "@/infrastructure/database/content/page.repositor
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ListPagesData } from "../interface/page.interface";
-import { PostStatus } from "@/common";
+import { ContentStatus } from "@/common";
 
 export interface ListPagesInput {
   page?: number;
   limit?: number;
   sort?: "newest" | "oldest";
-  status?: PostStatus;
+  status?: ContentStatus;
 }
 
 @Injectable()

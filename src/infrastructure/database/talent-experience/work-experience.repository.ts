@@ -1,22 +1,22 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { WorkExperienceEntity } from "./work-experience.entity";
+import { WorkExperience } from "./work-experience.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { WorkExperience } from "@/domain/talent-experience/entities/work-experience.entity";
+import { WorkExperience as DomainWorkExperience } from "@/domain/talent-experience/entities/work-experience.entity";
 
 @Injectable()
-export class WorkExperienceRepository extends TypeOrmBaseRepository<WorkExperienceEntity> {
+export class WorkExperienceRepository extends TypeOrmBaseRepository<WorkExperience> {
   constructor(
-    @InjectRepository(WorkExperienceEntity)
-    private readonly workRepo: Repository<WorkExperienceEntity>,
+    @InjectRepository(WorkExperience)
+    private readonly workRepo: Repository<WorkExperience>,
   ) {
     super(workRepo);
   }
 
   async listByTalentProfile(
     talentProfileId: string,
-  ): Promise<WorkExperienceEntity[]> {
+  ): Promise<WorkExperience[]> {
     return this.workRepo
       .createQueryBuilder("we")
       .where("we.talent_profile_id = :talentProfileId", { talentProfileId })
@@ -25,7 +25,7 @@ export class WorkExperienceRepository extends TypeOrmBaseRepository<WorkExperien
       .getMany();
   }
 
-  toPersistence(domain: WorkExperience): Partial<WorkExperienceEntity> {
+  toPersistence(domain: DomainWorkExperience): Partial<WorkExperience> {
     const props = domain.snapshot();
     return {
       talent_profile_id: props.talent_id,
@@ -38,8 +38,8 @@ export class WorkExperienceRepository extends TypeOrmBaseRepository<WorkExperien
     };
   }
 
-  toDomain(entity: WorkExperienceEntity): WorkExperience {
-    return WorkExperience.fromPersistence({
+  toDomain(entity: WorkExperience): DomainWorkExperience {
+    return DomainWorkExperience.fromPersistence({
       id: entity.id,
       talent_id: entity.talent_profile_id,
       company_name: entity.company_name,

@@ -10,32 +10,12 @@ import {
   IVirusScanner,
   VIRUS_SCANNER,
 } from "@/common";
+import {
+  FileUploadJobData,
+  FileUploadResult,
+} from "./interface/file-upload.interface";
 
-export interface FileUploadJobData {
-  file: {
-    fieldname: string;
-    originalname: string;
-    encoding: string;
-    mimetype: string;
-    size: number;
-    buffer: string;
-  };
-  folder: string;
-  userId: string;
-  allowPdf?: boolean;
-  allowImage?: boolean;
-  maxSizeBytes?: number;
-}
-
-export interface FileUploadResult {
-  success: boolean;
-  url?: string;
-  publicId?: string;
-  format?: string;
-  resourceType?: string;
-  size?: number;
-  error?: string;
-}
+export { FileUploadJobData, FileUploadResult } from "./interface/file-upload.interface";
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",

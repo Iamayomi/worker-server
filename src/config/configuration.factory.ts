@@ -94,6 +94,9 @@ export const configurationFactory = (): EnvironmentConfig => {
     idle_timeout_ms: parseNumber(process.env.DB_IDLE_TIMEOUT_MS, 30000),
     ssl: process.env.DB_SSL === "true" || process.env.DB_SSL === "1",
     ssl_reject_unauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false",
+    synchronize:
+      process.env.DB_SYNCHRONIZE === "true" ||
+      process.env.DB_SYNCHRONIZE === "1",
   };
 
   // Cloudinary Configuration

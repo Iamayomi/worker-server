@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { ContentReportRepository } from "@/infrastructure/database/content-report/content-report.repository";
-import { PostRepository } from "@/infrastructure/database/content/post.repository";
+import { ArticleRepository } from "@/infrastructure/database/content/article.repository";
 import { PageRepository } from "@/infrastructure/database/content/page.repository";
 import { MessageRepository } from "@/infrastructure/database/chat/message.repository";
 import { AuditLogRepository } from "@/infrastructure/database/audit/audit-log.repository";
@@ -40,7 +40,7 @@ export class ReviewContentReportUseCase {
 
   constructor(
     private readonly reportRepo: ContentReportRepository,
-    private readonly postRepo: PostRepository,
+    private readonly articleRepo: ArticleRepository,
     private readonly pageRepo: PageRepository,
     private readonly messageRepo: MessageRepository,
     private readonly auditRepo: AuditLogRepository,
@@ -131,8 +131,8 @@ export class ReviewContentReportUseCase {
     targetId: string,
   ): Promise<boolean> {
     switch (targetType) {
-      case ContentType.POST:
-        return this.postRepo.softDeleteById(targetId);
+      case ContentType.ARTICLE:
+        return this.articleRepo.softDeleteById(targetId);
       case ContentType.PAGE:
         return this.pageRepo.softDeleteById(targetId);
       case ContentType.MESSAGE:

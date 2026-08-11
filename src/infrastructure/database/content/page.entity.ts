@@ -1,5 +1,5 @@
 import { Entity, Column, Unique, Index } from "typeorm";
-import { Collections, PostStatus } from "@/common";
+import { Collections, ContentStatus } from "@/common";
 import { BaseEntity } from "../base";
 
 export interface PageSection {
@@ -12,7 +12,7 @@ export interface PageSection {
 @Unique(["slug"])
 @Index(["status"])
 @Index(["created_at"])
-export class PageEntity extends BaseEntity {
+export class Page extends BaseEntity {
   @Column({ type: "varchar", length: 100 })
   slug: string;
 
@@ -31,6 +31,6 @@ export class PageEntity extends BaseEntity {
   @Column({ type: "jsonb", default: () => "'[]'" })
   sections: PageSection[];
 
-  @Column({ type: "varchar", length: 20, default: PostStatus.PUBLISHED })
-  status: PostStatus;
+  @Column({ type: "varchar", length: 20, default: ContentStatus.PUBLISHED })
+  status: ContentStatus;
 }

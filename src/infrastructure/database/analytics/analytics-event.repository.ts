@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, MoreThan } from "typeorm";
-import { AnalyticsEventEntity } from "./analytics-event.entity";
+import { AnalyticsEvent } from "./analytics-event.entity";
 import { AnalyticsEvent as DomainAnalyticsEvent } from "@/domain/analytics/entities/analytics-event.entity";
 import { TypeOrmBaseRepository } from "../base";
 import { AnalyticsEventType, AnalyticsTargetType } from "@/common";
@@ -12,10 +12,10 @@ export interface DailyCountRow {
 }
 
 @Injectable()
-export class AnalyticsEventRepository extends TypeOrmBaseRepository<AnalyticsEventEntity> {
+export class AnalyticsEventRepository extends TypeOrmBaseRepository<AnalyticsEvent> {
   constructor(
-    @InjectRepository(AnalyticsEventEntity)
-    private readonly eventRepo: Repository<AnalyticsEventEntity>,
+    @InjectRepository(AnalyticsEvent)
+    private readonly eventRepo: Repository<AnalyticsEvent>,
   ) {
     super(eventRepo);
   }
@@ -185,7 +185,7 @@ export class AnalyticsEventRepository extends TypeOrmBaseRepository<AnalyticsEve
     return Number(row?.avg ?? 0);
   }
 
-  toDomain(entity: AnalyticsEventEntity): DomainAnalyticsEvent {
+  toDomain(entity: AnalyticsEvent): DomainAnalyticsEvent {
     return DomainAnalyticsEvent.fromPersistence({
       id: entity.id,
       event_type: entity.event_type,

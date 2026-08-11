@@ -7,19 +7,12 @@ import {
   emailTemplates,
   TemplateData,
 } from "@/common/templates/email.templates";
+import {
+  SendEmailOptions,
+  SendEmailResponse,
+} from "./interface/resend.interface";
 
-export interface SendEmailOptions {
-  to: string | string[];
-  subject?: string;
-  template?: EmailTemplateName;
-  templateData?: TemplateData;
-  html?: string;
-}
-
-export interface SendEmailResponse {
-  id: string;
-  success: boolean;
-}
+export { SendEmailOptions, SendEmailResponse } from "./interface/resend.interface";
 
 @Injectable()
 export class ResendService {

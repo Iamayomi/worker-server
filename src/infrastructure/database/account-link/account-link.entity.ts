@@ -1,13 +1,7 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  Index,
-  Unique,
-} from "typeorm";
+import { Entity, Column, Index, Unique, ManyToOne, JoinColumn } from "typeorm";
 import { AccountLinkType, Collections } from "@/common";
+import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.ACCOUNT_LINKS)
 @Unique("uq_account_links_user_type_value", [
@@ -17,12 +11,13 @@ import { AccountLinkType, Collections } from "@/common";
 ])
 @Index(["link_type", "link_value"])
 @Index(["user_id"])
-export class AccountLinkEntity {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+export class AccountLink extends BaseEntity {
   @Column({ type: "uuid" })
   user_id: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({ type: "varchar", length: 20 })
   link_type: AccountLinkType;
@@ -35,10 +30,4 @@ export class AccountLinkEntity {
 
   @Column({ type: "timestamptz" })
   last_seen_at: Date;
-
-  @CreateDateColumn({ type: "timestamptz" })
-  created_at: Date;
-
-  @UpdateDateColumn({ type: "timestamptz" })
-  updated_at: Date;
 }

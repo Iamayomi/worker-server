@@ -1,11 +1,11 @@
 import { Entity, Column, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base/base-entity";
 import { Collections } from "@/common";
-import { TalentProfileEntity } from "../talent-profile/talent-profile.entity";
+import { TalentProfile } from "../talent-profile/talent-profile.entity";
 
 @Entity(Collections.CERTIFICATIONS)
 @Index(["talent_profile_id"])
-export class CertificationEntity extends BaseEntity {
+export class Certification extends BaseEntity {
   @Column({ name: "talent_profile_id", type: "uuid" })
   talent_profile_id: string;
 
@@ -30,7 +30,7 @@ export class CertificationEntity extends BaseEntity {
   @Column({ type: "text", nullable: true })
   description?: string | null;
 
-  @ManyToOne(() => TalentProfileEntity)
+  @ManyToOne(() => TalentProfile, { onDelete: "CASCADE" })
   @JoinColumn({ name: "talent_profile_id" })
-  talent_profile: TalentProfileEntity;
+  talent_profile: TalentProfile;
 }

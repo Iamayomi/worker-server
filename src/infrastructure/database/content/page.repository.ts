@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { PageEntity, PageSection } from "./page.entity";
-import { Page } from "@/domain/content/entities/page.entity";
+import { Page, PageSection } from "./page.entity";
+import { Page as DomainPage } from "@/domain/content/entities/page.entity";
 import { PageData } from "@/domain/content/interface/page.interface";
 import { TypeOrmBaseRepository } from "../base";
-import { PostStatus } from "@/common";
+import { ContentStatus } from "@/common";
 
 export interface PageListRow {
   id: string;
@@ -15,28 +15,28 @@ export interface PageListRow {
   heroSubtitle?: string;
   heroImage?: string;
   sections: PageSection[];
-  status: PostStatus;
+  status: ContentStatus;
   createdAt: Date;
   updatedAt: Date;
 }
 
 @Injectable()
-export class PageRepository extends TypeOrmBaseRepository<PageEntity> {
+export class PageRepository extends TypeOrmBaseRepository<Page> {
   constructor(
-    @InjectRepository(PageEntity)
-    private readonly repo: Repository<PageEntity>,
+    @InjectRepository(Page)
+    private readonly repo: Repository<Page>,
   ) {
     super(repo);
   }
 
-  async findBySlug(slug: string): Promise<PageEntity | null> {
+  async findBySlug(slug: string): Promise<Page | null> {
     return this.repo.findOne({ where: { slug } });
   }
 
   async findBySlugExcluding(
     slug: string,
     excludeId: string,
-  ): Promise<PageEntity | null> {
+  ): Promise<Page | null> {
     return this.repo
       .createQueryBuilder("page")
       .where("page.slug = :slug", { slug })
@@ -49,7 +49,7 @@ export class PageRepository extends TypeOrmBaseRepository<PageEntity> {
     page: number;
     limit: number;
     sort?: "newest" | "oldest";
-    status?: PostStatus;
+    status?: ContentStatus;
   }): Promise<{ items: PageListRow[]; total: number }> {
     const qb = this.repo
       .createQueryBuilder("page")
@@ -102,8 +102,8 @@ export class PageRepository extends TypeOrmBaseRepository<PageEntity> {
     };
   }
 
-  toDomain(entity: PageEntity): Page {
-    return Page.fromPersistence({
+  toDomain(entity: Page): DomainPage {
+    return DomainPage.fromPersistence({
       id: entity.id,
       slug: entity.slug,
       title: entity.title,
@@ -117,10 +117,10 @@ export class PageRepository extends TypeOrmBaseRepository<PageEntity> {
     });
   }
 
-  async save(domain: Page): Promise<Page> {
+  async save(domain: DomainPage): Promise<DomainPage> {
     const props = domain.snapshot();
     const entity = await this.repo.findOne({ where: { id: props.id } });
-    if (!entity) throw new Error("Page not found");
+    if (!entity) throw new Error("DomainPage not found");
     Object.assign(entity, {
       slug: props.slug,
       title: props.title,

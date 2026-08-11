@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { ConversationParticipantEntity } from "./conversation-participant.entity";
+import { ConversationParticipant } from "./conversation-participant.entity";
 import { TypeOrmBaseRepository } from "../base";
 
 export interface ParticipantInput {
@@ -10,10 +10,10 @@ export interface ParticipantInput {
 }
 
 @Injectable()
-export class ConversationParticipantRepository extends TypeOrmBaseRepository<ConversationParticipantEntity> {
+export class ConversationParticipantRepository extends TypeOrmBaseRepository<ConversationParticipant> {
   constructor(
-    @InjectRepository(ConversationParticipantEntity)
-    private readonly participantRepo: Repository<ConversationParticipantEntity>,
+    @InjectRepository(ConversationParticipant)
+    private readonly participantRepo: Repository<ConversationParticipant>,
   ) {
     super(participantRepo);
   }
@@ -21,7 +21,7 @@ export class ConversationParticipantRepository extends TypeOrmBaseRepository<Con
   async findByConversationAndUser(
     conversationId: string,
     userId: string,
-  ): Promise<ConversationParticipantEntity | null> {
+  ): Promise<ConversationParticipant | null> {
     return this.participantRepo.findOne({
       where: { conversation_id: conversationId, user_id: userId },
     });
@@ -29,7 +29,7 @@ export class ConversationParticipantRepository extends TypeOrmBaseRepository<Con
 
   async findByConversation(
     conversationId: string,
-  ): Promise<ConversationParticipantEntity[]> {
+  ): Promise<ConversationParticipant[]> {
     return this.participantRepo.find({
       where: { conversation_id: conversationId },
     });

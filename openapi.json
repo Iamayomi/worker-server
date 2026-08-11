@@ -10962,10 +10962,10 @@
         ]
       }
     },
-    "/api/v1/content/posts": {
+    "/api/v1/content/articles": {
       "get": {
-        "description": "Returns published content posts with optional filters. Accessible without authentication.",
-        "operationId": "ContentController_listPosts",
+        "description": "Returns published content articles with optional filters. Accessible without authentication.",
+        "operationId": "ContentController_listArticles",
         "parameters": [
           {
             "name": "query",
@@ -10981,7 +10981,7 @@
             "name": "category",
             "required": false,
             "in": "query",
-            "description": "Post category",
+            "description": "Article category",
             "schema": {
               "example": "Blog",
               "type": "string"
@@ -11052,7 +11052,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Posts retrieved successfully"
+            "description": "Articles retrieved successfully"
           },
           "400": {
             "description": "Bad Request",
@@ -11145,28 +11145,28 @@
             }
           }
         },
-        "summary": "List published posts",
+        "summary": "List published articles",
         "tags": [
           "Content"
         ]
       },
       "post": {
-        "description": "Creates a new content post. Restricted to admin roles.",
-        "operationId": "ContentController_createPost",
+        "description": "Creates a new content article. Restricted to admin roles.",
+        "operationId": "ContentController_createArticle",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreatePostDto"
+                "$ref": "#/components/schemas/CreateArticleDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Post created successfully"
+            "description": "Article created successfully"
           },
           "400": {
             "description": "Bad Request",
@@ -11209,7 +11209,7 @@
             }
           },
           "409": {
-            "description": "A post with this slug already exists"
+            "description": "An article with this slug already exists"
           },
           "422": {
             "description": "Unprocessable Entity",
@@ -11257,16 +11257,16 @@
             "bearer": []
           }
         ],
-        "summary": "Create a post (admin only)",
+        "summary": "Create an article (admin only)",
         "tags": [
           "Content"
         ]
       }
     },
-    "/api/v1/content/posts/admin": {
+    "/api/v1/content/articles/admin": {
       "get": {
-        "description": "Returns posts across all statuses, including drafts. Restricted to admin roles.",
-        "operationId": "ContentController_listAllPosts",
+        "description": "Returns articles across all statuses, including drafts. Restricted to admin roles.",
+        "operationId": "ContentController_listAllArticles",
         "parameters": [
           {
             "name": "query",
@@ -11282,7 +11282,7 @@
             "name": "category",
             "required": false,
             "in": "query",
-            "description": "Post category",
+            "description": "Article category",
             "schema": {
               "example": "Blog",
               "type": "string"
@@ -11353,7 +11353,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Posts retrieved successfully"
+            "description": "Articles retrieved successfully"
           },
           "400": {
             "description": "Bad Request",
@@ -11451,16 +11451,16 @@
             "bearer": []
           }
         ],
-        "summary": "List all posts (admin only)",
+        "summary": "List all articles (admin only)",
         "tags": [
           "Content"
         ]
       }
     },
-    "/api/v1/content/posts/by-slug/{slug}": {
+    "/api/v1/content/articles/by-slug/{slug}": {
       "get": {
-        "description": "Retrieves a single published post by its slug. Accessible without authentication.",
-        "operationId": "ContentController_getPostBySlug",
+        "description": "Retrieves a single published article by its slug. Accessible without authentication.",
+        "operationId": "ContentController_getArticleBySlug",
         "parameters": [
           {
             "name": "slug",
@@ -11474,7 +11474,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Post retrieved successfully"
+            "description": "Article retrieved successfully"
           },
           "400": {
             "description": "Bad Request",
@@ -11507,7 +11507,7 @@
             }
           },
           "404": {
-            "description": "Post not found"
+            "description": "Article not found"
           },
           "409": {
             "description": "Conflict",
@@ -11560,16 +11560,16 @@
             }
           }
         },
-        "summary": "Get a post by slug",
+        "summary": "Get an article by slug",
         "tags": [
           "Content"
         ]
       }
     },
-    "/api/v1/content/posts/{id}": {
+    "/api/v1/content/articles/{id}": {
       "get": {
-        "description": "Retrieves a single content post by its id across all statuses, including drafts. Restricted to admin roles.",
-        "operationId": "ContentController_getPostById",
+        "description": "Retrieves a single content article by its id across all statuses, including drafts. Restricted to admin roles.",
+        "operationId": "ContentController_getArticleById",
         "parameters": [
           {
             "name": "id",
@@ -11583,7 +11583,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Post retrieved successfully"
+            "description": "Article retrieved successfully"
           },
           "400": {
             "description": "Bad Request",
@@ -11616,7 +11616,7 @@
             }
           },
           "404": {
-            "description": "Post not found"
+            "description": "Article not found"
           },
           "409": {
             "description": "Conflict",
@@ -11674,14 +11674,14 @@
             "bearer": []
           }
         ],
-        "summary": "Get a post by id (admin only)",
+        "summary": "Get an article by id (admin only)",
         "tags": [
           "Content"
         ]
       },
       "patch": {
-        "description": "Updates an existing content post. Only provided fields are patched.",
-        "operationId": "ContentController_updatePost",
+        "description": "Updates an existing content article. Only provided fields are patched.",
+        "operationId": "ContentController_updateArticle",
         "parameters": [
           {
             "name": "id",
@@ -11698,14 +11698,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdatePostDto"
+                "$ref": "#/components/schemas/UpdateArticleDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Post updated successfully"
+            "description": "Article updated successfully"
           },
           "400": {
             "description": "Bad Request",
@@ -11738,7 +11738,7 @@
             }
           },
           "404": {
-            "description": "Post not found"
+            "description": "Article not found"
           },
           "409": {
             "description": "Conflict",
@@ -11796,14 +11796,14 @@
             "bearer": []
           }
         ],
-        "summary": "Update a post (admin only)",
+        "summary": "Update an article (admin only)",
         "tags": [
           "Content"
         ]
       },
       "delete": {
-        "description": "Soft-deletes a content post. Restricted to admin roles.",
-        "operationId": "ContentController_deletePost",
+        "description": "Soft-deletes a content article. Restricted to admin roles.",
+        "operationId": "ContentController_deleteArticle",
         "parameters": [
           {
             "name": "id",
@@ -11817,7 +11817,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Post deleted successfully"
+            "description": "Article deleted successfully"
           },
           "400": {
             "description": "Bad Request",
@@ -11850,7 +11850,7 @@
             }
           },
           "404": {
-            "description": "Post not found"
+            "description": "Article not found"
           },
           "409": {
             "description": "Conflict",
@@ -11908,7 +11908,7 @@
             "bearer": []
           }
         ],
-        "summary": "Delete a post (admin only)",
+        "summary": "Delete an article (admin only)",
         "tags": [
           "Content"
         ]
@@ -15208,10 +15208,9 @@
             "schema": {
               "type": "string",
               "enum": [
-                "post",
+                "article",
                 "page",
-                "message",
-                "comment"
+                "message"
               ]
             }
           },
@@ -25349,7 +25348,7 @@
           "toStatus"
         ]
       },
-      "CreatePostDto": {
+      "CreateArticleDto": {
         "type": "object",
         "properties": {
           "title": {
@@ -25402,7 +25401,7 @@
           "content"
         ]
       },
-      "UpdatePostDto": {
+      "UpdateArticleDto": {
         "type": "object",
         "properties": {
           "title": {
@@ -25682,10 +25681,9 @@
           "targetType": {
             "type": "string",
             "enum": [
-              "post",
+              "article",
               "page",
-              "message",
-              "comment"
+              "message"
             ]
           },
           "targetId": {

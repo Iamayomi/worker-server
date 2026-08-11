@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { PostStatus } from "@/common";
+import { ContentStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { PageRepository } from "@/infrastructure/database/content/page.repository";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
@@ -37,7 +37,7 @@ export class CreatePageUseCase {
         );
       }
 
-      const status = data.status ?? PostStatus.PUBLISHED;
+      const status = data.status ?? ContentStatus.PUBLISHED;
 
       const entity = Page.create({
         slug,

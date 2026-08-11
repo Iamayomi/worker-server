@@ -13,7 +13,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { PostStatus } from "@/common";
+import { ContentStatus } from "@/common";
 
 export class PageSectionDto {
   @ApiPropertyOptional({ example: "Why choose Worker" })
@@ -75,10 +75,10 @@ export class CreatePageDto {
   @Type(() => PageSectionDto)
   sections?: PageSectionDto[];
 
-  @ApiPropertyOptional({ enum: PostStatus, example: PostStatus.PUBLISHED })
+  @ApiPropertyOptional({ enum: ContentStatus, example: ContentStatus.PUBLISHED })
   @IsOptional()
-  @IsEnum(PostStatus)
-  status?: PostStatus;
+  @IsEnum(ContentStatus)
+  status?: ContentStatus;
 }
 
 export class UpdatePageDto {
@@ -120,10 +120,10 @@ export class UpdatePageDto {
   @Type(() => PageSectionDto)
   sections?: PageSectionDto[];
 
-  @ApiPropertyOptional({ enum: PostStatus })
+  @ApiPropertyOptional({ enum: ContentStatus })
   @IsOptional()
-  @IsEnum(PostStatus)
-  status?: PostStatus;
+  @IsEnum(ContentStatus)
+  status?: ContentStatus;
 }
 
 export class ListPagesQueryDto {

@@ -1,12 +1,17 @@
-import { Column, Entity, Index } from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { Collections } from "@/common";
 import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.GOOGLE_CALENDAR_TOKENS)
 @Index(["user_id"])
-export class GoogleCalendarTokenEntity extends BaseEntity {
+export class GoogleCalendarToken extends BaseEntity {
   @Column({ type: "uuid", unique: true })
   user_id!: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({
     name: "google_email",

@@ -4,9 +4,9 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { InterviewParty, InterviewStatus } from "@/common";
 import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
-import { ClientProfileEntity } from "@/infrastructure/database/client-profile/client-profile.entity";
+import { ClientProfile } from "@/infrastructure/database/client-profile/client-profile.entity";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
-import { TalentProfileEntity } from "@/infrastructure/database/talent-profile/talent-profile.entity";
+import { TalentProfile } from "@/infrastructure/database/talent-profile/talent-profile.entity";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
 import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
@@ -135,12 +135,12 @@ export class AddMeetLinkUseCase {
         ? this.talentProfileRepo.findMany({
             where: { id: In(talentProfileIds) },
           })
-        : Promise.resolve<TalentProfileEntity[]>([]),
+        : Promise.resolve<TalentProfile[]>([]),
       interviewerProfileIds.length
         ? this.clientProfileRepo.findMany({
             where: { id: In(interviewerProfileIds) },
           })
-        : Promise.resolve<ClientProfileEntity[]>([]),
+        : Promise.resolve<ClientProfile[]>([]),
     ]);
 
     const userIds = [

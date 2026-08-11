@@ -6,13 +6,14 @@ import {
 } from "cloudinary";
 import { StructuredLogger, UploadedFileData } from "@/common";
 import { CLOUDINARY_SERVICE } from "@/config";
+import { ICloudinaryService } from "./interface/cloudinary.interface";
 
 /**
  * Cloudinary Service
  * Handles image upload and deletion using Cloudinary
  */
 @Injectable()
-export class CloudinaryService {
+export class CloudinaryService implements ICloudinaryService {
   private readonly logger = new StructuredLogger(CloudinaryService.name);
 
   constructor(
@@ -38,8 +39,11 @@ export class CloudinaryService {
             result: UploadApiResponse | undefined,
           ) => {
             if (error) {
+              const err = new Error(
+                error.message || "Cloudinary upload failed",
+              );
               this.logger.error("Cloudinary upload failed", error);
-              return reject(error);
+              return reject(err);
             }
             if (!result) {
               const err = new Error("Cloudinary upload returned no result");
@@ -69,8 +73,11 @@ export class CloudinaryService {
             result: UploadApiResponse | undefined,
           ) => {
             if (error) {
+              const err = new Error(
+                error.message || "Cloudinary upload failed",
+              );
               this.logger.error("Cloudinary upload failed", error);
-              return reject(error);
+              return reject(err);
             }
             if (!result) {
               const err = new Error("Cloudinary upload returned no result");

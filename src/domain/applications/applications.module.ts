@@ -3,8 +3,8 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
-import { ApplicationEntity } from "@/infrastructure/database/applications/application.entity";
-import { ApplicationEventEntity } from "@/infrastructure/database/applications/application-event.entity";
+import { Application } from "@/infrastructure/database/applications/application.entity";
+import { ApplicationEvent } from "@/infrastructure/database/applications/application-event.entity";
 import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
 import { ApplicationPolicy } from "./policies/application.policy";
 import { ApplicationViewService } from "./policies/application.policy";
@@ -21,7 +21,7 @@ import { UpdateApplicationStatusAdminUseCase } from "./use-cases/update-applicat
 @Module({
   imports: [
     InfrastructureModule,
-    TypeOrmModule.forFeature([ApplicationEntity, ApplicationEventEntity]),
+    TypeOrmModule.forFeature([Application, ApplicationEvent]),
   ],
   providers: [
     ApplicationRepository,

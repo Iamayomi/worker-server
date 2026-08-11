@@ -1,28 +1,18 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-  Unique,
-  Index,
-} from "typeorm";
+import { Entity, Column, Unique, Index, ManyToOne, JoinColumn } from "typeorm";
 import { OtpStatus, OtpType, Collections } from "@/common";
+import { BaseEntity } from "../base";
+import { User } from "../user/user.entity";
 
 @Entity(Collections.OTP_CODES)
-// 🚀 PERFORMANCE INDEXES (Critical for production scale)
 @Unique(["reference"])
-@Index(["userId"])
+@Index(["user_id"])
 @Index(["email"])
 @Index(["type"])
 @Index(["status"])
-@Index(["expiresAt"])
-@Index(["createdAt"])
-@Index(["userId", "type", "status"])
-export class OtpCode {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+@Index(["expires_at"])
+@Index(["created_at"])
+@Index(["user_id", "type", "status"])
+export class OtpCode extends BaseEntity {
   @Column({
     type: "varchar",
     unique: true,
@@ -39,7 +29,11 @@ export class OtpCode {
   @Column({
     type: "uuid",
   })
-  userId: string;
+  user_id: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user: User;
 
   @Column({
     type: "varchar",
@@ -71,26 +65,16 @@ export class OtpCode {
     type: "int",
     default: 3,
   })
-  maxAttempts: number;
+  max_attempts: number;
 
   @Column({
     type: "timestamptz",
   })
-  expiresAt: Date;
+  expires_at: Date;
 
   @Column({
     type: "timestamptz",
     nullable: true,
   })
-  verifiedAt?: Date;
-
-  @CreateDateColumn({
-    type: "timestamptz",
-  })
-  createdAt: Date;
-
-  @UpdateDateColumn({
-    type: "timestamptz",
-  })
-  updatedAt: Date;
+  verified_at?: Date;
 }
