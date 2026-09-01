@@ -76,7 +76,7 @@ export const dataSourceOptions: DataSourceOptions = {
   host: process.env.DB_HOST || "localhost",
   port: parseInt(process.env.DB_PORT || "5432"),
   username: process.env.DB_USERNAME || "postgres",
-  password: process.env.DB_PASSWORD || "password123",
+  password: process.env.DB_PASSWORD || "myserver",
   database: process.env.DB_NAME || "worker_db",
   entities: [__dirname + "/../**/*.entity{.ts,.js}"],
   migrations: [__dirname + "/../../../migrations/*{.ts,.js}"],
