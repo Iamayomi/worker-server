@@ -14,7 +14,6 @@ import {
 } from "@/domain/notifications/interface/notification-preference.interface";
 import { ResendService } from "@/infrastructure/resend/resend.service";
 import { PushNotificationService } from "@/infrastructure/notification/push-notification.service";
-import { EmailTemplateName } from "@/common";
 
 @Injectable()
 export class NotificationHandler {
@@ -127,7 +126,7 @@ export class NotificationHandler {
     category: NotificationCategory;
     title: string;
     message: string;
-    templateName: EmailTemplateName;
+    templateName: string;
     templateData: Record<string, any>;
   }) {
     if (

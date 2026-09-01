@@ -15,6 +15,7 @@ import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { EmailHandler } from "@/infrastructure/events/handlers/email.handler";
 import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { PasswordUtils } from "@/common/utils/password.utils";
@@ -64,6 +65,7 @@ export class ApplyJobUseCase {
     private readonly passwordUtils: PasswordUtils,
     private readonly authPublisher: AuthEventPublisher,
     private readonly notificationHandler: NotificationHandler,
+    private readonly emailHandler: EmailHandler,
     private readonly viewService: ApplicationViewService,
   ) {}
 
@@ -140,9 +142,11 @@ export class ApplyJobUseCase {
         );
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+        const hashedCode = await this.otpUtil.hashOtp(code);
+
         const otpEntity = Otp.create({
           reference,
-          otp: code,
+          code: hashedCode,
           user_id: user.id,
           email: data.applicantEmail,
           type: OtpType.EMAIL_VERIFICATION,
@@ -152,7 +156,7 @@ export class ApplyJobUseCase {
 
         await this.otpRepo.create({
           reference: otpProps.reference,
-          otp: otpProps.otp,
+          code: otpProps.code,
           user_id: otpProps.user_id,
           email: otpProps.email,
           type: otpProps.type,
@@ -194,8 +198,7 @@ export class ApplyJobUseCase {
         applicantUserId = data.userId;
 
         if (!applicantName) {
-          applicantName =
-            `${profile.first_name} ${profile.last_name}`.trim();
+          applicantName = `${profile.first_name} ${profile.last_name}`.trim();
         }
 
         if (data.resumeUrl) {
@@ -243,6 +246,14 @@ export class ApplyJobUseCase {
       });
 
       await this.notifyClient(job.title, job.clientId, data.jobId);
+
+      await this.emailHandler.sendApplicationReceivedEmail(
+        data.applicantEmail,
+        {
+          applicantName: applicantName || data.applicantEmail.split("@")[0],
+          jobTitle: job.title,
+        },
+      );
 
       const events = await this.applicationRepo.findEventsByApplicationId(
         saved.id,

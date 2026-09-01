@@ -42,8 +42,8 @@ export class Otp {
     return this.props.reference;
   }
 
-  get otp(): string {
-    return this.props.otp;
+  get code(): string {
+    return this.props.code;
   }
 
   get userId(): string {

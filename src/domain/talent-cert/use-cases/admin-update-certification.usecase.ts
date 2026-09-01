@@ -16,9 +16,7 @@ export class AdminUpdateCertificationUseCase {
     AdminUpdateCertificationUseCase.name,
   );
 
-  constructor(
-    private readonly certificationRepo: CertificationRepository,
-  ) {}
+  constructor(private readonly certificationRepo: CertificationRepository) {}
 
   async execute(
     data: AdminUpdateCertificationDto & { id: string },
@@ -43,9 +41,7 @@ export class AdminUpdateCertificationUseCase {
         issuer: data.issuer,
         issue_date: data.issueDate ? new Date(data.issueDate) : undefined,
         expiry_date:
-          data.expiryDate !== undefined
-            ? new Date(data.expiryDate)
-            : undefined,
+          data.expiryDate !== undefined ? new Date(data.expiryDate) : undefined,
         credential_url: data.credentialUrl,
         credential_id: data.credentialId,
         description: data.description,
@@ -64,9 +60,7 @@ export class AdminUpdateCertificationUseCase {
       );
     } catch (error) {
       this.logger.error("Admin update certification failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to update certification",
-      );
+      return ResponseBuilder.internalError("Failed to update certification");
     }
   }
 }

@@ -28,7 +28,7 @@ export class ListMyEducationsUseCase {
 
       return ResponseBuilder.success(
         {
-          items: entities.map((entity) =>
+          items: entities.map(entity =>
             this.educationRepo.toDomain(entity).toJSON(),
           ),
         },

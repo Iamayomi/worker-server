@@ -24,6 +24,9 @@ CREATE INDEX IF NOT EXISTS idx_interview_participants_interview
 CREATE INDEX IF NOT EXISTS idx_interview_participants_profile
     ON "interview_participants" (profile_id);
 
-ALTER TABLE "interview_participants"
-    ADD CONSTRAINT fk_interview_participants_interview
-    FOREIGN KEY (interview_id) REFERENCES "interviews" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_interview_participants_interview') THEN
+    ALTER TABLE "interview_participants" ADD CONSTRAINT fk_interview_participants_interview FOREIGN KEY (interview_id) REFERENCES "interviews" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

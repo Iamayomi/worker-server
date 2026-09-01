@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomInt } from "crypto";
+import { hash, compare } from "bcryptjs";
 import { OtpType } from "../enums/otp.enum";
 import { StructuredLogger } from "../logging/structured-logger";
 
@@ -9,6 +10,13 @@ import { StructuredLogger } from "../logging/structured-logger";
  */
 export const DEFAULT_OTP_LENGTH = 6;
 export const DEFAULT_OTP_LIFETIME_MS = 10 * 60 * 1000;
+
+/**
+ * bcrypt cost factor for OTP hashing.
+ * Lower than password cost (12) because OTPs are short-lived secrets
+ * verified frequently and must not burden the CPU on every verify call.
+ */
+export const OTP_HASH_COST = 6;
 
 /**
  * Alphanumeric OTP character set (digits + uppercase letters)
@@ -82,5 +90,34 @@ export class OtpUtil {
       );
     }
     return result;
+  }
+
+  /**
+   * Hash an OTP code before it is persisted to the database.
+   * Returns the bcrypt hash so the plaintext is never stored at rest.
+   */
+  async hashOtp(code: string): Promise<string> {
+    return hash(code, OTP_HASH_COST);
+  }
+
+  /**
+   * Verify a submitted OTP code against a stored value.
+   * Supports both hashed values (current) and legacy plaintext values
+   * so existing pending OTPs continue to work during migration.
+   */
+  async verifyOtp(code: string, stored: string): Promise<boolean> {
+    if (!code || !stored) return false;
+    if (this.isOtpHash(stored)) {
+      return compare(code, stored);
+    }
+    return code === stored;
+  }
+
+  /**
+   * Detect whether a stored OTP value is a bcrypt hash or legacy plaintext.
+   * Bcrypt hashes follow the format $2(a|b|y)$<cost>$<22-char salt><31-char hash>.
+   */
+  private isOtpHash(stored: string): boolean {
+    return /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(stored);
   }
 }

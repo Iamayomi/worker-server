@@ -25,5 +25,9 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_target ON "audit_logs" (target_type, t
 CREATE INDEX IF NOT EXISTS idx_audit_logs_severity ON "audit_logs" (severity);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON "audit_logs" (created_at);
 
-ALTER TABLE "audit_logs"
-    ADD CONSTRAINT fk_audit_logs_actor FOREIGN KEY (actor_id) REFERENCES "users" (id) ON DELETE SET NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_audit_logs_actor') THEN
+    ALTER TABLE "audit_logs" ADD CONSTRAINT fk_audit_logs_actor FOREIGN KEY (actor_id) REFERENCES "users" (id) ON DELETE SET NULL;
+  END IF;
+END $$;

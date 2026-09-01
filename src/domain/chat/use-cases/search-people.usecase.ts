@@ -69,9 +69,14 @@ export class SearchPeopleUseCase {
           query,
           SEARCH_LIMIT,
         );
+        const talentUserIds = talents
+          .map(t => t.user_id)
+          .filter(id => id !== caller.id);
+        const users = await this.userRepo.findByIdsDomain(talentUserIds);
+        const userById = new Map(users.map(u => [u.id, u]));
         for (const talent of talents) {
           if (talent.user_id === caller.id) continue;
-          const user = await this.userRepo.findByIdDomain(talent.user_id);
+          const user = userById.get(talent.user_id);
           if (!user || user.status !== UserStatus.ACTIVE) continue;
           const name = `${talent.first_name} ${talent.last_name}`.trim();
           results.set(user.id, {
@@ -89,9 +94,14 @@ export class SearchPeopleUseCase {
           query,
           SEARCH_LIMIT,
         );
+        const clientUserIds = clients
+          .map(c => c.user_id)
+          .filter(id => id !== caller.id);
+        const users = await this.userRepo.findByIdsDomain(clientUserIds);
+        const userById = new Map(users.map(u => [u.id, u]));
         for (const client of clients) {
           if (client.user_id === caller.id) continue;
-          const user = await this.userRepo.findByIdDomain(client.user_id);
+          const user = userById.get(client.user_id);
           if (!user || user.status !== UserStatus.ACTIVE) continue;
           results.set(user.id, {
             userId: user.id,
@@ -109,24 +119,37 @@ export class SearchPeopleUseCase {
           SEARCH_LIMIT,
           caller.id,
         );
-        for (const user of byEmail) {
-          if (user.status !== UserStatus.ACTIVE) continue;
+        const candidates = byEmail.filter(
+          user => user.status === UserStatus.ACTIVE,
+        );
+        const [talentProfiles, clientProfiles] = await Promise.all([
+          this.talentProfileRepo.findByUserIds(
+            candidates
+              .filter(c => c.account_type === AccountType.TALENT)
+              .map(c => c.id),
+          ),
+          this.clientProfileRepo.findByUserIds(
+            candidates
+              .filter(c => c.account_type === AccountType.CLIENT)
+              .map(c => c.id),
+          ),
+        ]);
+        const talentByUser = new Map(talentProfiles.map(p => [p.user_id, p]));
+        const clientByUser = new Map(clientProfiles.map(p => [p.user_id, p]));
+        for (const user of candidates) {
           if (results.has(user.id)) continue;
           let name = user.email;
           let avatarUrl = user.toJSON().avatarUrl;
-          if (user.account_type === AccountType.TALENT) {
-            const profile = await this.talentProfileRepo.findByUserId(user.id);
-            if (profile) {
-              name =
-                `${profile.first_name} ${profile.last_name}`.trim() ||
-                user.email;
-              avatarUrl = profile.snapshot().avatar_url ?? avatarUrl;
-            }
-          } else if (user.account_type === AccountType.CLIENT) {
-            const profile = await this.clientProfileRepo.findByUserId(user.id);
-            if (profile) {
-              name = profile.company_name || user.email;
-              avatarUrl = profile.logo_url ?? avatarUrl;
+          const talent = talentByUser.get(user.id);
+          if (user.account_type === AccountType.TALENT && talent) {
+            name =
+              `${talent.first_name} ${talent.last_name}`.trim() || user.email;
+            avatarUrl = talent.snapshot().avatar_url ?? avatarUrl;
+          } else {
+            const client = clientByUser.get(user.id);
+            if (user.account_type === AccountType.CLIENT && client) {
+              name = client.company_name || user.email;
+              avatarUrl = client.logo_url ?? avatarUrl;
             }
           }
           results.set(user.id, {

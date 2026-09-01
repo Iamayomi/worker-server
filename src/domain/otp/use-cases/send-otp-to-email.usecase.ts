@@ -6,7 +6,6 @@ import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
 import { ResendService } from "@/infrastructure/resend/resend.service";
-import { EmailTemplateName } from "@/common";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { SendOtpToEmailDto } from "@/presentation/otp/dto/otp.dto";
 import { SendOtpToEmailData } from "../interface/otp.interface";
@@ -19,11 +18,11 @@ import { SendOtpToEmailData } from "../interface/otp.interface";
 export class SendOtpToEmailUseCase {
   private readonly logger = new StructuredLogger(SendOtpToEmailUseCase.name);
 
-  private readonly otpTemplateMap: Record<OtpType, EmailTemplateName> = {
-    [OtpType.EMAIL_VERIFICATION]: EmailTemplateName.EMAIL_VERIFICATION,
-    [OtpType.PASSWORD_RESET]: EmailTemplateName.PASSWORD_RESET,
-    [OtpType.LOGIN]: EmailTemplateName.EMAIL_VERIFICATION,
-    [OtpType.INVITATION]: EmailTemplateName.TEAM_INVITATION,
+  private readonly otpTemplateMap: Record<OtpType, string> = {
+    [OtpType.EMAIL_VERIFICATION]: "email-verification",
+    [OtpType.PASSWORD_RESET]: "password-reset",
+    [OtpType.LOGIN]: "email-verification",
+    [OtpType.INVITATION]: "team-invitation",
   };
 
   constructor(
@@ -47,9 +46,11 @@ export class SendOtpToEmailUseCase {
       );
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+      const hashedCode = await this.otpUtil.hashOtp(code);
+
       const otpEntity = Otp.create({
         reference,
-        otp: code,
+        code: hashedCode,
         user_id: userId,
         email,
         type,
@@ -59,7 +60,7 @@ export class SendOtpToEmailUseCase {
       const otpProps = otpEntity.snapshot();
       const savedEntity = await this.otpRepo.create({
         reference: otpProps.reference,
-        otp: otpProps.otp,
+        code: otpProps.code,
         user_id: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
@@ -70,8 +71,7 @@ export class SendOtpToEmailUseCase {
       });
       const saved = this.otpRepo.toDomain(savedEntity);
 
-      const template =
-        this.otpTemplateMap[type] || EmailTemplateName.EMAIL_VERIFICATION;
+      const template = this.otpTemplateMap[type] || "email-verification";
 
       await this.resendService.sendEmail({
         to: email,

@@ -1,4 +1,7 @@
-import { EducationProps, EducationData } from "../interface/education.interface";
+import {
+  EducationProps,
+  EducationData,
+} from "../interface/education.interface";
 
 export class Education {
   private constructor(private readonly props: EducationProps) {}

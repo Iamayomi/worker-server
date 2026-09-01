@@ -1,11 +1,15 @@
 -- =====================================================
 -- 044_add_notifications_user_fk.sql
--- Enforce notifications.userId -> users.id
+-- Enforce notifications.user_id -> users.id
 -- Remove rows referencing deleted users, then enforce
 -- =====================================================
 
 DELETE FROM "notifications"
-WHERE "userId" NOT IN (SELECT id FROM "users");
+WHERE "user_id" NOT IN (SELECT id FROM "users");
 
-ALTER TABLE "notifications"
-    ADD CONSTRAINT fk_notifications_user FOREIGN KEY ("userId") REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_notifications_user') THEN
+    ALTER TABLE "notifications" ADD CONSTRAINT fk_notifications_user FOREIGN KEY ("user_id") REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

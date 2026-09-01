@@ -24,11 +24,27 @@ CREATE INDEX IF NOT EXISTS idx_hire_ratings_job
 CREATE INDEX IF NOT EXISTS idx_hire_ratings_talent
     ON "hire_ratings" (talent_profile_id);
 
-ALTER TABLE "hire_ratings"
-    ADD CONSTRAINT fk_hire_ratings_application FOREIGN KEY (application_id) REFERENCES "applications" (id) ON DELETE CASCADE;
-ALTER TABLE "hire_ratings"
-    ADD CONSTRAINT fk_hire_ratings_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
-ALTER TABLE "hire_ratings"
-    ADD CONSTRAINT fk_hire_ratings_talent FOREIGN KEY (talent_profile_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
-ALTER TABLE "hire_ratings"
-    ADD CONSTRAINT fk_hire_ratings_client FOREIGN KEY (client_profile_id) REFERENCES "client_profiles" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_hire_ratings_application') THEN
+    ALTER TABLE "hire_ratings" ADD CONSTRAINT fk_hire_ratings_application FOREIGN KEY (application_id) REFERENCES "applications" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_hire_ratings_job') THEN
+    ALTER TABLE "hire_ratings" ADD CONSTRAINT fk_hire_ratings_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_hire_ratings_talent') THEN
+    ALTER TABLE "hire_ratings" ADD CONSTRAINT fk_hire_ratings_talent FOREIGN KEY (talent_profile_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_hire_ratings_client') THEN
+    ALTER TABLE "hire_ratings" ADD CONSTRAINT fk_hire_ratings_client FOREIGN KEY (client_profile_id) REFERENCES "client_profiles" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

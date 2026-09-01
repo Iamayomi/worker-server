@@ -40,14 +40,30 @@ CREATE INDEX IF NOT EXISTS idx_interviews_status
 CREATE INDEX IF NOT EXISTS idx_interviews_scheduled_at
     ON "interviews" (scheduled_at);
 
-ALTER TABLE "interviews"
-    ADD CONSTRAINT fk_interviews_application FOREIGN KEY (application_id) REFERENCES "applications" (id) ON DELETE CASCADE;
-ALTER TABLE "interviews"
-    ADD CONSTRAINT fk_interviews_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
-ALTER TABLE "interviews"
-    ADD CONSTRAINT fk_interviews_company FOREIGN KEY (company_id) REFERENCES "client_profiles" (id) ON DELETE CASCADE;
-ALTER TABLE "interviews"
-    ADD CONSTRAINT fk_interviews_candidate FOREIGN KEY (candidate_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_interviews_application') THEN
+    ALTER TABLE "interviews" ADD CONSTRAINT fk_interviews_application FOREIGN KEY (application_id) REFERENCES "applications" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_interviews_job') THEN
+    ALTER TABLE "interviews" ADD CONSTRAINT fk_interviews_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_interviews_company') THEN
+    ALTER TABLE "interviews" ADD CONSTRAINT fk_interviews_company FOREIGN KEY (company_id) REFERENCES "client_profiles" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_interviews_candidate') THEN
+    ALTER TABLE "interviews" ADD CONSTRAINT fk_interviews_candidate FOREIGN KEY (candidate_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS "interview_events" (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -66,5 +82,9 @@ CREATE TABLE IF NOT EXISTS "interview_events" (
 CREATE INDEX IF NOT EXISTS idx_interview_events_interview_created
     ON "interview_events" (interview_id, created_at);
 
-ALTER TABLE "interview_events"
-    ADD CONSTRAINT fk_interview_events_interview FOREIGN KEY (interview_id) REFERENCES "interviews" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_interview_events_interview') THEN
+    ALTER TABLE "interview_events" ADD CONSTRAINT fk_interview_events_interview FOREIGN KEY (interview_id) REFERENCES "interviews" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

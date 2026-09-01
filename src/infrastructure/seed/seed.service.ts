@@ -7,6 +7,7 @@ import { TalentProfileRepository } from "../database/talent-profile/talent-profi
 import { JobRepository } from "../database/jobs/job.repository";
 import { ApplicationRepository } from "../database/applications/application.repository";
 import { ReferralRepository } from "../database/referral/referral.repository";
+import { EmailTemplateRepository } from "../database/email-template/email-template.repository";
 import {
   UserRole,
   AccountType,
@@ -27,6 +28,7 @@ import {
   bulkClients,
   bulkTalents,
   bulkApplications,
+  emailTemplateSeeds,
 } from "./data";
 import type { DemoClientSeed, DemoJobSeed, DemoTalentSeed } from "./data";
 
@@ -51,6 +53,7 @@ export class SeedService {
     private readonly jobRepo: JobRepository,
     private readonly applicationRepo: ApplicationRepository,
     private readonly referralRepo: ReferralRepository,
+    private readonly emailTemplateRepo: EmailTemplateRepository,
   ) {}
 
   async seed(): Promise<void> {
@@ -61,6 +64,7 @@ export class SeedService {
     await this.seedSuperAdmin(passwordHash);
     await this.seedDemoData(passwordHash);
     await this.seedBulkData(passwordHash);
+    await this.seedEmailTemplates();
 
     this.logger.log("Seed complete");
   }
@@ -478,5 +482,32 @@ export class SeedService {
           },
         ];
     }
+  }
+
+  private async seedEmailTemplates(): Promise<void> {
+    let seeded = 0;
+
+    for (const tpl of emailTemplateSeeds) {
+      const existing = await this.emailTemplateRepo.findByKey(tpl.key);
+      if (existing) {
+        this.logger.verbose(`Email template already exists: ${tpl.key}`);
+        continue;
+      }
+
+      await this.emailTemplateRepo.create({
+        name: tpl.name,
+        key: tpl.key,
+        category: tpl.category,
+        subject: tpl.subject,
+        html_content: tpl.html_content,
+        text_content: null,
+        variables: tpl.variables,
+        status: tpl.status,
+      });
+
+      seeded++;
+    }
+
+    this.logger.log(`Seeded ${seeded} email templates`);
   }
 }

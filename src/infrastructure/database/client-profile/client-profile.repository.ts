@@ -39,6 +39,21 @@ export class ClientProfileRepository extends TypeOrmBaseRepository<ClientProfile
     return entity ? this.toDomain(entity) : null;
   }
 
+  async findByUserIds(userIds: string[]): Promise<DomainClientProfile[]> {
+    if (userIds.length === 0) return [];
+    const entities = await this.clientProfileRepository.find({
+      where: { user_id: In(userIds) },
+    });
+    return entities.map(entity => this.toDomain(entity));
+  }
+
+  async findByIdDomain(id: string): Promise<DomainClientProfile | null> {
+    const entity = await this.clientProfileRepository.findOne({
+      where: { id },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
   async findByIds(ids: string[]): Promise<ClientProfile[]> {
     if (ids.length === 0) return [];
     return this.clientProfileRepository.find({

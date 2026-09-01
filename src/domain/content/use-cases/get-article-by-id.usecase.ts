@@ -15,9 +15,7 @@ export class GetArticleByIdUseCase {
 
   constructor(private readonly articleRepo: ArticleRepository) {}
 
-  async execute(
-    data: GetArticleByIdInput,
-  ): Promise<IApiResponse<ArticleData>> {
+  async execute(data: GetArticleByIdInput): Promise<IApiResponse<ArticleData>> {
     try {
       const entity = await this.articleRepo.findById(data.id);
       if (!entity || entity.deleted_at) {

@@ -138,30 +138,30 @@ export class AddInterviewParticipantsUseCase {
         .map(p => p.profile_id),
     );
 
-    const ids: string[] = [];
-    if (candidateIds?.length) {
-      for (const candidateId of candidateIds) {
-        if (existingTalent.has(candidateId)) continue;
-        const application = await this.applicationRepo.findByJobAndTalent(
-          interview.job_id,
-          candidateId,
-        );
-        if (!application) return null;
-        ids.push(candidateId);
-      }
+    if (!candidateIds?.length) return [];
+
+    const missing = candidateIds.filter(id => !existingTalent.has(id));
+    if (missing.length === 0) return [];
+
+    // Single batched query instead of per-candidate lookups.
+    const applied = new Set(
+      await this.applicationRepo.findAppliedTalentProfileIdsByJob(
+        interview.job_id,
+        missing,
+      ),
+    );
+    for (const id of missing) {
+      if (!applied.has(id)) return null;
     }
-    return ids;
+    return missing;
   }
 
   private async resolveInterviewerIds(
     interviewerIds?: string[],
   ): Promise<string[]> {
     if (!interviewerIds?.length) return [];
-    const resolved: string[] = [];
-    for (const profileId of interviewerIds) {
-      const client = await this.clientProfileRepo.findById(profileId);
-      if (client) resolved.push(profileId);
-    }
-    return resolved;
+    const existing = await this.clientProfileRepo.findByIds(interviewerIds);
+    const existingIds = new Set(existing.map(c => c.id));
+    return interviewerIds.filter(id => existingIds.has(id));
   }
 }

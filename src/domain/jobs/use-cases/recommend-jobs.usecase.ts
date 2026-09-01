@@ -25,6 +25,7 @@ export class RecommendJobsUseCase {
     userId: string;
     page?: number;
     limit?: number;
+    locationCountry?: string;
   }): Promise<IApiResponse<ListJobsData>> {
     try {
       const page = data.page ?? 1;
@@ -46,6 +47,7 @@ export class RecommendJobsUseCase {
         workPreference: talent.work_preference,
         employmentType: talent.employment_type,
         yearsOfExperience: talent.years_of_experience,
+        locationCountry: talent.country,
         page,
         limit,
       });

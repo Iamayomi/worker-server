@@ -26,10 +26,16 @@ CREATE INDEX IF NOT EXISTS "idx_user_follows_followed"
     ON "user_follows" ("followed_id", "follower_id")
     WHERE "deleted_at" IS NULL;
 
-ALTER TABLE "user_follows"
-    ADD CONSTRAINT "fk_user_follows_follower"
-    FOREIGN KEY ("follower_id") REFERENCES "users" ("id") ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_user_follows_follower') THEN
+    ALTER TABLE "user_follows" ADD CONSTRAINT "fk_user_follows_follower" FOREIGN KEY ("follower_id") REFERENCES "users" ("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
-ALTER TABLE "user_follows"
-    ADD CONSTRAINT "fk_user_follows_followed"
-    FOREIGN KEY ("followed_id") REFERENCES "users" ("id") ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_user_follows_followed') THEN
+    ALTER TABLE "user_follows" ADD CONSTRAINT "fk_user_follows_followed" FOREIGN KEY ("followed_id") REFERENCES "users" ("id") ON DELETE CASCADE;
+  END IF;
+END $$;

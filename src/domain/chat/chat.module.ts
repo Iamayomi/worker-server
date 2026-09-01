@@ -24,11 +24,7 @@ import { SearchPeopleUseCase } from "./use-cases/search-people.usecase";
   imports: [
     InfrastructureModule,
     ChatGatewayModule,
-    TypeOrmModule.forFeature([
-      Conversation,
-      ConversationParticipant,
-      Message,
-    ]),
+    TypeOrmModule.forFeature([Conversation, ConversationParticipant, Message]),
   ],
   providers: [
     ConversationRepository,

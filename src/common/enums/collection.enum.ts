@@ -34,4 +34,11 @@ export enum Collections {
   EDUCATIONS = "educations",
   CERTIFICATIONS = "certifications",
   GOOGLE_CALENDAR_TOKENS = "google_calendar_tokens",
+  GOOGLE_GMAIL_TOKENS = "google_gmail_tokens",
+  JOB_ALERTS = "job_alerts",
+  JOB_RISK_ASSESSMENTS = "job_risk_assessments",
+  SUBSCRIPTIONS = "subscriptions",
+  SUBSCRIPTION_INVOICES = "subscription_invoices",
+  WEBHOOK_RECEIPTS = "webhook_receipts",
+  EMAIL_TEMPLATES = "email_templates",
 }

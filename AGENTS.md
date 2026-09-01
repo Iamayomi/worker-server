@@ -67,14 +67,31 @@ Use cases without metadata just take `data`.
 
 ## Current state (July 2026)
 
-### Worker Server API cleanup
-Worker Server API `src/` now only keeps **auth, user, otp, upload** domain modules. Removed modules:
-- applications, audit, chat, client, community, jobs, partner, talent, talent-cert, talent-edu, talent-experience, talent-resume
+### Worker Server API: current module state
+> Note: the modules listed below are **still present and live on disk** (wired into
+> `src/domain/domain.module.ts` and registered as providers in their own
+> `*.module.ts`). A prior plan to strip the API down to **auth, user, otp, upload**
+> was **not applied** — those modules were NOT removed. Treat this doc as the
+> source of truth over any stale "cleanup happened" notes elsewhere.
 
-Corresponding presentation controllers/DTOs cleaned up (auth controller no longer references removed use cases).
+Domain modules (`src/domain/`):
+- analytics, applications, auth, billing, chat, client-profile, content, follows,
+  google-calendar, google-gmail, health, interview, job-alerts, job-risk, jobs,
+  metrics, notifications, otp, referral, safety, saved-jobs, talent-cert,
+  talent-education, talent-experience, talent-profile, upload, user
 
-Domain auth module use cases kept: login, refresh-token, logout, forgot-password, reset-password, verify-email, google-auth, accept-invite, resend-verification
-User module use cases kept: get-user, get-current-user, get-user-by-email, suspend-user, activate-user, list-invitees, get-admin-dashboard, invite-team-member, invite-user, delete-account
+Focused working set (most actively maintained):
+- **auth** use cases: login, refresh-token, logout, forgot-password, reset-password,
+  verify-email, google-auth, accept-invite, resend-verification
+- **user** use cases: get-user, get-current-user, get-user-by-email, suspend-user,
+  activate-user, list-invitees, get-admin-dashboard, invite-team-member, invite-user,
+  delete-account
+- **billing** (Flutterwave subscriptions): init-checkout, cancel-subscription,
+  get-subscription, list-invoices, activate-trial, handle-subscription-webhook
+
+Performance-sensitive hot paths (billing, chat send/search, interview scheduling,
+saved-jobs list, admin dashboard) use batched `IN(...)`/`COUNT` queries rather than
+per-row JS filtering or N+1 lookups.
 
 ### Worker web stripped
 Worker web stripped to only the landing page:

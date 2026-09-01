@@ -1,8 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { InterviewStatus, InterviewEventType } from "@/common";
+import { InterviewStatus, InterviewEventType, InterviewParty } from "@/common";
 import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
+import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { QueueService } from "@/infrastructure/queue/queue.service";
 import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
 import { InterviewViewService } from "../policies/interview.policy";
 import {
@@ -30,6 +35,10 @@ export class RescheduleInterviewUseCase {
   constructor(
     private readonly interviewRepo: InterviewRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
+    private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly jobRepo: JobRepository,
+    private readonly notificationHandler: NotificationHandler,
+    private readonly queueService: QueueService,
     private readonly viewService: InterviewViewService,
     private readonly googleCalendarService: GoogleCalendarService,
   ) {}
@@ -102,6 +111,16 @@ export class RescheduleInterviewUseCase {
         this.interviewRepo.findEventsByInterviewId(interview.id),
         this.interviewRepo.findParticipantsByInterviewId(interview.id),
       ]);
+
+      await this.notifyTalentParticipants(interview, {
+        title: "Interview rescheduled",
+        message: "Your interview was rescheduled",
+        titleWithJob: (jobTitle: string) =>
+          `Your interview for ${jobTitle} was rescheduled`,
+      });
+
+      await this.rescheduleReminder(interview, data.scheduledAt);
+
       const result = await this.viewService.forClient(
         saved,
         events,
@@ -115,6 +134,61 @@ export class RescheduleInterviewUseCase {
     } catch (error) {
       this.logger.error("Reschedule interview failed", error);
       return ResponseBuilder.internalError("Failed to reschedule interview");
+    }
+  }
+
+  private async notifyTalentParticipants(
+    interview: Awaited<ReturnType<InterviewRepository["findByIdDomain"]>>,
+    options: {
+      title: string;
+      message: string;
+      titleWithJob: (jobTitle: string) => string;
+    },
+  ): Promise<void> {
+    try {
+      const job = await this.jobRepo.findByIdDomain(interview?.job_id ?? "");
+      const talentProfileIds =
+        await this.interviewRepo.findParticipantProfileIdsByInterviewId(
+          interview?.id ?? "",
+          InterviewParty.TALENT,
+        );
+      const talents = await this.talentProfileRepo.findByIds(talentProfileIds);
+      for (const talent of talents) {
+        await this.notificationHandler.createInAppNotification({
+          userId: talent.user_id,
+          category: NotificationCategory.INTERVIEW,
+          title: options.title,
+          message: job?.title
+            ? options.titleWithJob(job.title)
+            : options.message,
+          metadata: { interviewId: interview?.id },
+        });
+      }
+    } catch (error) {
+      this.logger.error("Failed to notify about rescheduled interview", error);
+    }
+  }
+
+  private async rescheduleReminder(
+    interview: Awaited<
+      ReturnType<InterviewRepository["findByIdDomain"]>
+    > | null,
+    scheduledAt: Date,
+  ): Promise<void> {
+    try {
+      const oldJobIds = interview?.reminder_job_ids ?? [];
+      for (const jobId of oldJobIds) {
+        void this.queueService.removeInterviewReminderJob(jobId);
+      }
+      if (!interview) return;
+      const { jobId } = await this.queueService.addInterviewReminderJob({
+        interviewId: interview.id,
+        scheduledAt,
+      });
+      const updated = interview.update({ reminder_job_ids: [jobId] });
+      await this.interviewRepo.save(updated);
+    } catch (error) {
+      this.logger.error("Failed to reschedule interview reminder", error);
     }
   }
 }

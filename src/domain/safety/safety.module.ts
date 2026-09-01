@@ -7,10 +7,7 @@ import {
   UserReportRepository,
   UserBlockRepository,
 } from "@/infrastructure/database/safety";
-import {
-  AuditLog,
-  AuditLogRepository,
-} from "@/infrastructure/database/audit";
+import { AuditLog, AuditLogRepository } from "@/infrastructure/database/audit";
 import {
   ContentReport,
   ContentReportRepository,

@@ -48,7 +48,8 @@ export class UpdateEducationUseCase {
         degree: data.degree,
         field_of_study: data.fieldOfStudy,
         start_date: data.startDate ? new Date(data.startDate) : undefined,
-        end_date: data.endDate !== undefined ? new Date(data.endDate) : undefined,
+        end_date:
+          data.endDate !== undefined ? new Date(data.endDate) : undefined,
         is_current: data.isCurrent,
         grade: data.grade,
         description: data.description,

@@ -14,13 +14,12 @@ export class AdminRemoveWorkExperienceUseCase {
     AdminRemoveWorkExperienceUseCase.name,
   );
 
-  constructor(
-    private readonly workExperienceRepo: WorkExperienceRepository,
-  ) {}
+  constructor(private readonly workExperienceRepo: WorkExperienceRepository) {}
 
-  async execute(
-    data: { id: string; talentProfileId: string },
-  ): Promise<IApiResponse<{ removed: boolean }>> {
+  async execute(data: {
+    id: string;
+    talentProfileId: string;
+  }): Promise<IApiResponse<{ removed: boolean }>> {
     try {
       const entity = await this.workExperienceRepo.findById(data.id);
       if (!entity) {
@@ -44,9 +43,7 @@ export class AdminRemoveWorkExperienceUseCase {
       );
     } catch (error) {
       this.logger.error("Admin remove work experience failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to remove work experience",
-      );
+      return ResponseBuilder.internalError("Failed to remove work experience");
     }
   }
 }

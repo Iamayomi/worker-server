@@ -10,13 +10,16 @@ import { IApiResponse } from "@/common/interface/response.interface";
 
 @Injectable()
 export class AdminRemoveEducationUseCase {
-  private readonly logger = new StructuredLogger(AdminRemoveEducationUseCase.name);
+  private readonly logger = new StructuredLogger(
+    AdminRemoveEducationUseCase.name,
+  );
 
   constructor(private readonly educationRepo: EducationRepository) {}
 
-  async execute(
-    data: { id: string; talentProfileId: string },
-  ): Promise<IApiResponse<{ removed: boolean }>> {
+  async execute(data: {
+    id: string;
+    talentProfileId: string;
+  }): Promise<IApiResponse<{ removed: boolean }>> {
     try {
       const entity = await this.educationRepo.findById(data.id);
       if (!entity) {

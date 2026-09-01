@@ -26,7 +26,15 @@ CREATE INDEX IF NOT EXISTS idx_fraud_signals_severity ON "fraud_signals" (severi
 CREATE INDEX IF NOT EXISTS idx_fraud_signals_status ON "fraud_signals" (status);
 CREATE INDEX IF NOT EXISTS idx_fraud_signals_created_at ON "fraud_signals" (created_at);
 
-ALTER TABLE "fraud_signals"
-    ADD CONSTRAINT fk_fraud_signals_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
-ALTER TABLE "fraud_signals"
-    ADD CONSTRAINT fk_fraud_signals_reviewer FOREIGN KEY (reviewed_by) REFERENCES "users" (id) ON DELETE SET NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_fraud_signals_user') THEN
+    ALTER TABLE "fraud_signals" ADD CONSTRAINT fk_fraud_signals_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_fraud_signals_reviewer') THEN
+    ALTER TABLE "fraud_signals" ADD CONSTRAINT fk_fraud_signals_reviewer FOREIGN KEY (reviewed_by) REFERENCES "users" (id) ON DELETE SET NULL;
+  END IF;
+END $$;
