@@ -91,8 +91,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   async handleDisconnect(client: Socket): Promise<void> {
     const userId = client.data?.userId as string | undefined;
-    const conversationIds = (client.data?.conversationIds ??
-      []) as string[];
+    const conversationIds = (client.data?.conversationIds ?? []) as string[];
 
     if (userId) {
       await this.onlineUserService.removeOnlineUser(userId, client.id);

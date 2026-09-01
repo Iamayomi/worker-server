@@ -8,7 +8,9 @@ import { ListWorkExperiencesData } from "../interface/work-experience.interface"
 
 @Injectable()
 export class ListMyWorkExperiencesUseCase {
-  private readonly logger = new StructuredLogger(ListMyWorkExperiencesUseCase.name);
+  private readonly logger = new StructuredLogger(
+    ListMyWorkExperiencesUseCase.name,
+  );
 
   constructor(
     private readonly talentProfileRepo: TalentProfileRepository,
@@ -32,7 +34,7 @@ export class ListMyWorkExperiencesUseCase {
 
       return ResponseBuilder.success(
         {
-          items: entities.map((entity) =>
+          items: entities.map(entity =>
             this.workExperienceRepo.toDomain(entity).toJSON(),
           ),
         },

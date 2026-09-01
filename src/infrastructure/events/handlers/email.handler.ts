@@ -1,6 +1,5 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable } from "@nestjs/common";
-import { EmailTemplateName } from "@/common";
 import { ResendService } from "@/infrastructure/resend/resend.service";
 
 @Injectable()
@@ -14,7 +13,7 @@ export class EmailHandler {
 
     await this.resendService.sendEmail({
       to: email,
-      template: EmailTemplateName.WELCOME,
+      template: "welcome-email",
       templateData: {
         name: name || email.split("@")[0],
         accountType,
@@ -29,7 +28,7 @@ export class EmailHandler {
 
     await this.resendService.sendEmail({
       to: email,
-      template: EmailTemplateName.EMAIL_VERIFICATION,
+      template: "email-verification",
       templateData: {
         code,
         name,
@@ -44,7 +43,7 @@ export class EmailHandler {
 
     await this.resendService.sendEmail({
       to: email,
-      template: EmailTemplateName.PASSWORD_RESET,
+      template: "password-reset",
       templateData: {
         code,
         name,
@@ -64,12 +63,275 @@ export class EmailHandler {
 
     await this.resendService.sendEmail({
       to: email,
-      template: EmailTemplateName.NEW_DEVICE_LOGIN,
+      template: "new-device-login",
       templateData: {
         name: name || email.split("@")[0],
         deviceInfo,
         loginTime: new Date().toLocaleString(),
         ipAddress,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendTeamInvitationEmail(
+    email: string,
+    code: string,
+    opts: {
+      name?: string;
+      inviterName?: string;
+      companyName?: string;
+      role?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending team invitation email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "team-invitation",
+      templateData: {
+        code,
+        name: opts.name || email.split("@")[0],
+        inviterName: opts.inviterName,
+        companyName: opts.companyName,
+        role: opts.role,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendOfferLetterEmail(
+    email: string,
+    opts: {
+      candidateName?: string;
+      companyName?: string;
+      jobTitle?: string;
+      offerUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending offer letter email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "offer-letter",
+      templateData: {
+        candidateName: opts.candidateName || email.split("@")[0],
+        companyName: opts.companyName,
+        jobTitle: opts.jobTitle,
+        offerUrl: opts.offerUrl,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendApplicationReceivedEmail(
+    email: string,
+    opts: {
+      applicantName?: string;
+      companyName?: string;
+      jobTitle?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending application received email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "application-received",
+      templateData: {
+        applicantName: opts.applicantName || email.split("@")[0],
+        companyName: opts.companyName,
+        jobTitle: opts.jobTitle,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendApplicationRejectedEmail(
+    email: string,
+    opts: {
+      applicantName?: string;
+      companyName?: string;
+      jobTitle?: string;
+      reason?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending application rejected email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "application-rejected",
+      templateData: {
+        applicantName: opts.applicantName || email.split("@")[0],
+        companyName: opts.companyName,
+        jobTitle: opts.jobTitle,
+        reason: opts.reason,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendEventReminderEmail(
+    email: string,
+    opts: {
+      name?: string;
+      eventTitle?: string;
+      eventDate?: string;
+      eventTime?: string;
+      eventLocation?: string;
+      eventUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending event reminder email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "event-reminder",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        eventTitle: opts.eventTitle,
+        eventDate: opts.eventDate,
+        eventTime: opts.eventTime,
+        eventLocation: opts.eventLocation,
+        eventUrl: opts.eventUrl,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendSubscriptionReceiptEmail(
+    email: string,
+    opts: {
+      name?: string;
+      plan?: string;
+      amount?: string;
+      paidDate?: string;
+      txRef?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending subscription receipt email", {
+      email,
+      plan: opts.plan,
+    });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "subscription-receipt",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        plan: opts.plan,
+        amount: opts.amount,
+        paidDate: opts.paidDate,
+        txRef: opts.txRef,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendTrialStartedEmail(
+    email: string,
+    opts: {
+      name?: string;
+      plan?: string;
+      trialEndDate?: string;
+      upgradeUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending trial started email", { email, plan: opts.plan });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "subscription-trial-started",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        plan: opts.plan,
+        trialEndDate: opts.trialEndDate,
+        upgradeUrl: opts.upgradeUrl,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendSubscriptionCancelledEmail(
+    email: string,
+    opts: { name?: string; plan?: string; upgradeUrl?: string } = {},
+  ) {
+    this.logger.info("Sending subscription cancelled email", {
+      email,
+      plan: opts.plan,
+    });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "subscription-cancelled",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        plan: opts.plan,
+        upgradeUrl: opts.upgradeUrl,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendPaymentFailedEmail(
+    email: string,
+    opts: {
+      name?: string;
+      plan?: string;
+      amount?: string;
+      retryUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending payment failed email", {
+      email,
+      plan: opts.plan,
+    });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "payment-failed",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        plan: opts.plan,
+        amount: opts.amount,
+        retryUrl: opts.retryUrl,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendSubscriptionExpiredEmail(
+    email: string,
+    opts: {
+      name?: string;
+      plan?: string;
+      upgradedPlan?: string;
+      expiredDate?: string;
+      upgradeUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending subscription expired email", {
+      email,
+      plan: opts.plan,
+    });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "subscription-expired",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        plan: opts.plan,
+        expiredDate: opts.expiredDate,
+        upgradeUrl: opts.upgradeUrl,
         appName: "Worker Server",
         year: new Date().getFullYear(),
       },

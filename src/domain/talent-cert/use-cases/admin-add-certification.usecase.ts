@@ -23,7 +23,9 @@ export class AdminAddCertificationUseCase {
     data: AdminAddCertificationDto,
   ): Promise<IApiResponse<CertificationData>> {
     try {
-      const talent = await this.talentProfileRepo.findById(data.talentProfileId);
+      const talent = await this.talentProfileRepo.findById(
+        data.talentProfileId,
+      );
       if (!talent) {
         return ResponseBuilder.error(
           createNotFoundError("Talent profile", "id"),

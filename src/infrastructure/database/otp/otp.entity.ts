@@ -22,9 +22,9 @@ export class OtpCode extends BaseEntity {
 
   @Column({
     type: "varchar",
-    length: 10,
+    length: 100,
   })
-  otp: string;
+  code: string;
 
   @Column({
     type: "uuid",

@@ -4,7 +4,6 @@ import { ResendService } from "@/infrastructure/resend/resend.service";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
-import { EmailTemplateName } from "@/common";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { WeeklySummaryResult } from "../interface/analytics.interface";
@@ -31,13 +30,31 @@ export class SendWeeklyAnalyticsSummaryUseCase {
   async execute(): Promise<IApiResponse<WeeklySummaryResult>> {
     try {
       const optedIn = await this.userRepo.findByAnalyticsOptIn();
+      const userIds = optedIn.map(u => u.id);
+
+      // Batch the profile lookups into two queries instead of two per user.
+      const [talentProfiles, clientProfiles] = await Promise.all([
+        this.talentProfileRepo.findByUserIds(userIds),
+        this.clientProfileRepo.findByUserIds(userIds),
+      ]);
+      const talentIds = new Set(talentProfiles.map(p => p.user_id));
+      const clientIds = new Set(clientProfiles.map(p => p.user_id));
 
       let sent = 0;
       let failed = 0;
 
       for (const user of optedIn) {
         try {
-          const sentEmail = await this.sendForUser(user.id, user.email);
+          let profileType: "talent" | "client" | "none";
+          if (talentIds.has(user.id)) profileType = "talent";
+          else if (clientIds.has(user.id)) profileType = "client";
+          else profileType = "none";
+
+          const sentEmail = await this.sendForUser(
+            user.id,
+            user.email,
+            profileType,
+          );
           if (sentEmail) sent += 1;
           else failed += 1;
         } catch (error) {
@@ -67,9 +84,12 @@ export class SendWeeklyAnalyticsSummaryUseCase {
     }
   }
 
-  private async sendForUser(userId: string, email: string): Promise<boolean> {
-    const talent = await this.talentProfileRepo.findByUserId(userId);
-    if (talent) {
+  private async sendForUser(
+    userId: string,
+    email: string,
+    profileType: "talent" | "client" | "none",
+  ): Promise<boolean> {
+    if (profileType === "talent") {
       const result = await this.getTalentAnalyticsUseCase.execute({
         userId,
         days: WEEK_DAYS,
@@ -95,14 +115,13 @@ export class SendWeeklyAnalyticsSummaryUseCase {
 
       const response = await this.resendService.sendEmail({
         to: email,
-        template: EmailTemplateName.WEEKLY_ANALYTICS_SUMMARY,
+        template: "weekly-analytics-summary",
         templateData,
       });
       return response.success;
     }
 
-    const client = await this.clientProfileRepo.findByUserId(userId);
-    if (client) {
+    if (profileType === "client") {
       const result = await this.getClientAnalyticsUseCase.execute({
         userId,
         days: WEEK_DAYS,
@@ -128,7 +147,7 @@ export class SendWeeklyAnalyticsSummaryUseCase {
 
       const response = await this.resendService.sendEmail({
         to: email,
-        template: EmailTemplateName.WEEKLY_ANALYTICS_SUMMARY,
+        template: "weekly-analytics-summary",
         templateData,
       });
       return response.success;

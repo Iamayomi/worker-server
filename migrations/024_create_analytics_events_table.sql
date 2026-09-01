@@ -25,5 +25,9 @@ CREATE INDEX IF NOT EXISTS idx_analytics_events_type_time
 CREATE INDEX IF NOT EXISTS idx_analytics_events_actor
     ON "analytics_events" (actor_id, actor_type, event_type);
 
-ALTER TABLE "analytics_events"
-    ADD CONSTRAINT fk_analytics_events_actor FOREIGN KEY (actor_id) REFERENCES "users" (id) ON DELETE SET NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_analytics_events_actor') THEN
+    ALTER TABLE "analytics_events" ADD CONSTRAINT fk_analytics_events_actor FOREIGN KEY (actor_id) REFERENCES "users" (id) ON DELETE SET NULL;
+  END IF;
+END $$;

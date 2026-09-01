@@ -3,7 +3,11 @@ import { Injectable, OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import Redis from "ioredis";
 import { EnvironmentConfig } from "../../config/config.types";
-import { SessionData, OTPData, RateLimitResult } from "./interface/cache.interface";
+import {
+  SessionData,
+  OTPData,
+  RateLimitResult,
+} from "./interface/cache.interface";
 
 @Injectable()
 export class RedisCacheService implements OnModuleDestroy {

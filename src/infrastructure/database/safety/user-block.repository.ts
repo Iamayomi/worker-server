@@ -49,6 +49,26 @@ export class UserBlockRepository extends TypeOrmBaseRepository<UserBlock> {
     return count > 0;
   }
 
+  /**
+   * True when `userA` is blocked (in either direction) with ANY of the given
+   * other users. Batches what would otherwise be one query per other user into
+   * a single query, replacing the N+1 loop in the chat send path.
+   */
+  async existsBlockBetweenAny(
+    userA: string,
+    otherUserIds: string[],
+  ): Promise<boolean> {
+    if (otherUserIds.length === 0) return false;
+    const count = await this.blockRepository
+      .createQueryBuilder("b")
+      .where(
+        "(b.blocker_id = :userA AND b.blocked_id IN (:...otherIds)) OR (b.blocker_id IN (:...otherIds) AND b.blocked_id = :userA)",
+        { userA, otherIds: otherUserIds },
+      )
+      .getCount();
+    return count > 0;
+  }
+
   async createFromDomain(block: DomainBlock): Promise<DomainBlock> {
     const created = await this.create(block.snapshot());
     const entity = await this.blockRepository.save(created);

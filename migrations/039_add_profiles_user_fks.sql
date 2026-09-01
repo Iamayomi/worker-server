@@ -4,8 +4,16 @@
 -- Profiles are owned by a user; deleting the user cascades
 -- =====================================================
 
-ALTER TABLE "talent_profiles"
-    ADD CONSTRAINT fk_talent_profiles_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_talent_profiles_user') THEN
+    ALTER TABLE "talent_profiles" ADD CONSTRAINT fk_talent_profiles_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
 
-ALTER TABLE "client_profiles"
-    ADD CONSTRAINT fk_client_profiles_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_client_profiles_user') THEN
+    ALTER TABLE "client_profiles" ADD CONSTRAINT fk_client_profiles_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

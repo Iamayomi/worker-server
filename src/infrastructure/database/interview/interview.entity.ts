@@ -1,6 +1,11 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base";
-import { Collections, InterviewStatus, InterviewType } from "@/common";
+import {
+  Collections,
+  InterviewStatus,
+  InterviewType,
+  InterviewRecommendation,
+} from "@/common";
 import { Application } from "../applications/application.entity";
 import { Job } from "../jobs/job.entity";
 import { ClientProfile } from "../client-profile/client-profile.entity";
@@ -91,6 +96,21 @@ export class Interview extends BaseEntity {
 
   @Column({ type: "smallint", nullable: true })
   rating?: number;
+
+  @Column({ name: "technical_skills_rating", type: "smallint", nullable: true })
+  technical_skills_rating?: number;
+
+  @Column({ name: "communication_rating", type: "smallint", nullable: true })
+  communication_rating?: number;
+
+  @Column({ name: "experience_rating", type: "smallint", nullable: true })
+  experience_rating?: number;
+
+  @Column({ name: "culture_fit_rating", type: "smallint", nullable: true })
+  culture_fit_rating?: number;
+
+  @Column({ type: "varchar", length: 20, nullable: true })
+  recommendation?: InterviewRecommendation;
 
   @Column({ type: "text", nullable: true })
   feedback?: string;

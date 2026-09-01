@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { AnalyticsModule } from "@/domain/analytics/analytics.module";
+import { JobAlertsModule } from "@/domain/job-alerts/job-alerts.module";
+import { JobRiskModule } from "@/domain/job-risk/job-risk.module";
 import { CreateJobUseCase } from "./use-cases/create-job.usecase";
 import { UpdateJobUseCase } from "./use-cases/update-job.usecase";
 import { DeleteJobUseCase } from "./use-cases/delete-job.usecase";
@@ -30,7 +32,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [AnalyticsModule],
+  imports: [AnalyticsModule, JobAlertsModule, JobRiskModule],
   providers: [...useCases, JobPolicy, PasswordUtils, OtpUtil],
   exports: [...useCases, JobPolicy],
 })

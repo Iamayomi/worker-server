@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { Application } from "./application.entity";
 import { ApplicationEvent } from "./application-event.entity";
 import { Application as DomainApplication } from "@/domain/applications/entities/application.entity";
@@ -53,6 +53,25 @@ export class ApplicationRepository extends TypeOrmBaseRepository<Application> {
       where: { job_id: jobId, talent_profile_id: talentProfileId },
     });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  /**
+   * Returns the subset of the given talent profile ids that have applied to the
+   * job, in a single query. Replaces the per-candidate N+1 resolution loop.
+   */
+  async findAppliedTalentProfileIdsByJob(
+    jobId: string,
+    talentProfileIds: string[],
+  ): Promise<string[]> {
+    if (talentProfileIds.length === 0) return [];
+    const entities = await this.appRepo.find({
+      where: {
+        job_id: jobId,
+        talent_profile_id: In(talentProfileIds),
+      },
+      select: { talent_profile_id: true },
+    });
+    return Array.from(new Set(entities.map(e => e.talent_profile_id)));
   }
 
   async existsApplicationBetweenClientAndTalent(

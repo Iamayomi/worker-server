@@ -17,6 +17,7 @@ import { ResendModule } from "./resend/resend.module";
 import { QueueModule } from "./queue/queue.module";
 import { SeedModule } from "./seed/seed.module";
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
+import { GoogleGmailModule } from "./google-gmail/google-gmail.module";
 import { GoogleOauthModule } from "./google-oauth/google-oauth.module";
 
 @Module({
@@ -38,6 +39,7 @@ import { GoogleOauthModule } from "./google-oauth/google-oauth.module";
     CloudinaryModule,
     GoogleOauthModule,
     GoogleCalendarModule,
+    GoogleGmailModule,
     ResendModule,
     QueueModule,
   ],
@@ -64,6 +66,7 @@ import { GoogleOauthModule } from "./google-oauth/google-oauth.module";
     CloudinaryModule,
     GoogleOauthModule,
     GoogleCalendarModule,
+    GoogleGmailModule,
     ResendModule,
     QueueModule,
     SeedModule,

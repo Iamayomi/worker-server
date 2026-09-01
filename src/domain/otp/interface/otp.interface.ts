@@ -3,7 +3,7 @@ import { OtpType, OtpStatus } from "@/common";
 export interface OtpProps {
   id?: string;
   reference: string;
-  otp: string;
+  code: string;
   user_id: string;
   email: string;
   type: OtpType;
@@ -34,7 +34,7 @@ export interface OtpData {
 export interface StoreOtpData {
   id: string;
   reference: string;
-  otp: string;
+  code: string;
   expiresAt: Date;
 }
 

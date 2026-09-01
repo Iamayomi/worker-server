@@ -73,17 +73,17 @@ export class SendMessageUseCase {
       const participants = await this.participantRepo.findByConversation(
         data.conversationId,
       );
-      for (const participant of participants) {
-        if (participant.user_id === data.userId) continue;
-        const blocked = await this.blockRepo.existsBlockBetween(
-          data.userId,
-          participant.user_id,
+      const otherUserIds = participants
+        .map(p => p.user_id)
+        .filter(id => id !== data.userId);
+      const blockedAny = await this.blockRepo.existsBlockBetweenAny(
+        data.userId,
+        otherUserIds,
+      );
+      if (blockedAny) {
+        return ResponseBuilder.error(
+          createPermissionDeniedError("You cannot message this user"),
         );
-        if (blocked) {
-          return ResponseBuilder.error(
-            createPermissionDeniedError("You cannot message this user"),
-          );
-        }
       }
 
       const message = await this.messageRepo.createFromDomain(

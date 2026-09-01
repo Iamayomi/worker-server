@@ -286,6 +286,11 @@ export class InterviewController {
       id: params.id,
       userId: req.user.userId,
       rating: body.rating,
+      technicalSkills: body.technicalSkills,
+      communication: body.communication,
+      experience: body.experience,
+      cultureFit: body.cultureFit,
+      recommendation: body.recommendation,
       feedback: body.feedback,
     });
   }

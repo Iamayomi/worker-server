@@ -29,7 +29,15 @@ CREATE INDEX IF NOT EXISTS idx_user_reports_reporter_id ON "user_reports" (repor
 CREATE INDEX IF NOT EXISTS idx_user_reports_reported_id ON "user_reports" (reported_id);
 CREATE INDEX IF NOT EXISTS idx_user_reports_status ON "user_reports" (status);
 
-ALTER TABLE "user_reports"
-    ADD CONSTRAINT fk_user_reports_reporter FOREIGN KEY (reporter_id) REFERENCES "users" (id) ON DELETE CASCADE;
-ALTER TABLE "user_reports"
-    ADD CONSTRAINT fk_user_reports_reported FOREIGN KEY (reported_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_user_reports_reporter') THEN
+    ALTER TABLE "user_reports" ADD CONSTRAINT fk_user_reports_reporter FOREIGN KEY (reporter_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_user_reports_reported') THEN
+    ALTER TABLE "user_reports" ADD CONSTRAINT fk_user_reports_reported FOREIGN KEY (reported_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

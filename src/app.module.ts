@@ -1,9 +1,8 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
-import { RoleBasedThrottlerGuard } from "./infrastructure/auth/guards/role-based-throttler.guard";
 import { BootstrapModule } from "./bootstrap/bootstrap.module";
 import { MainBootstrapModule } from "./bootstrap/main.bootstrap";
 import { configurationFactory } from "./config";
@@ -12,11 +11,7 @@ import {
   RequestMetricsInterceptor,
   ResponseInterceptor,
 } from "./common/interceptors";
-import {
-  AllExceptionsFilter,
-  HttpExceptionFilter,
-  RATE_LIMIT_CONSTANTS,
-} from "./common";
+import { HttpExceptionFilter, RATE_LIMIT_CONSTANTS } from "./common";
 import { PresentationModule } from "./presentation/presentation.module";
 import { InfrastructureModule } from "./infrastructure/infrastructure.module";
 import { DomainModule } from "./domain/domain.module";
@@ -25,7 +20,7 @@ import { EventsModule } from "./infrastructure/events/events.module";
 
 /**
  * Gateway Service Root Module
- * Lightweight orchestration for API Gateway functionality
+ * Lightweight orchestration for API server functionality
  */
 @Module({
   imports: [
@@ -40,7 +35,7 @@ import { EventsModule } from "./infrastructure/events/events.module";
       },
     }),
 
-    // Rate limiting for Gateway protection
+    // Rate limiting for server protection
     ThrottlerModule.forRootAsync({
       useFactory: () => ({
         throttlers: [
@@ -68,12 +63,6 @@ import { EventsModule } from "./infrastructure/events/events.module";
     // SeedingModule,
   ],
   providers: [
-    // Global rate limiting (role-aware)
-    {
-      provide: APP_GUARD,
-      useClass: RoleBasedThrottlerGuard,
-    },
-
     // Global request logging
     {
       provide: APP_INTERCEPTOR,
@@ -96,12 +85,6 @@ import { EventsModule } from "./infrastructure/events/events.module";
     {
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
-    },
-    // Catch-all for unhandled errors (must come after HttpExceptionFilter so
-    // HttpExceptions are routed to the more specific filter)
-    {
-      provide: APP_FILTER,
-      useClass: AllExceptionsFilter,
     },
   ],
 })

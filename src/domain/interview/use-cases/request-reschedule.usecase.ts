@@ -1,8 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { InterviewStatus, InterviewEventType } from "@/common";
+import { InterviewStatus, InterviewEventType, InterviewParty } from "@/common";
 import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
+import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
 import { InterviewViewService } from "../policies/interview.policy";
 import {
   ResponseBuilder,
@@ -27,6 +31,9 @@ export class RequestRescheduleUseCase {
   constructor(
     private readonly interviewRepo: InterviewRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
+    private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly jobRepo: JobRepository,
+    private readonly notificationHandler: NotificationHandler,
     private readonly viewService: InterviewViewService,
   ) {}
 
@@ -74,6 +81,9 @@ export class RequestRescheduleUseCase {
         this.interviewRepo.findEventsByInterviewId(interview.id),
         this.interviewRepo.findParticipantsByInterviewId(interview.id),
       ]);
+
+      await this.notifyTalentParticipants(interview);
+
       const result = await this.viewService.forClient(
         saved,
         events,
@@ -87,6 +97,33 @@ export class RequestRescheduleUseCase {
     } catch (error) {
       this.logger.error("Request reschedule failed", error);
       return ResponseBuilder.internalError("Failed to request reschedule");
+    }
+  }
+
+  private async notifyTalentParticipants(
+    interview: Awaited<ReturnType<InterviewRepository["findByIdDomain"]>>,
+  ): Promise<void> {
+    try {
+      const job = await this.jobRepo.findByIdDomain(interview?.job_id ?? "");
+      const talentProfileIds =
+        await this.interviewRepo.findParticipantProfileIdsByInterviewId(
+          interview?.id ?? "",
+          InterviewParty.TALENT,
+        );
+      const talents = await this.talentProfileRepo.findByIds(talentProfileIds);
+      for (const talent of talents) {
+        await this.notificationHandler.createInAppNotification({
+          userId: talent.user_id,
+          category: NotificationCategory.INTERVIEW,
+          title: "Reschedule requested",
+          message: job?.title
+            ? `A new time was proposed for your interview for ${job.title}`
+            : "A new time was proposed for your interview",
+          metadata: { interviewId: interview?.id },
+        });
+      }
+    } catch (error) {
+      this.logger.error("Failed to notify about reschedule request", error);
     }
   }
 }

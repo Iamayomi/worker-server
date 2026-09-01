@@ -22,5 +22,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_account_links_user_type_value_unique
 CREATE INDEX IF NOT EXISTS idx_account_links_type_value ON "account_links" (link_type, link_value);
 CREATE INDEX IF NOT EXISTS idx_account_links_user_id ON "account_links" (user_id);
 
-ALTER TABLE "account_links"
-    ADD CONSTRAINT fk_account_links_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_account_links_user') THEN
+    ALTER TABLE "account_links" ADD CONSTRAINT fk_account_links_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

@@ -40,6 +40,13 @@ import { Interview } from "./interview/interview.entity";
 import { InterviewEvent } from "./interview/interview-event.entity";
 import { InterviewParticipant } from "./interview/interview-participant.entity";
 import { GoogleCalendarToken } from "./google-calendar/google-calendar-token.entity";
+import { GoogleGmailToken } from "./google-gmail/google-gmail-token.entity";
+import { JobAlert } from "./job-alerts/job-alert.entity";
+import { JobRiskAssessment } from "./job-risk-assessment/job-risk-assessment.entity";
+import { Subscription } from "./billing/subscription.entity";
+import { SubscriptionInvoice } from "./billing/subscription-invoice.entity";
+import { WebhookReceipt } from "./billing/webhook-receipt.entity";
+import { EmailTemplate } from "./email-template/email-template.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -72,6 +79,13 @@ import { CertificationRepository } from "./talent-cert/certification.repository"
 import { FollowRepository } from "./follows/follow.repository";
 import { InterviewRepository } from "./interview/interview.repository";
 import { GoogleCalendarTokenRepository } from "./google-calendar/google-calendar-token.repository";
+import { GoogleGmailTokenRepository } from "./google-gmail/google-gmail-token.repository";
+import { JobAlertRepository } from "./job-alerts/job-alert.repository";
+import { JobRiskAssessmentRepository } from "./job-risk-assessment/job-risk-assessment.repository";
+import { SubscriptionRepository } from "./billing/subscription.repository";
+import { SubscriptionInvoiceRepository } from "./billing/subscription-invoice.repository";
+import { WebhookReceiptRepository } from "./billing/webhook-receipt.repository";
+import { EmailTemplateRepository } from "./email-template/email-template.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 import { EncryptionUtil } from "@/common/utils/encryption.utils";
 
@@ -137,6 +151,13 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       InterviewEvent,
       InterviewParticipant,
       GoogleCalendarToken,
+      GoogleGmailToken,
+      JobAlert,
+      JobRiskAssessment,
+      Subscription,
+      SubscriptionInvoice,
+      WebhookReceipt,
+      EmailTemplate,
     ]),
   ],
   providers: [
@@ -172,6 +193,14 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FollowRepository,
     InterviewRepository,
     GoogleCalendarTokenRepository,
+    GoogleGmailTokenRepository,
+    JobAlertRepository,
+    JobRiskAssessmentRepository,
+
+    SubscriptionRepository,
+    SubscriptionInvoiceRepository,
+    WebhookReceiptRepository,
+    EmailTemplateRepository,
 
     ReferralUtil,
     EncryptionUtil,
@@ -213,6 +242,14 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     FollowRepository,
     InterviewRepository,
     GoogleCalendarTokenRepository,
+    GoogleGmailTokenRepository,
+    JobAlertRepository,
+    JobRiskAssessmentRepository,
+
+    SubscriptionRepository,
+    SubscriptionInvoiceRepository,
+    WebhookReceiptRepository,
+    EmailTemplateRepository,
 
     ReferralUtil,
     EncryptionUtil,

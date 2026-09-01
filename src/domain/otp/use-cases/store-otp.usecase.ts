@@ -32,9 +32,11 @@ export class StoreOtpUseCase {
       );
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+      const hashedCode = await this.otpUtil.hashOtp(code);
+
       const otpEntity = Otp.create({
         reference,
-        otp: code,
+        code: hashedCode,
         user_id: userId,
         email,
         type,
@@ -44,7 +46,7 @@ export class StoreOtpUseCase {
       const otpProps = otpEntity.snapshot();
       const savedEntity = await this.otpRepo.create({
         reference: otpProps.reference,
-        otp: otpProps.otp,
+        code: otpProps.code,
         user_id: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
@@ -65,7 +67,7 @@ export class StoreOtpUseCase {
         {
           id: saved.id,
           reference: saved.reference,
-          otp: saved.otp,
+          code,
           expiresAt: saved.expiresAt,
         },
         "OTP stored successfully",

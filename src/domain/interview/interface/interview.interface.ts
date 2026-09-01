@@ -4,6 +4,7 @@ import {
   InterviewEventType,
   InterviewParty,
   InterviewRsvpStatus,
+  InterviewRecommendation,
 } from "@/common";
 import type { CalendarLinkResult } from "@/common";
 
@@ -23,6 +24,11 @@ export interface InterviewProps {
   google_event_id?: string;
   location?: string;
   rating?: number;
+  technical_skills_rating?: number;
+  communication_rating?: number;
+  experience_rating?: number;
+  culture_fit_rating?: number;
+  recommendation?: InterviewRecommendation;
   feedback?: string;
   reschedule_count: number;
   proposed_reschedule_at?: Date;
@@ -72,6 +78,11 @@ export interface InterviewData {
   googleEventId?: string;
   location?: string;
   rating?: number;
+  technicalSkillsRating?: number;
+  communicationRating?: number;
+  experienceRating?: number;
+  cultureFitRating?: number;
+  recommendation?: InterviewRecommendation;
   feedback?: string;
   rescheduleCount: number;
   proposedRescheduleAt?: Date;
@@ -210,7 +221,12 @@ export interface RescheduleInterviewInput {
 export interface SubmitFeedbackInput {
   id: string;
   userId: string;
-  rating: number;
+  rating?: number;
+  technicalSkills?: number;
+  communication?: number;
+  experience?: number;
+  cultureFit?: number;
+  recommendation?: InterviewRecommendation;
   feedback?: string;
 }
 

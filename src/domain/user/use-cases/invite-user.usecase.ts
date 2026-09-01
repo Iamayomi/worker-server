@@ -120,9 +120,11 @@ export class InviteUserUseCase {
       );
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
+      const hashedCode = await this.otpUtil.hashOtp(code);
+
       const otpEntity = Otp.create({
         reference,
-        otp: code,
+        code: hashedCode,
         user_id: user.id,
         email,
         type: OtpType.INVITATION,
@@ -131,7 +133,7 @@ export class InviteUserUseCase {
       const otpProps = otpEntity.snapshot();
       await this.otpRepo.create({
         reference: otpProps.reference,
-        otp: otpProps.otp,
+        code: otpProps.code,
         user_id: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,

@@ -14,12 +14,12 @@ export class GoogleCalendarToken extends BaseEntity {
   user: User;
 
   @Column({
-    name: "google_email",
+    name: "google_gmail",
     type: "varchar",
     length: 255,
     nullable: true,
   })
-  google_email?: string;
+  google_gmail?: string;
 
   @Column({ name: "access_token_enc", type: "text" })
   access_token_enc!: string;

@@ -8,16 +8,16 @@ import { ListCertificationsData } from "../interface/certification.interface";
 
 @Injectable()
 export class ListMyCertificationsUseCase {
-  private readonly logger = new StructuredLogger(ListMyCertificationsUseCase.name);
+  private readonly logger = new StructuredLogger(
+    ListMyCertificationsUseCase.name,
+  );
 
   constructor(
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly certificationRepo: CertificationRepository,
   ) {}
 
-  async execute(
-    userId: string,
-  ): Promise<IApiResponse<ListCertificationsData>> {
+  async execute(userId: string): Promise<IApiResponse<ListCertificationsData>> {
     try {
       const talent = await this.talentProfileRepo.findByUserId(userId);
       if (!talent || !talent.id) {
@@ -32,7 +32,7 @@ export class ListMyCertificationsUseCase {
 
       return ResponseBuilder.success(
         {
-          items: entities.map((entity) =>
+          items: entities.map(entity =>
             this.certificationRepo.toDomain(entity).toJSON(),
           ),
         },
@@ -40,9 +40,7 @@ export class ListMyCertificationsUseCase {
       );
     } catch (error) {
       this.logger.error("List my certifications failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to retrieve certifications",
-      );
+      return ResponseBuilder.internalError("Failed to retrieve certifications");
     }
   }
 }

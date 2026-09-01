@@ -14,13 +14,12 @@ export class AdminRemoveCertificationUseCase {
     AdminRemoveCertificationUseCase.name,
   );
 
-  constructor(
-    private readonly certificationRepo: CertificationRepository,
-  ) {}
+  constructor(private readonly certificationRepo: CertificationRepository) {}
 
-  async execute(
-    data: { id: string; talentProfileId: string },
-  ): Promise<IApiResponse<{ removed: boolean }>> {
+  async execute(data: {
+    id: string;
+    talentProfileId: string;
+  }): Promise<IApiResponse<{ removed: boolean }>> {
     try {
       const entity = await this.certificationRepo.findById(data.id);
       if (!entity) {
@@ -44,9 +43,7 @@ export class AdminRemoveCertificationUseCase {
       );
     } catch (error) {
       this.logger.error("Admin remove certification failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to remove certification",
-      );
+      return ResponseBuilder.internalError("Failed to remove certification");
     }
   }
 }

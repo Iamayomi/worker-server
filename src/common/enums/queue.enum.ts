@@ -3,6 +3,8 @@ export enum QueueName {
   EVENTS = "events",
   ANALYTICS = "analytics",
   INTERVIEW_REMINDERS = "interview-reminders",
+  JOB_EXPIRY = "job-expiry",
+  TRIAL_DOWNGRADE = "trial-downgrade",
 }
 
 export enum JobName {
@@ -10,4 +12,6 @@ export enum JobName {
   PROCESS_EVENT = "process-event",
   WEEKLY_ANALYTICS_SUMMARY = "weekly-analytics-summary",
   SEND_INTERVIEW_REMINDER = "send-interview-reminder",
+  EXPIRE_OVERDUE_JOBS = "expire-overdue-jobs",
+  DOWNGRADE_EXPIRED_TRIALS = "downgrade-expired-trials",
 }

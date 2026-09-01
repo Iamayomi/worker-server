@@ -18,6 +18,7 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:unit": "jest --config ./test/unit/jest-unit.json",
     "docs:serve": "swagger-ui-serve docs/openapi.json",
     "seed:super-admin": "node --env-file .env --import tsx scripts/seed-super-admin.ts",
     "seed": "NODE_ENV=local node -r ts-node/register/transpile-only -r tsconfig-paths/register scripts/seed.ts",

@@ -15,7 +15,10 @@ import {
   FileUploadResult,
 } from "./interface/file-upload.interface";
 
-export { FileUploadJobData, FileUploadResult } from "./interface/file-upload.interface";
+export {
+  FileUploadJobData,
+  FileUploadResult,
+} from "./interface/file-upload.interface";
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",

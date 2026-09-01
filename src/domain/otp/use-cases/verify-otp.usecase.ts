@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import { OtpUtil } from "@/common/utils/otp.util";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import {
   ResponseBuilder,
@@ -19,7 +20,10 @@ import { VerifyOtpData } from "../interface/otp.interface";
 export class VerifyOtpUseCase {
   private readonly logger = new StructuredLogger(VerifyOtpUseCase.name);
 
-  constructor(private readonly otpRepo: OtpRepository) {}
+  constructor(
+    private readonly otpRepo: OtpRepository,
+    private readonly otpUtil: OtpUtil,
+  ) {}
 
   async execute(data: VerifyOtpDto): Promise<IApiResponse<VerifyOtpData>> {
     try {
@@ -49,7 +53,7 @@ export class VerifyOtpUseCase {
         return ResponseBuilder.error(createBadRequestError("OTP has expired"));
       }
 
-      if (otpRecord.otp !== code) {
+      if (!(await this.otpUtil.verifyOtp(code, otpRecord.code))) {
         const updated = otpRecord.incrementAttempts?.() || otpRecord;
         await this.otpRepo.save(updated);
         return ResponseBuilder.error(createBadRequestError("Invalid OTP code"));

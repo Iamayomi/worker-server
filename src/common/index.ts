@@ -7,5 +7,4 @@ export * from "./interceptors";
 export * from "./logging/structured-logger";
 export * from "./utils";
 export * from "./responses";
-export * from "./templates";
 export * from "./events";

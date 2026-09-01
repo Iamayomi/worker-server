@@ -17,6 +17,7 @@ import {
   SeedingConfig,
   SwaggerConfig,
   ResendConfig,
+  FlutterwaveConfig,
 } from "./config.types";
 
 /**
@@ -88,8 +89,8 @@ export const configurationFactory = (): EnvironmentConfig => {
     uri:
       process.env.DATABASE_URL ||
       "postgresql://postgres:myserver@localhost:5432/worker_db",
-    max_pool_size: parseNumber(process.env.DB_MAX_POOL_SIZE, 10),
-    min_pool_size: parseNumber(process.env.DB_MIN_POOL_SIZE, 5),
+    max_pool_size: parseNumber(process.env.DB_MAX_POOL_SIZE, 20),
+    min_pool_size: parseNumber(process.env.DB_MIN_POOL_SIZE, 2),
     connect_timeout_ms: parseNumber(process.env.DB_CONNECT_TIMEOUT_MS, 10000),
     idle_timeout_ms: parseNumber(process.env.DB_IDLE_TIMEOUT_MS, 30000),
     ssl: process.env.DB_SSL === "true" || process.env.DB_SSL === "1",
@@ -255,6 +256,9 @@ export const configurationFactory = (): EnvironmentConfig => {
       "openid",
       "email",
     ]),
+    gmail_scopes: parseArray(process.env.GOOGLE_GMAIL_SCOPES, [
+      "https://www.googleapis.com/auth/gmail.readonly",
+    ]),
     token_encryption_key:
       process.env.GOOGLE_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET || "",
   };
@@ -284,6 +288,20 @@ export const configurationFactory = (): EnvironmentConfig => {
     from_name: process.env.RESEND_FROM_NAME || "Worker Server",
   };
 
+  // Flutterwave Payment Configuration
+  const flutterwave: FlutterwaveConfig = {
+    secret_key: process.env.FLW_SECRET_KEY || "",
+    public_key: process.env.FLW_PUBLIC_KEY || "",
+    secret_hash: process.env.FLW_SECRET_HASH || "",
+    webhook_url: process.env.FLW_WEBHOOK_URL || "",
+    base_url: process.env.FLW_BASE_URL || "https://api.flutterwave.com/v3",
+    currency: process.env.FLW_CURRENCY || "NGN",
+    plan_ids: {
+      pro: parseNumber(process.env.FLW_PLAN_ID_PRO, 0),
+      enterprise: parseNumber(process.env.FLW_PLAN_ID_ENTERPRISE, 0),
+    },
+  };
+
   const config: EnvironmentConfig = {
     app,
     jwt,
@@ -302,6 +320,7 @@ export const configurationFactory = (): EnvironmentConfig => {
     google,
     resend,
     firebase,
+    flutterwave,
   };
 
   return config;

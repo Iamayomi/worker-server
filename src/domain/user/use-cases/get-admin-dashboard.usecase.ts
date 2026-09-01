@@ -56,26 +56,33 @@ export class GetAdminDashboardUseCase {
       const accountType = input.accountType;
 
       const stats = await this.userRepo.getUserStatistics(accountType);
-      const talents = await this.userRepo.findByAccountType(AccountType.TALENT);
-      const clients = await this.userRepo.findByAccountType(AccountType.CLIENT);
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const newToday = await this.userRepo.countCreatedSince(
-        today,
-        accountType,
-      );
 
-      const registrationRows = await this.userRepo.countRegistrationsByDay(
-        days,
-        accountType,
-      );
+      // COUNT(*) instead of hydrating every TALENT/CLIENT row just to read .length
+      const [
+        totalTalents,
+        totalClients,
+        newToday,
+        registrationRows,
+        referralCounts,
+      ] = await Promise.all([
+        accountType === AccountType.CLIENT
+          ? Promise.resolve(0)
+          : this.userRepo.countByAccountType(AccountType.TALENT),
+        accountType === AccountType.TALENT
+          ? Promise.resolve(0)
+          : this.userRepo.countByAccountType(AccountType.CLIENT),
+        this.userRepo.countCreatedSince(today, accountType),
+        this.userRepo.countRegistrationsByDay(days, accountType),
+        this.referralRepo.countAllGroupedByStatus(),
+      ]);
       const registrationChart = this.buildRegistrationChart(
         registrationRows,
         days,
       );
 
-      const referralCounts = await this.referralRepo.countAllGroupedByStatus();
       const totalReferrals =
         referralCounts.pending +
         referralCounts.active +
@@ -87,10 +94,8 @@ export class GetAdminDashboardUseCase {
           total_users: stats.totalUsers,
           active_users: stats.activeUsers,
           new_users_today: newToday,
-          total_talents:
-            accountType === AccountType.CLIENT ? 0 : talents.length,
-          total_clients:
-            accountType === AccountType.TALENT ? 0 : clients.length,
+          total_talents: totalTalents,
+          total_clients: totalClients,
           referral_stats: {
             total_referrals: totalReferrals,
             active_referrals: referralCounts.active,

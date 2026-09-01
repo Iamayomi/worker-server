@@ -11,12 +11,15 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { SubscriptionRepository } from "@/infrastructure/database/billing/subscription.repository";
+import { PlanPolicy } from "@/domain/billing/plan-policy";
 import { Job } from "../entities/job.entity";
 import {
   ResponseBuilder,
   createNotFoundError,
   createAlreadyExistsError,
   createBadRequestError,
+  createPermissionDeniedError,
 } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { CreateJobData } from "../interface/job.interface";
@@ -27,6 +30,8 @@ import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { JobStatus } from "@/common";
+import { JobAlertMatcher } from "@/domain/job-alerts/job-alert-matcher.service";
+import { JobRiskEngine } from "@/domain/job-risk/job-risk-engine.service";
 
 export interface CreateJobInput extends CreateJobDto {
   userId?: string;
@@ -51,6 +56,9 @@ export class CreateJobUseCase {
     private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
+    private readonly jobAlertMatcher: JobAlertMatcher,
+    private readonly jobRiskEngine: JobRiskEngine,
+    private readonly subscriptionRepo: SubscriptionRepository,
   ) {}
 
   async execute(data: CreateJobInput): Promise<IApiResponse<CreateJobData>> {
@@ -114,9 +122,11 @@ export class CreateJobUseCase {
         );
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+        const hashedCode = await this.otpUtil.hashOtp(code);
+
         const otpEntity = Otp.create({
           reference,
-          otp: code,
+          code: hashedCode,
           user_id: user.id,
           email: data.signup.email,
           type: OtpType.EMAIL_VERIFICATION,
@@ -126,7 +136,7 @@ export class CreateJobUseCase {
 
         await this.otpRepo.create({
           reference: otpProps.reference,
-          otp: otpProps.otp,
+          code: otpProps.code,
           user_id: otpProps.user_id,
           email: otpProps.email,
           type: otpProps.type,
@@ -161,6 +171,21 @@ export class CreateJobUseCase {
           return ResponseBuilder.error(createNotFoundError("Client", "userId"));
         }
         clientProfileId = profile.id!;
+
+        const subscription = await this.subscriptionRepo.findByUserId(
+          data.userId || "",
+        );
+        const activeJobCount = await this.jobRepo.countByClientIdAndStatus(
+          clientProfileId,
+          JobStatus.PUBLISHED,
+        );
+        if (!PlanPolicy.canPostJob(subscription, activeJobCount)) {
+          return ResponseBuilder.error(
+            createPermissionDeniedError(
+              "You have reached the maximum number of active jobs for your plan. Upgrade to post more jobs.",
+            ),
+          );
+        }
       }
 
       const applicationType =
@@ -233,6 +258,16 @@ export class CreateJobUseCase {
         title: data.title,
         accountCreated,
       });
+
+      if (props.status === JobStatus.PUBLISHED) {
+        const domainJob = this.jobRepo.toDomain(saved);
+        void this.jobAlertMatcher.matchJob(domainJob);
+        const clientProfile =
+          await this.clientProfileRepo.findByIdDomain(clientProfileId);
+        if (clientProfile) {
+          void this.jobRiskEngine.assessJob(domainJob, clientProfile);
+        }
+      }
 
       return ResponseBuilder.success(
         {

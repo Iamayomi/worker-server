@@ -20,7 +20,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_saved_jobs_talent_job_unique
 CREATE INDEX IF NOT EXISTS idx_saved_jobs_talent_profile_id ON "saved_jobs" (talent_profile_id);
 CREATE INDEX IF NOT EXISTS idx_saved_jobs_job_id ON "saved_jobs" (job_id);
 
-ALTER TABLE "saved_jobs"
-    ADD CONSTRAINT fk_saved_jobs_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
-ALTER TABLE "saved_jobs"
-    ADD CONSTRAINT fk_saved_jobs_talent_profile FOREIGN KEY (talent_profile_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_saved_jobs_job') THEN
+    ALTER TABLE "saved_jobs" ADD CONSTRAINT fk_saved_jobs_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_saved_jobs_talent_profile') THEN
+    ALTER TABLE "saved_jobs" ADD CONSTRAINT fk_saved_jobs_talent_profile FOREIGN KEY (talent_profile_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

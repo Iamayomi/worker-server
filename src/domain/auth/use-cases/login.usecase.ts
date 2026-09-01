@@ -38,13 +38,11 @@ export class LoginUseCase {
     payload?: AuthMetadata,
   ): Promise<IApiResponse<LoginData>> {
     try {
-      const { email, password, rememberMe } = data;
+      const { email, password } = data;
       const ip_address = payload?.ip_address;
       const device_info = payload?.device_info;
-      const refreshExpiresIn = rememberMe ? "30d" : "7d";
-      const sessionTtlSeconds = rememberMe
-        ? 30 * 24 * 60 * 60
-        : 7 * 24 * 60 * 60;
+      const refreshExpiresIn = "30d";
+      const sessionTtlSeconds = 30 * 24 * 60 * 60;
 
       const user = await this.userRepo.findByEmail(email);
       if (!user) {

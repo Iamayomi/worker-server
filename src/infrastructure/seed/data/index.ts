@@ -14,3 +14,5 @@ export type {
   BulkTalentSeed,
   BulkApplicationSeed,
 } from "./bulk.data";
+export { emailTemplateSeeds } from "./email-template.seed";
+export type { EmailTemplateSeedData } from "./email-template.seed";
