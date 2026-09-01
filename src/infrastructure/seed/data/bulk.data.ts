@@ -397,8 +397,10 @@ const APPLICATION_STATUSES = [
   ApplicationStatus.WITHDRAWN,
 ];
 
-const CLIENT_COUNT = 50;
-const TALENT_COUNT = 50;
+const CLIENT_COUNT = 80;
+const TALENT_COUNT = 80;
+
+const JOBS_PER_CLIENT = 3;
 
 function currencyFor(index: number): string {
   return index % 3 === 0 ? "EUR" : index % 3 === 1 ? "GBP" : "USD";
@@ -414,12 +416,41 @@ function buildClients(): BulkClientSeed[] {
   for (let i = 0; i < CLIENT_COUNT; i++) {
     const job = JOB_TITLES[i % JOB_TITLES.length];
     const [country, location] = COUNTRIES[i % COUNTRIES.length];
-    const [salaryMin, salaryMax] = salaryFor(i);
     const companyName = `${job.title.split(" ")[0]}${
       COMPANY_SUFFIXES[i % COMPANY_SUFFIXES.length]
     }`;
     const first = FIRST_NAMES[(i * 3) % FIRST_NAMES.length];
     const last = LAST_NAMES[(i * 5) % LAST_NAMES.length];
+
+    const jobs: BulkJobSeed[] = [];
+    for (let j = 0; j < JOBS_PER_CLIENT; j++) {
+      const index = i + j;
+      const jJob = JOB_TITLES[(index * 3) % JOB_TITLES.length];
+      const jSalary = salaryFor(index);
+      jobs.push({
+        title: `${jJob.title} (Bulk ${i + 1})`,
+        description: `${jJob.title} role at ${companyName}. We are looking for someone who thrives in a fast-paced environment, cares about quality and enjoys solving hard problems with a great team.`,
+        category: jJob.category,
+        employmentType: EMPLOYMENT_TYPES[index % EMPLOYMENT_TYPES.length],
+        workPreference: WORK_PREFERENCES[(index + j) % WORK_PREFERENCES.length],
+        location:
+          j % 2 === 0
+            ? location
+            : country === "United States"
+              ? "Remote"
+              : ["Remote", location][j % 2],
+        country,
+        salaryMin: jSalary[0],
+        salaryMax: jSalary[1],
+        currency: currencyFor(index),
+        skillsRequired: jJob.skills,
+        experienceRequired: ["1+ years", "2+ years", "3+ years", "5+ years"][
+          index % 4
+        ],
+        expiresInDays: 15 + (index % 40),
+      });
+    }
+
     clients.push({
       email: `client.bulk${i + 1}@example.com`,
       companyName,
@@ -430,25 +461,7 @@ function buildClients(): BulkClientSeed[] {
       website: `https://${companyName.toLowerCase()}.example.com`,
       contactFirstName: first,
       contactLastName: last,
-      jobs: [
-        {
-          title: `${job.title} (Bulk ${i + 1})`,
-          description: `${job.title} role at ${companyName}. We are looking for someone who thrives in a fast-paced environment, cares about quality and enjoys solving hard problems with a great team.`,
-          category: job.category,
-          employmentType: EMPLOYMENT_TYPES[i % EMPLOYMENT_TYPES.length],
-          workPreference: WORK_PREFERENCES[i % WORK_PREFERENCES.length],
-          location,
-          country,
-          salaryMin,
-          salaryMax,
-          currency: currencyFor(i),
-          skillsRequired: job.skills,
-          experienceRequired: ["1+ years", "2+ years", "3+ years", "5+ years"][
-            i % 4
-          ],
-          expiresInDays: 15 + (i % 40),
-        },
-      ],
+      jobs,
     });
   }
   return clients;
@@ -485,10 +498,10 @@ function buildApplications(
   const applications: BulkApplicationSeed[] = [];
   for (let i = 0; i < talents.length; i++) {
     const talent = talents[i];
-    const jobCount = 2 + (i % 3);
+    const jobCount = 3 + (i % 4);
     for (let j = 0; j < jobCount; j++) {
       const client = clients[(i + j * 3) % clients.length];
-      const job = client.jobs[0];
+      const job = client.jobs[j % client.jobs.length];
       const status =
         APPLICATION_STATUSES[(i + j) % APPLICATION_STATUSES.length];
       const baseRate = 40000 + ((i * 10000 + j * 7000) % 90000);
