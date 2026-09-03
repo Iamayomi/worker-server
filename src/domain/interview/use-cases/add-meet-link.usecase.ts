@@ -88,14 +88,16 @@ export class AddMeetLinkUseCase {
         );
       }
 
-      const participants =
-        await this.interviewRepo.findParticipantsByInterviewId(interview.id);
-      const talentIds = participants
-        .filter(p => p.party === InterviewParty.TALENT)
-        .map(p => p.profile_id);
-      const interviewerIds = participants
-        .filter(p => p.party === InterviewParty.CLIENT)
-        .map(p => p.profile_id);
+      const [talentIds, interviewerIds] = await Promise.all([
+        this.interviewRepo.findParticipantProfileIdsByInterviewId(
+          interview.id,
+          InterviewParty.TALENT,
+        ),
+        this.interviewRepo.findParticipantProfileIdsByInterviewId(
+          interview.id,
+          InterviewParty.CLIENT,
+        ),
+      ]);
 
       const attendees = await this.resolveAttendees(talentIds, interviewerIds);
       const endTime = new Date(

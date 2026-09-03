@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Not, Repository } from "typeorm";
 import { Interview } from "./interview.entity";
 import { InterviewEvent } from "./interview-event.entity";
 import { InterviewParticipant } from "./interview-participant.entity";
@@ -234,6 +234,38 @@ export class InterviewRepository extends TypeOrmBaseRepository<Interview> {
     return entities.map(e => this.toDomainParticipant(e));
   }
 
+  /**
+   * Profile ids of participants matching a given party for an interview, in a
+   * single query. Lets callers avoid fetching every participant and filtering
+   * by party in JS.
+   */
+  async findParticipantProfileIdsByInterviewId(
+    interviewId: string,
+    party: InterviewParty,
+  ): Promise<string[]> {
+    const entities = await this.participantRepo.find({
+      where: { interview_id: interviewId, party },
+      select: { profile_id: true },
+    });
+    return entities.map(e => e.profile_id);
+  }
+
+  /**
+   * Number of TALENT participants who have not yet declined an interview.
+   * Replaces a fetch-all + `.some()` in JS with a cheap COUNT.
+   */
+  async countTalentParticipantsNotDeclinedByInterviewId(
+    interviewId: string,
+  ): Promise<number> {
+    return this.participantRepo.count({
+      where: {
+        interview_id: interviewId,
+        party: InterviewParty.TALENT,
+        rsvp_status: Not(InterviewRsvpStatus.DECLINED),
+      },
+    });
+  }
+
   async findParticipantsByInterviewIds(
     interviewIds: string[],
   ): Promise<DomainInterviewParticipant[]> {
@@ -293,6 +325,11 @@ export class InterviewRepository extends TypeOrmBaseRepository<Interview> {
       google_event_id: props.google_event_id,
       location: props.location,
       rating: props.rating,
+      technical_skills_rating: props.technical_skills_rating,
+      communication_rating: props.communication_rating,
+      experience_rating: props.experience_rating,
+      culture_fit_rating: props.culture_fit_rating,
+      recommendation: props.recommendation,
       feedback: props.feedback,
       reschedule_count: props.reschedule_count,
       proposed_reschedule_at: props.proposed_reschedule_at,
@@ -318,6 +355,11 @@ export class InterviewRepository extends TypeOrmBaseRepository<Interview> {
       google_event_id: entity.google_event_id,
       location: entity.location,
       rating: entity.rating,
+      technical_skills_rating: entity.technical_skills_rating,
+      communication_rating: entity.communication_rating,
+      experience_rating: entity.experience_rating,
+      culture_fit_rating: entity.culture_fit_rating,
+      recommendation: entity.recommendation,
       feedback: entity.feedback,
       reschedule_count: entity.reschedule_count,
       proposed_reschedule_at: entity.proposed_reschedule_at,

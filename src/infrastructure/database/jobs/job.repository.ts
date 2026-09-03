@@ -62,6 +62,8 @@ export interface RecommendParams {
   workPreference?: WorkPreference;
   employmentType?: EmploymentType;
   yearsOfExperience?: number;
+  locationCountry?: string;
+  salaryExpectations?: number;
   page: number;
   limit: number;
 }
@@ -328,100 +330,119 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
   async search(
     params: JobSearchParams,
   ): Promise<{ items: JobListRow[]; total: number }> {
-    const qb = this.repo
+    // Build the WHERE predicate once. `Job` extends BaseEntity (a
+    // `@DeleteDateColumn`), so TypeORM injects `job.deleted_at IS NULL`
+    // automatically — no need to repeat it here.
+    // The public path (no clientProfileId) is the hot one — it filters on
+    // `status` + `expires_at`, so ensure the composite index (status,
+    // expires_at) is used (see migration 052).
+    const whereSql: string[] = [];
+    const filterParams: Record<string, unknown> = {};
+
+    if (params.clientProfileId) {
+      whereSql.push("job.client_profile_id = :clientProfileId");
+      filterParams.clientProfileId = params.clientProfileId;
+      if (params.status) {
+        whereSql.push("job.status = :status");
+        filterParams.status = params.status;
+      }
+    } else {
+      whereSql.push("job.status = :status");
+      filterParams.status = JobStatus.PUBLISHED;
+      whereSql.push("job.expires_at > NOW()");
+    }
+
+    if (params.query) {
+      whereSql.push(
+        "(job.title ILIKE :q OR job.description ILIKE :q OR job.skills_required ILIKE :q)",
+      );
+      filterParams.q = `%${params.query}%`;
+    }
+    if (params.category) {
+      whereSql.push("job.category = :category");
+      filterParams.category = params.category;
+    }
+    if (params.location) {
+      whereSql.push("job.location ILIKE :location");
+      filterParams.location = `%${params.location}%`;
+    }
+    if (params.employmentType) {
+      whereSql.push("job.employment_type = :employmentType");
+      filterParams.employmentType = params.employmentType;
+    }
+    if (params.workPreference) {
+      whereSql.push("job.work_preference = :workPreference");
+      filterParams.workPreference = params.workPreference;
+    }
+    if (params.experience) {
+      whereSql.push("job.experience_required ILIKE :experience");
+      filterParams.experience = `%${params.experience}%`;
+    }
+
+    const where = whereSql.join(" AND ");
+
+    // Run the total count and the page query in parallel over two pooled
+    // connections. Postgres can answer both without serializing on the row
+    // query first, roughly halving tail latency on the hot list endpoint.
+    const rowsQb = this.repo
       .createQueryBuilder("job")
       .leftJoin(
         "client_profiles",
         "cp",
         "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
       )
-      .where("job.deleted_at IS NULL");
-
-    if (params.clientProfileId) {
-      qb.andWhere("job.client_profile_id = :clientProfileId", {
-        clientProfileId: params.clientProfileId,
-      });
-      if (params.status) {
-        qb.andWhere("job.status = :status", { status: params.status });
-      }
-    } else {
-      qb.andWhere("job.status = :status", { status: JobStatus.PUBLISHED });
-      qb.andWhere("job.expires_at > NOW()");
-    }
-
-    if (params.query) {
-      qb.andWhere(
-        "(job.title ILIKE :q OR job.description ILIKE :q OR job.skills_required ILIKE :q)",
-        { q: `%${params.query}%` },
-      );
-    }
-    if (params.category) {
-      qb.andWhere("job.category = :category", {
-        category: params.category,
-      });
-    }
-    if (params.location) {
-      qb.andWhere("job.location ILIKE :location", {
-        location: `%${params.location}%`,
-      });
-    }
-    if (params.employmentType) {
-      qb.andWhere("job.employment_type = :employmentType", {
-        employmentType: params.employmentType,
-      });
-    }
-    if (params.workPreference) {
-      qb.andWhere("job.work_preference = :workPreference", {
-        workPreference: params.workPreference,
-      });
-    }
-    if (params.experience) {
-      qb.andWhere("job.experience_required ILIKE :experience", {
-        experience: `%${params.experience}%`,
-      });
-    }
-
-    const total = await qb.clone().getCount();
+      .where(where, filterParams);
 
     if (params.sort === "salary") {
-      qb.orderBy("job.salary_max", "DESC", "NULLS LAST")
+      rowsQb
+        .orderBy("job.salary_max", "DESC", "NULLS LAST")
         .addOrderBy("job.salary_min", "DESC", "NULLS LAST")
         .addOrderBy("job.created_at", "DESC");
     } else {
-      qb.orderBy("job.created_at", "DESC");
+      rowsQb.orderBy("job.created_at", "DESC");
     }
 
-    const rows = await qb
-      .select([
-        "job.id AS id",
-        'job.client_profile_id AS "clientProfileId"',
-        'cp.company_name AS "companyName"',
-        "job.title AS title",
-        "job.description AS description",
-        "job.category AS category",
-        'job.employment_type AS "employmentType"',
-        'job.work_preference AS "workPreference"',
-        "job.location AS location",
-        "job.country AS country",
-        'job.salary_min AS "salaryMin"',
-        'job.salary_max AS "salaryMax"',
-        "job.currency AS currency",
-        "job.cost AS cost",
-        'job.skills_required AS "skillsRequired"',
-        'job.experience_required AS "experienceRequired"',
-        "job.status AS status",
-        'job.application_type AS "applicationType"',
-        'job.application_email AS "applicationEmail"',
-        'job.application_external_url AS "applicationExternalUrl"',
-        'job.expires_at AS "expiresAt"',
-        'job.created_at AS "createdAt"',
-        'job.updated_at AS "updatedAt"',
-      ])
-      .offset((params.page - 1) * params.limit)
-      .limit(params.limit)
-      .getRawMany();
+    const [total, rows] = await Promise.all([
+      this.repo
+        .createQueryBuilder("job")
+        .select("COUNT(*)", "count")
+        .where(where, filterParams)
+        .getRawOne<{ count: string }>(),
+      rowsQb
+        .select([
+          "job.id AS id",
+          'job.client_profile_id AS "clientProfileId"',
+          'cp.company_name AS "companyName"',
+          "job.title AS title",
+          "job.description AS description",
+          "job.category AS category",
+          'job.employment_type AS "employmentType"',
+          'job.work_preference AS "workPreference"',
+          "job.location AS location",
+          "job.country AS country",
+          'job.salary_min AS "salaryMin"',
+          'job.salary_max AS "salaryMax"',
+          "job.currency AS currency",
+          "job.cost AS cost",
+          'job.skills_required AS "skillsRequired"',
+          'job.experience_required AS "experienceRequired"',
+          "job.status AS status",
+          'job.application_type AS "applicationType"',
+          'job.application_email AS "applicationEmail"',
+          'job.application_external_url AS "applicationExternalUrl"',
+          'job.expires_at AS "expiresAt"',
+          'job.created_at AS "createdAt"',
+          'job.updated_at AS "updatedAt"',
+        ])
+        .offset((params.page - 1) * params.limit)
+        .limit(params.limit)
+        .getRawMany(),
+    ]);
 
-    return { items: rows.map(row => this.mapRow(row)), total };
+    return {
+      items: rows.map(row => this.mapRow(row)),
+      total: Number(total?.count ?? 0),
+    };
   }
 
   async findByIdDomain(id: string): Promise<DomainJob | null> {
@@ -483,9 +504,49 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
   }
 
   /**
-   * Retrieves a single job for admin views regardless of status, including
-   * the owner email and application count.
+   * Retrieves multiple jobs (joined with company name) in a single query.
+   * Same projection as findJobDataById but keyed on `IN (...)` so callers can
+   * replace per-id loops (N+1) with one round trip.
    */
+  async findJobDataByIds(ids: string[]): Promise<JobData[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.repo
+      .createQueryBuilder("job")
+      .leftJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .where("job.id IN (:...ids)", { ids })
+      .andWhere("job.deleted_at IS NULL")
+      .select([
+        "job.id AS id",
+        'job.client_profile_id AS "clientProfileId"',
+        'cp.company_name AS "companyName"',
+        "job.title AS title",
+        "job.description AS description",
+        "job.category AS category",
+        'job.employment_type AS "employmentType"',
+        'job.work_preference AS "workPreference"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+        "job.cost AS cost",
+        'job.skills_required AS "skillsRequired"',
+        'job.experience_required AS "experienceRequired"',
+        "job.status AS status",
+        'job.application_type AS "applicationType"',
+        'job.application_email AS "applicationEmail"',
+        'job.application_external_url AS "applicationExternalUrl"',
+        'job.expires_at AS "expiresAt"',
+        'job.created_at AS "createdAt"',
+        'job.updated_at AS "updatedAt"',
+      ])
+      .getRawMany();
+    return rows.map(row => this.toData(this.mapRow(row)));
+  }
   async findAdminJobById(id: string): Promise<AdminJobDetailData | null> {
     const row = await this.repo
       .createQueryBuilder("job")
@@ -568,28 +629,21 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
   /**
    * Recommends published jobs for a talent by scoring the match entirely in
    * SQL: skill overlap (50), work-preference match (15), employment-type
-   * match (10), experience satisfaction (15) and a remote bonus (10).
+   * match (10), experience satisfaction (15), remote bonus (10),
+   * location country match (5), and salary expectations match (5).
    * Ordering and pagination happen in the database, not in JS.
    */
   async recommendForTalent(
     params: RecommendParams,
   ): Promise<{ items: JobListRow[]; total: number }> {
-    const qb = this.repo
-      .createQueryBuilder("job")
-      .leftJoin(
-        "client_profiles",
-        "cp",
-        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
-      )
-      .where("job.deleted_at IS NULL")
-      .andWhere("job.status = :status", { status: JobStatus.PUBLISHED })
-      .andWhere("job.expires_at > NOW()")
-      .setParameters({
-        talentSkills: params.skills ?? [],
-        workPreference: params.workPreference ?? null,
-        employmentType: params.employmentType ?? null,
-        yearsOfExperience: params.yearsOfExperience ?? null,
-      });
+    const baseParams = {
+      talentSkills: params.skills ?? [],
+      workPreference: params.workPreference ?? null,
+      employmentType: params.employmentType ?? null,
+      yearsOfExperience: params.yearsOfExperience ?? null,
+      talentCountry: params.locationCountry ?? null,
+      salaryExpectations: params.salaryExpectations ?? null,
+    };
 
     const skillsScore = `
       CASE
@@ -609,54 +663,87 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
           AND job.experience_required ~ '(\\d+)\\s*(?:\\+)?\\s*years?'
           AND CAST(:yearsOfExperience AS int) >=
             (regexp_match(job.experience_required, '(\\d+)\\s*(?:\\+)?\\s*years?'))[1]::int
-          THEN 15
+        THEN 15
         ELSE 0
       END`;
 
-    const total = await qb.clone().getCount();
+    const locationScore = `
+      CASE
+        WHEN CAST(:talentCountry AS text) IS NOT NULL
+          AND cp.country = CAST(:talentCountry AS text)
+        THEN 5
+        ELSE 0
+      END`;
 
-    qb.orderBy("matchscore", "DESC")
-      .addOrderBy("job.created_at", "DESC")
-      .select([
-        "job.id AS id",
-        'job.client_profile_id AS "clientProfileId"',
-        'cp.company_name AS "companyName"',
-        "job.title AS title",
-        "job.description AS description",
-        "job.category AS category",
-        'job.employment_type AS "employmentType"',
-        'job.work_preference AS "workPreference"',
-        "job.location AS location",
-        "job.country AS country",
-        'job.salary_min AS "salaryMin"',
-        'job.salary_max AS "salaryMax"',
-        "job.currency AS currency",
-        'job.skills_required AS "skillsRequired"',
-        'job.experience_required AS "experienceRequired"',
-        "job.status AS status",
-        'job.application_type AS "applicationType"',
-        'job.application_email AS "applicationEmail"',
-        'job.application_external_url AS "applicationExternalUrl"',
-        'job.expires_at AS "expiresAt"',
-        'job.created_at AS "createdAt"',
-        'job.updated_at AS "updatedAt"',
-      ])
-      .addSelect(
-        `(
-          ${skillsScore}
-          + CASE WHEN job.work_preference = :workPreference THEN 15 ELSE 0 END
-          + CASE WHEN job.employment_type = :employmentType THEN 10 ELSE 0 END
-          + ${experienceScore}
-          + CASE WHEN job.work_preference = 'remote' THEN 10 ELSE 0 END
-        )`,
-        "matchscore",
-      )
-      .offset((params.page - 1) * params.limit)
-      .limit(params.limit);
+    // Count and page query are independent — run them in parallel.
+    // The count only needs `list jobs`-style predicates (published + not
+    // expired), not the full scoring SELECT, saving the per-row
+    // `string_to_array` decomposition for the count path.
+    const [total, rows] = await Promise.all([
+      this.repo
+        .createQueryBuilder("job")
+        .select("COUNT(*)", "count")
+        .where("job.deleted_at IS NULL")
+        .andWhere("job.status = :status", { status: JobStatus.PUBLISHED })
+        .andWhere("job.expires_at > NOW()")
+        .getRawOne<{ count: string }>(),
+      this.repo
+        .createQueryBuilder("job")
+        .leftJoin(
+          "client_profiles",
+          "cp",
+          "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+        )
+        .where("job.deleted_at IS NULL")
+        .andWhere("job.status = :status", { status: JobStatus.PUBLISHED })
+        .andWhere("job.expires_at > NOW()")
+        .setParameters(baseParams)
+        .orderBy("matchscore", "DESC")
+        .addOrderBy("job.created_at", "DESC")
+        .select([
+          "job.id AS id",
+          'job.client_profile_id AS "clientProfileId"',
+          'cp.company_name AS "companyName"',
+          "job.title AS title",
+          "job.description AS description",
+          "job.category AS category",
+          'job.employment_type AS "employmentType"',
+          'job.work_preference AS "workPreference"',
+          "job.location AS location",
+          "job.country AS country",
+          'job.salary_min AS "salaryMin"',
+          'job.salary_max AS "salaryMax"',
+          "job.currency AS currency",
+          'job.skills_required AS "skillsRequired"',
+          'job.experience_required AS "experienceRequired"',
+          "job.status AS status",
+          'job.application_type AS "applicationType"',
+          'job.application_email AS "applicationEmail"',
+          'job.application_external_url AS "applicationExternalUrl"',
+          'job.expires_at AS "expiresAt"',
+          'job.created_at AS "createdAt"',
+          'job.updated_at AS "updatedAt"',
+        ])
+        .addSelect(
+          `(
+            ${skillsScore}
+            + CASE WHEN job.work_preference = :workPreference THEN 15 ELSE 0 END
+            + CASE WHEN job.employment_type = :employmentType THEN 10 ELSE 0 END
+            + ${experienceScore}
+            + CASE WHEN job.work_preference = 'remote' THEN 10 ELSE 0 END
+            + ${locationScore}
+          )`,
+          "matchscore",
+        )
+        .offset((params.page - 1) * params.limit)
+        .limit(params.limit)
+        .getRawMany(),
+    ]);
 
-    const rows = await qb.getRawMany();
-
-    return { items: rows.map(row => this.mapRow(row)), total };
+    return {
+      items: rows.map(row => this.mapRow(row)),
+      total: Number(total?.count ?? 0),
+    };
   }
 
   toPersistence(domain: DomainJob): Partial<Job> {

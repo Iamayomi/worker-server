@@ -26,4 +26,11 @@ export enum EventName {
 
   // Job alert events
   JOB_ALERT_BLAST = "job.alert.blast",
+
+  // Billing events
+  BILLING_SUBSCRIPTION_RECEIPT = "billing.subscription.receipt",
+  BILLING_TRIAL_STARTED = "billing.trial.started",
+  BILLING_SUBSCRIPTION_CANCELLED = "billing.subscription.cancelled",
+  BILLING_SUBSCRIPTION_EXPIRED = "billing.subscription.expired",
+  BILLING_PAYMENT_FAILED = "billing.payment.failed",
 }

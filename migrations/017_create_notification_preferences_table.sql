@@ -17,5 +17,9 @@ CREATE TABLE IF NOT EXISTS "notification_preferences" (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notification_preferences_user_unique
     ON "notification_preferences" (user_id);
 
-ALTER TABLE "notification_preferences"
-    ADD CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_notification_preferences_user') THEN
+    ALTER TABLE "notification_preferences" ADD CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

@@ -51,8 +51,31 @@ export class SubmitFeedbackUseCase {
         );
       }
 
+      const breakdown =
+        data.technicalSkills != null &&
+        data.communication != null &&
+        data.experience != null &&
+        data.cultureFit != null;
+
+      const rating =
+        data.rating ??
+        (breakdown
+          ? Math.round(
+              (data.technicalSkills +
+                data.communication +
+                data.experience +
+                data.cultureFit) /
+                4,
+            )
+          : undefined);
+
       const updated = interview.update({
-        rating: data.rating,
+        rating,
+        technical_skills_rating: data.technicalSkills,
+        communication_rating: data.communication,
+        experience_rating: data.experience,
+        culture_fit_rating: data.cultureFit,
+        recommendation: data.recommendation,
         feedback: data.feedback,
       });
 

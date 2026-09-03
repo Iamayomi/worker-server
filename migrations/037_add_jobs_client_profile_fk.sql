@@ -4,5 +4,9 @@
 -- Jobs belong to a client profile; deleting the profile cascades
 -- =====================================================
 
-ALTER TABLE "jobs"
-    ADD CONSTRAINT fk_jobs_client_profile FOREIGN KEY (client_profile_id) REFERENCES "client_profiles" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_jobs_client_profile') THEN
+    ALTER TABLE "jobs" ADD CONSTRAINT fk_jobs_client_profile FOREIGN KEY (client_profile_id) REFERENCES "client_profiles" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

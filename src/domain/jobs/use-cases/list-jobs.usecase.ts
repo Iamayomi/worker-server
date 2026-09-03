@@ -37,8 +37,10 @@ export class ListJobsUseCase {
       const page = data.page ?? 1;
       const limit = Math.min(data.limit ?? 20, 100);
 
-      await this.jobRepo.expireOverdue();
-
+      // Listings are filtered by `expires_at > NOW()`, so expired jobs are
+      // already hidden here. The state flip to `expired` is handled entirely
+      // by the periodic job-expiry background job, keeping this read path free
+      // of any full-table UPDATE.
       const { items, total } = await this.jobRepo.search({
         query: data.query,
         category: data.category,

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { OtpType, OtpStatus, UserStatus, AuthProvider } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import { OtpUtil } from "@/common/utils/otp.util";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
@@ -23,6 +24,7 @@ export class VerifyEmailUseCase {
   constructor(
     private readonly userRepo: UserRepository,
     private readonly otpRepo: OtpRepository,
+    private readonly otpUtil: OtpUtil,
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
@@ -70,7 +72,7 @@ export class VerifyEmailUseCase {
         );
       }
 
-      if (otpEntity.otp !== otp) {
+      if (!(await this.otpUtil.verifyOtp(otp, otpEntity.code))) {
         const updated = otpEntity.incrementAttempts();
         await this.otpRepo.save(updated);
         return ResponseBuilder.error(createBadRequestError("Invalid OTP"));

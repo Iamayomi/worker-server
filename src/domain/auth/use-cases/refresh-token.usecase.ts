@@ -60,8 +60,8 @@ export class RefreshTokenUseCase {
         );
       }
 
-      // Preserve the original refresh token lifetime so "remember me"
-      // sessions (30d) are not shortened to the 7d default on refresh.
+      // Preserve the original refresh token lifetime so sessions are not
+      // shortened on refresh.
       const remainingSeconds = Math.max(
         0,
         Math.floor((payload.exp ?? 0) - Date.now() / 1000),

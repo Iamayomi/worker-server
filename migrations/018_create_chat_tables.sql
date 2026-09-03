@@ -17,11 +17,19 @@ CREATE TABLE IF NOT EXISTS "conversations" (
 CREATE INDEX IF NOT EXISTS idx_conversations_last_message_at
     ON "conversations" (last_message_at DESC);
 
-ALTER TABLE "conversations"
-    ADD CONSTRAINT fk_conversations_created_by FOREIGN KEY (created_by) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_conversations_created_by') THEN
+    ALTER TABLE "conversations" ADD CONSTRAINT fk_conversations_created_by FOREIGN KEY (created_by) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
 
-ALTER TABLE "conversations"
-    ADD CONSTRAINT fk_conversations_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE SET NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_conversations_job') THEN
+    ALTER TABLE "conversations" ADD CONSTRAINT fk_conversations_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE SET NULL;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS "conversation_participants" (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -40,11 +48,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_conversation_participants_conversation_use
 CREATE INDEX IF NOT EXISTS idx_conversation_participants_user
     ON "conversation_participants" (user_id);
 
-ALTER TABLE "conversation_participants"
-    ADD CONSTRAINT fk_conversation_participants_conversation FOREIGN KEY (conversation_id) REFERENCES "conversations" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_conversation_participants_conversation') THEN
+    ALTER TABLE "conversation_participants" ADD CONSTRAINT fk_conversation_participants_conversation FOREIGN KEY (conversation_id) REFERENCES "conversations" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
 
-ALTER TABLE "conversation_participants"
-    ADD CONSTRAINT fk_conversation_participants_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_conversation_participants_user') THEN
+    ALTER TABLE "conversation_participants" ADD CONSTRAINT fk_conversation_participants_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS "messages" (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -59,8 +75,16 @@ CREATE TABLE IF NOT EXISTS "messages" (
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
     ON "messages" (conversation_id, created_at);
 
-ALTER TABLE "messages"
-    ADD CONSTRAINT fk_messages_conversation FOREIGN KEY (conversation_id) REFERENCES "conversations" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_messages_conversation') THEN
+    ALTER TABLE "messages" ADD CONSTRAINT fk_messages_conversation FOREIGN KEY (conversation_id) REFERENCES "conversations" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
 
-ALTER TABLE "messages"
-    ADD CONSTRAINT fk_messages_sender FOREIGN KEY (sender_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_messages_sender') THEN
+    ALTER TABLE "messages" ADD CONSTRAINT fk_messages_sender FOREIGN KEY (sender_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

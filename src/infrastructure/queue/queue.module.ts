@@ -4,6 +4,11 @@ import { ConfigService } from "@nestjs/config";
 import { EnvironmentConfig } from "@/config";
 import { QueueName } from "@/common";
 import { FileUploadProcessor } from "./file-upload.processor";
+import { InterviewReminderProcessor } from "./interview-reminder.processor";
+import { JobExpiryProcessor } from "./job-expiry.processor";
+import { JobExpiryScheduler } from "./job-expiry.scheduler";
+import { TrialDowngradeProcessor } from "./trial-downgrade.processor";
+import { TrialDowngradeScheduler } from "./trial-downgrade.scheduler";
 import { QueueService } from "./queue.service";
 import { CloudinaryModule } from "../cloudinary/cloudinary.module";
 import { SecurityModule } from "../security/security.module";
@@ -31,10 +36,39 @@ import { SecurityModule } from "../security/security.module";
         backoff: { type: "exponential", delay: 3000 },
       },
     }),
+    BullModule.registerQueue({
+      name: QueueName.INTERVIEW_REMINDERS,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+      },
+    }),
+    BullModule.registerQueue({
+      name: QueueName.JOB_EXPIRY,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+      },
+    }),
+    BullModule.registerQueue({
+      name: QueueName.TRIAL_DOWNGRADE,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+      },
+    }),
     CloudinaryModule,
     SecurityModule,
   ],
-  providers: [QueueService, FileUploadProcessor],
+  providers: [
+    QueueService,
+    FileUploadProcessor,
+    InterviewReminderProcessor,
+    JobExpiryProcessor,
+    JobExpiryScheduler,
+    TrialDowngradeProcessor,
+    TrialDowngradeScheduler,
+  ],
   exports: [QueueService],
 })
 export class QueueModule {}

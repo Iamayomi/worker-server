@@ -21,7 +21,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_user_blocks_pair_unique
 CREATE INDEX IF NOT EXISTS idx_user_blocks_blocker_id ON "user_blocks" (blocker_id);
 CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked_id ON "user_blocks" (blocked_id);
 
-ALTER TABLE "user_blocks"
-    ADD CONSTRAINT fk_user_blocks_blocker FOREIGN KEY (blocker_id) REFERENCES "users" (id) ON DELETE CASCADE;
-ALTER TABLE "user_blocks"
-    ADD CONSTRAINT fk_user_blocks_blocked FOREIGN KEY (blocked_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_user_blocks_blocker') THEN
+    ALTER TABLE "user_blocks" ADD CONSTRAINT fk_user_blocks_blocker FOREIGN KEY (blocker_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_user_blocks_blocked') THEN
+    ALTER TABLE "user_blocks" ADD CONSTRAINT fk_user_blocks_blocked FOREIGN KEY (blocked_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

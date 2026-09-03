@@ -15,7 +15,11 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { InterviewType, InterviewStatus } from "@/common";
+import {
+  InterviewType,
+  InterviewStatus,
+  InterviewRecommendation,
+} from "@/common";
 
 export class ScheduleInterviewDto {
   @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
@@ -180,12 +184,59 @@ export class RescheduleInterviewDto {
 }
 
 export class SubmitFeedbackDto {
-  @ApiProperty({ example: 5 })
+  @ApiPropertyOptional({ example: 4 })
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(5)
-  rating!: number;
+  rating?: number;
+
+  @ApiPropertyOptional({
+    example: 4,
+    description: "Technical skills rating (1-5)",
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  technicalSkills?: number;
+
+  @ApiPropertyOptional({
+    example: 5,
+    description: "Communication rating (1-5)",
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  communication?: number;
+
+  @ApiPropertyOptional({ example: 4, description: "Experience rating (1-5)" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  experience?: number;
+
+  @ApiPropertyOptional({ example: 4, description: "Culture fit rating (1-5)" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  cultureFit?: number;
+
+  @ApiPropertyOptional({
+    enum: InterviewRecommendation,
+    example: InterviewRecommendation.HIRE,
+  })
+  @IsOptional()
+  @IsEnum(InterviewRecommendation)
+  recommendation?: InterviewRecommendation;
 
   @ApiPropertyOptional({ example: "Great communication and technical depth" })
   @IsOptional()

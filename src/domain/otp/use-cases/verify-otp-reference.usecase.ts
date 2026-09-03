@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import { OtpUtil } from "@/common/utils/otp.util";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import {
   ResponseBuilder,
@@ -21,7 +22,10 @@ export class VerifyOtpReferenceUseCase {
     VerifyOtpReferenceUseCase.name,
   );
 
-  constructor(private readonly otpRepo: OtpRepository) {}
+  constructor(
+    private readonly otpRepo: OtpRepository,
+    private readonly otpUtil: OtpUtil,
+  ) {}
 
   async execute(
     data: VerifyOtpReferenceDto,
@@ -55,7 +59,7 @@ export class VerifyOtpReferenceUseCase {
         );
       }
 
-      if (otpEntity.otp !== code) {
+      if (!(await this.otpUtil.verifyOtp(code, otpEntity.code))) {
         const updated = otpEntity.incrementAttempts();
         await this.otpRepo.save(updated);
         return ResponseBuilder.error(

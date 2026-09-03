@@ -4,37 +4,46 @@ import {
   Catch,
   ArgumentsHost,
   HttpException,
+  HttpStatus,
   Logger,
 } from "@nestjs/common";
 import { Request, Response } from "express";
 
 /**
- * HTTP exception filter that normalizes Nest HttpException responses
- * into a consistent JSON payload.
+ * Global exception filter that normalizes both HttpException and
+ * unhandled exceptions into a consistent JSON payload.
  */
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new StructuredLogger(HttpExceptionFilter.name);
 
-  catch(exception: HttpException, host: ArgumentsHost): void {
+  catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    const status = exception.getStatus();
-    const responseObj = exception.getResponse();
+    let status: number;
+    let errorBody: Record<string, unknown>;
 
-    if (status >= 500) {
-      this.logger.error(`HTTP ${status} error`, exception.stack);
+    if (exception instanceof HttpException) {
+      status = exception.getStatus();
+      const responseObj = exception.getResponse();
+      errorBody = this.normalizeResponse(responseObj);
+      if (status >= 500) {
+        this.logger.error(`HTTP ${status} error`, exception.stack);
+      }
+    } else {
+      status = HttpStatus.INTERNAL_SERVER_ERROR;
+      errorBody = { message: "Internal Server Error" };
+      this.logger.error("Unhandled exception", exception);
     }
 
-    const body = this.normalizeResponse(responseObj);
     const requestId = this.getRequestId(request);
     const path = request?.originalUrl ?? request?.url ?? "";
 
     response.status(status).json({
       success: false,
-      ...body,
+      ...errorBody,
       statusCode: status,
       timestamp: new Date().toISOString(),
       path,
@@ -66,5 +75,37 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const header = request?.headers?.["x-request-id"];
     if (!header) return undefined;
     return Array.isArray(header) ? header[0] : header;
+  }
+
+  private getErrorCode(status: number): string {
+    switch (status) {
+      case HttpStatus.BAD_REQUEST:
+        return "BAD_REQUEST";
+      case HttpStatus.UNAUTHORIZED:
+        return "UNAUTHORIZED";
+      case HttpStatus.FORBIDDEN:
+        return "FORBIDDEN";
+      case HttpStatus.NOT_FOUND:
+        return "NOT_FOUND";
+      case HttpStatus.CONFLICT:
+        return "CONFLICT";
+      case HttpStatus.UNPROCESSABLE_ENTITY:
+        return "VALIDATION_ERROR";
+      case HttpStatus.TOO_MANY_REQUESTS:
+        return "RATE_LIMIT_EXCEEDED";
+      case HttpStatus.INTERNAL_SERVER_ERROR:
+        return "INTERNAL_SERVER_ERROR";
+      case HttpStatus.SERVICE_UNAVAILABLE:
+        return "SERVICE_UNAVAILABLE";
+      default:
+        return "HTTP_ERROR";
+    }
+  }
+
+  private extractHeaderValue(
+    headerValue: string | string[] | undefined,
+  ): string | undefined {
+    if (!headerValue) return undefined;
+    return Array.isArray(headerValue) ? headerValue[0] : headerValue;
   }
 }

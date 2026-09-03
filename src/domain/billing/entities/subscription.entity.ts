@@ -79,6 +79,10 @@ export class Subscription {
     return this.props.cancelled_at ?? undefined;
   }
 
+  get trial_ends_at(): Date | undefined {
+    return this.props.trial_ends_at ?? undefined;
+  }
+
   isActive(): boolean {
     return (
       this.props.status === SubscriptionStatus.ACTIVE ||

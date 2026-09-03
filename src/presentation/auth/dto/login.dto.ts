@@ -1,5 +1,5 @@
-import { IsBoolean, IsEmail, IsOptional, IsString } from "class-validator";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsEmail, IsString } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
 
 export class LoginDto {
   @ApiProperty({
@@ -16,13 +16,4 @@ export class LoginDto {
   })
   @IsString()
   password!: string;
-
-  @ApiPropertyOptional({
-    description:
-      "Keep the session alive for 30 days. When false, the session expires after 7 days and tokens are not persisted across browser restarts.",
-    example: false,
-  })
-  @IsOptional()
-  @IsBoolean()
-  rememberMe?: boolean;
 }

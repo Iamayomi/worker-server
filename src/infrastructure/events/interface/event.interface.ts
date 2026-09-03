@@ -175,3 +175,80 @@ export class JobAlertBlastEvent extends DomainEvent {
     super(correlationId);
   }
 }
+
+// =====================================
+// BILLING EVENTS
+// =====================================
+
+export class SubscriptionReceiptEvent extends DomainEvent {
+  readonly eventName = EventName.BILLING_SUBSCRIPTION_RECEIPT;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly plan: string,
+    public readonly amount: number,
+    public readonly currency: string,
+    public readonly txRef?: string,
+    public readonly paidDate?: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}
+
+export class TrialStartedEvent extends DomainEvent {
+  readonly eventName = EventName.BILLING_TRIAL_STARTED;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly plan: string,
+    public readonly trialEndDate?: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}
+
+export class SubscriptionCancelledEvent extends DomainEvent {
+  readonly eventName = EventName.BILLING_SUBSCRIPTION_CANCELLED;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly plan?: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}
+
+export class PaymentFailedEvent extends DomainEvent {
+  readonly eventName = EventName.BILLING_PAYMENT_FAILED;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly plan?: string,
+    public readonly amount?: number,
+    public readonly currency?: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}
+
+export class SubscriptionExpiredEvent extends DomainEvent {
+  readonly eventName = EventName.BILLING_SUBSCRIPTION_EXPIRED;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly plan?: string,
+    public readonly expiredDate?: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}

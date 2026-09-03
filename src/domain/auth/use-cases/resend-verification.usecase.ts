@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 import { OtpType } from "@/common";
-import { EmailTemplateName } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
@@ -61,9 +60,11 @@ export class ResendVerificationUseCase {
       );
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+      const hashedCode = await this.otpUtil.hashOtp(code);
+
       const otpEntity = Otp.create({
         reference,
-        otp: code,
+        code: hashedCode,
         user_id: user.id,
         email,
         type: OtpType.EMAIL_VERIFICATION,
@@ -73,7 +74,7 @@ export class ResendVerificationUseCase {
       const otpProps = otpEntity.snapshot();
       await this.otpRepo.create({
         reference: otpProps.reference,
-        otp: otpProps.otp,
+        code: otpProps.code,
         user_id: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,
@@ -85,7 +86,7 @@ export class ResendVerificationUseCase {
 
       await this.resendService.sendEmail({
         to: email,
-        template: EmailTemplateName.EMAIL_VERIFICATION,
+        template: "email-verification",
         templateData: { code },
       });
 

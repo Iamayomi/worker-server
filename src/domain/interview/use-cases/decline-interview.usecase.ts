@@ -100,14 +100,11 @@ export class DeclineInterviewUseCase {
       let toStatus: InterviewStatus = interview.status;
 
       if (interview.status === InterviewStatus.INVITED) {
-        const participants =
-          await this.interviewRepo.findParticipantsByInterviewId(interview.id);
-        const hasRemainingTalent = participants.some(
-          p =>
-            p.party === InterviewParty.TALENT &&
-            p.rsvp_status !== InterviewRsvpStatus.DECLINED,
-        );
-        if (!hasRemainingTalent) {
+        const remainingTalent =
+          await this.interviewRepo.countTalentParticipantsNotDeclinedByInterviewId(
+            interview.id,
+          );
+        if (remainingTalent === 0) {
           updated = interview.update({ status: InterviewStatus.CANCELLED });
           toStatus = InterviewStatus.CANCELLED;
         }

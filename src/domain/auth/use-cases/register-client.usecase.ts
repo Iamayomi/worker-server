@@ -17,6 +17,7 @@ import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { ApplyReferralUseCase } from "@/domain/referral/use-cases/apply-referral.usecase";
+import { ActivateTrialUseCase } from "@/domain/billing/use-cases/activate-trial.usecase";
 import { RegisterClientDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata, RegisterClientData } from "../interface/auth.interface";
@@ -39,6 +40,7 @@ export class RegisterClientUseCase {
     private readonly businessEmailUtil: BusinessEmailUtil,
     private readonly authPublisher: AuthEventPublisher,
     private readonly applyReferralUseCase: ApplyReferralUseCase,
+    private readonly activateTrialUseCase: ActivateTrialUseCase,
   ) {}
 
   async execute(
@@ -88,6 +90,8 @@ export class RegisterClientUseCase {
           : VerificationStatus.PENDING,
       });
 
+      await this.activateTrialUseCase.execute(user.id);
+
       await this.applyReferralUseCase.execute({
         referralCode: dto.referralCode,
         referredUserId: user.id,
@@ -101,9 +105,11 @@ export class RegisterClientUseCase {
       );
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+      const hashedCode = await this.otpUtil.hashOtp(code);
+
       const otpEntity = Otp.create({
         reference,
-        otp: code,
+        code: hashedCode,
         user_id: user.id,
         email,
         type: OtpType.EMAIL_VERIFICATION,
@@ -112,7 +118,7 @@ export class RegisterClientUseCase {
       const otpProps = otpEntity.snapshot();
       await this.otpRepo.create({
         reference: otpProps.reference,
-        otp: otpProps.otp,
+        code: otpProps.code,
         user_id: otpProps.user_id,
         email: otpProps.email,
         type: otpProps.type,

@@ -42,7 +42,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
     const props = domain.snapshot();
     return {
       reference: props.reference,
-      otp: props.otp,
+      code: props.code,
       user_id: props.user_id,
       email: props.email,
       type: props.type,
@@ -87,11 +87,11 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
   /**
    * Find active OTP by reference and code
    */
-  async findActiveOtp(reference: string, otp: string): Promise<Otp | null> {
+  async findActiveOtp(reference: string, code: string): Promise<Otp | null> {
     const entity = await this.otpRepository.findOne({
       where: {
         reference,
-        otp,
+        code,
         status: OtpStatus.PENDING,
         expires_at: MoreThan(new Date()),
       },
@@ -267,7 +267,7 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
     return Otp.fromPersistence({
       id: entity.id,
       reference: entity.reference,
-      otp: entity.otp,
+      code: entity.code,
       user_id: entity.user_id,
       email: entity.email,
       type: entity.type,

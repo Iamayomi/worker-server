@@ -276,6 +276,14 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   }
 
   /**
+   * Count users by account type. A cheap COUNT(*) compared to hydrating every
+   * matching row (used by the admin dashboard for total_talents/total_clients).
+   */
+  async countByAccountType(accountType: AccountType): Promise<number> {
+    return this.userRepository.countBy({ account_type: accountType });
+  }
+
+  /**
    * Find invited users
    */
   async findInvitedUsers(invitedBy: string): Promise<DomainUser[]> {

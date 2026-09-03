@@ -28,6 +28,8 @@ import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { JobStatus } from "@/common";
+import { JobAlertMatcher } from "@/domain/job-alerts/job-alert-matcher.service";
+import { JobRiskEngine } from "@/domain/job-risk/job-risk-engine.service";
 
 export interface CreateJobInput extends CreateJobDto {
   userId?: string;
@@ -53,6 +55,8 @@ export class CreateJobUseCase {
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
     private readonly planGuard: PlanGuardService,
+    private readonly jobAlertMatcher: JobAlertMatcher,
+    private readonly jobRiskEngine: JobRiskEngine,
   ) {}
 
   async execute(data: CreateJobInput): Promise<IApiResponse<CreateJobData>> {
@@ -116,9 +120,11 @@ export class CreateJobUseCase {
         );
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
+        const hashedCode = await this.otpUtil.hashOtp(code);
+
         const otpEntity = Otp.create({
           reference,
-          otp: code,
+          code: hashedCode,
           user_id: user.id,
           email: data.signup.email,
           type: OtpType.EMAIL_VERIFICATION,
@@ -128,7 +134,7 @@ export class CreateJobUseCase {
 
         await this.otpRepo.create({
           reference: otpProps.reference,
-          otp: otpProps.otp,
+          code: otpProps.code,
           user_id: otpProps.user_id,
           email: otpProps.email,
           type: otpProps.type,
@@ -164,7 +170,7 @@ export class CreateJobUseCase {
         }
         clientProfileId = profile.id!;
 
-        const entitlement = await this.planGuard.getEntitlement(data.userId!);
+const entitlement = await this.planGuard.getEntitlement(data.userId!);
         const activeJobs = await this.jobRepo.countByClientIdAndStatus(
           clientProfileId,
           JobStatus.PUBLISHED,
@@ -248,6 +254,16 @@ export class CreateJobUseCase {
         title: data.title,
         accountCreated,
       });
+
+      if (props.status === JobStatus.PUBLISHED) {
+        const domainJob = this.jobRepo.toDomain(saved);
+        void this.jobAlertMatcher.matchJob(domainJob);
+        const clientProfile =
+          await this.clientProfileRepo.findByIdDomain(clientProfileId);
+        if (clientProfile) {
+          void this.jobRiskEngine.assessJob(domainJob, clientProfile);
+        }
+      }
 
       return ResponseBuilder.success(
         {

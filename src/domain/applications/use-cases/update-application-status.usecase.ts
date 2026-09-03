@@ -6,6 +6,7 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { EmailHandler } from "@/infrastructure/events/handlers/email.handler";
 import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
 import { ApplicationPolicy } from "../policies/application.policy";
 import { ApplicationViewService } from "../policies/application.policy";
@@ -41,6 +42,7 @@ export class UpdateApplicationStatusUseCase {
     private readonly jobRepo: JobRepository,
     private readonly userRepo: UserRepository,
     private readonly notificationHandler: NotificationHandler,
+    private readonly emailHandler: EmailHandler,
     private readonly policy: ApplicationPolicy,
     private readonly viewService: ApplicationViewService,
   ) {}
@@ -196,6 +198,9 @@ export class UpdateApplicationStatusUseCase {
         : null;
       if (!talentUser) return;
 
+      const job = await this.jobRepo.findByIdDomain(before?.job_id);
+      const jobTitle = job?.title;
+
       if (after?.status === ApplicationStatus.REJECTED) {
         await this.notificationHandler.createInAppNotification({
           userId: talentUser.id,
@@ -205,6 +210,10 @@ export class UpdateApplicationStatusUseCase {
             ? `Your application was rejected: ${data.rejectionReason}`
             : "Your application was rejected",
           metadata: { applicationId: data.id },
+        });
+        await this.emailHandler.sendApplicationRejectedEmail(talentUser.email, {
+          jobTitle,
+          reason: data.rejectionReason,
         });
         return;
       }
@@ -216,6 +225,9 @@ export class UpdateApplicationStatusUseCase {
           title: "You have an offer!",
           message: "A client made you an offer. Review it now.",
           metadata: { applicationId: data.id },
+        });
+        await this.emailHandler.sendOfferLetterEmail(talentUser.email, {
+          jobTitle,
         });
         return;
       }

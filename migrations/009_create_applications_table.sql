@@ -44,9 +44,21 @@ CREATE TABLE IF NOT EXISTS "application_events" (
 CREATE INDEX IF NOT EXISTS idx_application_events_application_created
     ON "application_events" (application_id, created_at);
 
-ALTER TABLE "applications"
-    ADD CONSTRAINT fk_applications_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
-ALTER TABLE "applications"
-    ADD CONSTRAINT fk_applications_talent_profile FOREIGN KEY (talent_profile_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
-ALTER TABLE "application_events"
-    ADD CONSTRAINT fk_application_events_application FOREIGN KEY (application_id) REFERENCES "applications" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_applications_job') THEN
+    ALTER TABLE "applications" ADD CONSTRAINT fk_applications_job FOREIGN KEY (job_id) REFERENCES "jobs" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_applications_talent_profile') THEN
+    ALTER TABLE "applications" ADD CONSTRAINT fk_applications_talent_profile FOREIGN KEY (talent_profile_id) REFERENCES "talent_profiles" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_application_events_application') THEN
+    ALTER TABLE "application_events" ADD CONSTRAINT fk_application_events_application FOREIGN KEY (application_id) REFERENCES "applications" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

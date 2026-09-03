@@ -91,7 +91,7 @@ export class SessionController {
     // Verify session belongs to the requesting user
     const session = await this.sessionService.validateSession(params.sessionId);
     if (!session || session.user_id !== req.user.userId) {
-      return ResponseBuilder.error({ message: "Session not found" });
+      return ResponseBuilder.notFound("Session not found");
     }
 
     await this.sessionService.invalidateSession(params.sessionId);

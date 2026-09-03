@@ -27,6 +27,9 @@ import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-c
 import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
 import { PlanType } from "@/common";
 import { Interview } from "../entities/interview.entity";
+import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { QueueService } from "@/infrastructure/queue/queue.service";
 
 /**
  * ScheduleInterviewUseCase
@@ -50,6 +53,8 @@ export class ScheduleInterviewUseCase {
     private readonly googleCalendarService: GoogleCalendarService,
     private readonly planGuardService: PlanGuardService,
     private readonly viewService: InterviewViewService,
+    private readonly notificationHandler: NotificationHandler,
+    private readonly queueService: QueueService,
   ) {}
 
   async execute(
@@ -154,6 +159,10 @@ export class ScheduleInterviewUseCase {
         note: data.note,
       });
 
+      await this.notifyInvitees(interview.id, talentIds, job.title);
+
+      await this.scheduleReminder(interview.id, data.scheduledAt);
+
       this.logger.info("Interview scheduled", {
         interviewId: interview.id,
         candidateCount: talentIds.length,
@@ -192,14 +201,18 @@ export class ScheduleInterviewUseCase {
   ): Promise<string[] | null> {
     const ids = new Set<string>([primaryCandidateId]);
     if (candidateIds?.length) {
-      for (const candidateId of candidateIds) {
-        if (ids.has(candidateId)) continue;
-        const application = await this.applicationRepo.findByJobAndTalent(
-          jobId,
-          candidateId,
+      const toValidate = candidateIds.filter(id => !ids.has(id));
+      if (toValidate.length > 0) {
+        const applied = new Set(
+          await this.applicationRepo.findAppliedTalentProfileIdsByJob(
+            jobId,
+            toValidate,
+          ),
         );
-        if (!application) return null;
-        ids.add(candidateId);
+        for (const candidateId of toValidate) {
+          if (!applied.has(candidateId)) return null;
+          ids.add(candidateId);
+        }
       }
     }
     return Array.from(ids);
@@ -209,12 +222,9 @@ export class ScheduleInterviewUseCase {
     interviewerIds?: string[],
   ): Promise<string[]> {
     if (!interviewerIds?.length) return [];
-    const resolved: string[] = [];
-    for (const profileId of interviewerIds) {
-      const client = await this.clientProfileRepo.findById(profileId);
-      if (client) resolved.push(profileId);
-    }
-    return resolved;
+    const existing = await this.clientProfileRepo.findByIds(interviewerIds);
+    const existingIds = new Set(existing.map(c => c.id));
+    return interviewerIds.filter(id => existingIds.has(id));
   }
 
   /**
@@ -243,6 +253,59 @@ export class ScheduleInterviewUseCase {
       timezone: data.timezone,
       attendees,
     });
+  }
+
+  /**
+   * Notifies the invited talents that an interview was scheduled.
+   */
+  private async notifyInvitees(
+    interviewId: string,
+    talentProfileIds: string[],
+    jobTitle: string,
+  ): Promise<void> {
+    try {
+      const talents = await this.talentProfileRepo.findByIds(talentProfileIds);
+      for (const talent of talents) {
+        await this.notificationHandler.createInAppNotification({
+          userId: talent.user_id,
+          category: NotificationCategory.INTERVIEW,
+          title: "Interview scheduled",
+          message: `You have an interview scheduled for ${jobTitle}`,
+          metadata: { interviewId },
+        });
+      }
+    } catch (error) {
+      this.logger.error(
+        "Failed to notify invitees about scheduled interview",
+        error,
+      );
+    }
+  }
+
+  /**
+   * Schedules a delayed in-app reminder for the interview and stores the job
+   * id on the interview so it can be removed if the interview is cancelled or
+   * rescheduled.
+   */
+  private async scheduleReminder(
+    interviewId: string,
+    scheduledAt: Date,
+  ): Promise<void> {
+    try {
+      const { jobId } = await this.queueService.addInterviewReminderJob({
+        interviewId,
+        scheduledAt,
+      });
+      const interview = await this.interviewRepo.findByIdDomain(interviewId);
+      if (!interview) return;
+      await this.interviewRepo.save(
+        interview.update({
+          reminder_job_ids: [...interview.reminder_job_ids, jobId],
+        }),
+      );
+    } catch (error) {
+      this.logger.error("Failed to schedule interview reminder", error);
+    }
   }
 
   /**

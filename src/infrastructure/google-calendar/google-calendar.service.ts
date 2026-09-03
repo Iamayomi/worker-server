@@ -128,7 +128,7 @@ export class GoogleCalendarService implements IGoogleCalendarService {
     }
     return {
       connected: true,
-      googleEmail: entity.google_email,
+      googleEmail: entity.googleEmail,
       scopes: entity.scopes,
     };
   }
@@ -142,22 +142,22 @@ export class GoogleCalendarService implements IGoogleCalendarService {
     if (!entity) {
       throw new Error("Google Calendar is not connected");
     }
-    let accessToken = this.encryptionUtil.decrypt(entity.access_token_enc);
-    if (entity.refresh_token_enc) {
-      const expiresAt = entity.expires_at?.getTime();
+    let accessToken = this.encryptionUtil.decrypt(entity.accessTokenEnc);
+    if (entity.refreshTokenEnc) {
+      const expiresAt = entity.expiresAt?.getTime();
       const expired = !expiresAt || expiresAt - Date.now() < 5 * 60 * 1000;
       if (expired) {
         const client = this.buildOAuthClient();
         client.setCredentials({
-          refresh_token: this.encryptionUtil.decrypt(entity.refresh_token_enc),
+          refresh_token: this.encryptionUtil.decrypt(entity.refreshTokenEnc),
         });
         const { credentials, res } = await client.refreshAccessToken();
         const token = credentials.access_token ?? "";
         const expiryDate = Number(res?.data?.expiry_date) || 0;
         await this.tokenRepo.upsertForUser(userId, {
-          googleEmail: entity.google_email,
+          googleEmail: entity.googleEmail,
           accessTokenEnc: this.encryptionUtil.encrypt(token),
-          refreshTokenEnc: entity.refresh_token_enc,
+          refreshTokenEnc: entity.refreshTokenEnc,
           expiresAt: expiryDate ? new Date(expiryDate) : undefined,
           scopes: entity.scopes,
         });

@@ -30,7 +30,15 @@ CREATE INDEX IF NOT EXISTS idx_content_reports_reporter_id ON "content_reports" 
 CREATE INDEX IF NOT EXISTS idx_content_reports_target ON "content_reports" (target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_content_reports_status ON "content_reports" (status);
 
-ALTER TABLE "content_reports"
-    ADD CONSTRAINT fk_content_reports_reporter FOREIGN KEY (reporter_id) REFERENCES "users" (id) ON DELETE CASCADE;
-ALTER TABLE "content_reports"
-    ADD CONSTRAINT fk_content_reports_admin FOREIGN KEY (admin_id) REFERENCES "users" (id) ON DELETE SET NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_content_reports_reporter') THEN
+    ALTER TABLE "content_reports" ADD CONSTRAINT fk_content_reports_reporter FOREIGN KEY (reporter_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_content_reports_admin') THEN
+    ALTER TABLE "content_reports" ADD CONSTRAINT fk_content_reports_admin FOREIGN KEY (admin_id) REFERENCES "users" (id) ON DELETE SET NULL;
+  END IF;
+END $$;

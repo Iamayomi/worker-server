@@ -27,6 +27,9 @@ import { InterviewController } from "./interview/interview.controller";
 import { GoogleCalendarController } from "./google-calendar/google-calendar.controller";
 import { GmailController } from "./gmail/gmail.controller";
 import { BillingController } from "./billing/billing.controller";
+import { JobAlertsController } from "./job-alerts/job-alerts.controller";
+import { JobRiskController } from "./job-risk/job-risk.controller";
+import { EmailTemplateController } from "./email-template/email-template.controller";
 
 @Module({
   imports: [InfrastructureModule, DomainModule, ChatGatewayModule],
@@ -56,6 +59,9 @@ import { BillingController } from "./billing/billing.controller";
     GoogleCalendarController,
     GmailController,
     BillingController,
+    JobAlertsController,
+    JobRiskController,
+    EmailTemplateController,
   ],
 })
 export class PresentationModule {}

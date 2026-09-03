@@ -22,9 +22,12 @@ CREATE TABLE IF NOT EXISTS "work_experiences" (
 CREATE INDEX IF NOT EXISTS idx_work_experiences_talent_profile
     ON "work_experiences" ("talent_profile_id", "start_date");
 
-ALTER TABLE "work_experiences"
-    ADD CONSTRAINT fk_work_experiences_talent_profile
-    FOREIGN KEY ("talent_profile_id") REFERENCES "talent_profiles" ("id") ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_work_experiences_talent_profile') THEN
+    ALTER TABLE "work_experiences" ADD CONSTRAINT fk_work_experiences_talent_profile FOREIGN KEY ("talent_profile_id") REFERENCES "talent_profiles" ("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS "educations" (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -46,9 +49,12 @@ CREATE TABLE IF NOT EXISTS "educations" (
 CREATE INDEX IF NOT EXISTS idx_educations_talent_profile
     ON "educations" ("talent_profile_id", "start_date");
 
-ALTER TABLE "educations"
-    ADD CONSTRAINT fk_educations_talent_profile
-    FOREIGN KEY ("talent_profile_id") REFERENCES "talent_profiles" ("id") ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_educations_talent_profile') THEN
+    ALTER TABLE "educations" ADD CONSTRAINT fk_educations_talent_profile FOREIGN KEY ("talent_profile_id") REFERENCES "talent_profiles" ("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS "certifications" (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -69,6 +75,9 @@ CREATE TABLE IF NOT EXISTS "certifications" (
 CREATE INDEX IF NOT EXISTS idx_certifications_talent_profile
     ON "certifications" ("talent_profile_id", "issue_date");
 
-ALTER TABLE "certifications"
-    ADD CONSTRAINT fk_certifications_talent_profile
-    FOREIGN KEY ("talent_profile_id") REFERENCES "talent_profiles" ("id") ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_certifications_talent_profile') THEN
+    ALTER TABLE "certifications" ADD CONSTRAINT fk_certifications_talent_profile FOREIGN KEY ("talent_profile_id") REFERENCES "talent_profiles" ("id") ON DELETE CASCADE;
+  END IF;
+END $$;

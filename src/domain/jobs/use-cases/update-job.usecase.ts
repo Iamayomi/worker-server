@@ -1,8 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { ApplicationType } from "@/common";
+import { ApplicationType, JobStatus } from "@/common";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
+import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
 import { JobPolicy } from "../policies/job.policy";
 import {
   ResponseBuilder,
@@ -13,6 +17,8 @@ import {
 import { IApiResponse } from "@/common/interface/response.interface";
 import { JobData, JobProps } from "../interface/job.interface";
 import { UpdateJobDto } from "@/presentation/jobs/dto/job.dto";
+import { JobAlertMatcher } from "@/domain/job-alerts/job-alert-matcher.service";
+import { JobRiskEngine } from "@/domain/job-risk/job-risk-engine.service";
 
 /**
  * UpdateJobUseCase
@@ -26,7 +32,12 @@ export class UpdateJobUseCase {
   constructor(
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly jobRepo: JobRepository,
+    private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly applicationRepo: ApplicationRepository,
+    private readonly notificationHandler: NotificationHandler,
     private readonly policy: JobPolicy,
+    private readonly jobAlertMatcher: JobAlertMatcher,
+    private readonly jobRiskEngine: JobRiskEngine,
   ) {}
 
   async execute(
@@ -127,6 +138,18 @@ export class UpdateJobUseCase {
       const updated = job.update(patch);
       const saved = await this.jobRepo.save(updated);
 
+      if (data.status === JobStatus.CLOSED && job.status !== JobStatus.CLOSED) {
+        await this.notifyApplicantsJobClosed(saved);
+      }
+
+      if (
+        data.status === JobStatus.PUBLISHED &&
+        job.status !== JobStatus.PUBLISHED
+      ) {
+        void this.jobAlertMatcher.matchJob(saved);
+        void this.jobRiskEngine.assessJob(saved, profile);
+      }
+
       this.logger.info("Job updated", { id: data.id, status: saved.status });
 
       return ResponseBuilder.success(
@@ -136,6 +159,36 @@ export class UpdateJobUseCase {
     } catch (error) {
       this.logger.error("Update job failed", error);
       return ResponseBuilder.internalError("Failed to update job");
+    }
+  }
+
+  private async notifyApplicantsJobClosed(
+    job: Awaited<ReturnType<JobRepository["save"]>>,
+  ): Promise<void> {
+    try {
+      if (!job.id) return;
+      const applications = await this.applicationRepo.findEntitiesByJobId(
+        job.id,
+      );
+      const talentIds = Array.from(
+        new Set(
+          applications
+            .map(app => app.talent_profile_id)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      );
+      const talentProfiles = await this.talentProfileRepo.findByIds(talentIds);
+      for (const talent of talentProfiles) {
+        await this.notificationHandler.createInAppNotification({
+          userId: talent.user_id,
+          category: NotificationCategory.JOB,
+          title: "Job closed",
+          message: `The job "${job.title}" you applied to has been closed`,
+          metadata: { jobId: job.id },
+        });
+      }
+    } catch (error) {
+      this.logger.error("Failed to notify about closed job", error);
     }
   }
 }

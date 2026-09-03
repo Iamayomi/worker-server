@@ -46,9 +46,13 @@ export class ListSavedJobsUseCase {
         limit,
       );
 
+      const jobIds = items.map(item => item.job_id).filter(Boolean);
+      const jobData = await this.jobRepo.findJobDataByIds(jobIds);
+      const jobById = new Map(jobData.map(job => [job.id, job]));
+
       const jobs: SavedJobListItem[] = [];
       for (const item of items) {
-        const job = await this.jobRepo.findJobDataById(item.job_id);
+        const job = jobById.get(item.job_id);
         if (job) {
           jobs.push({ ...job, savedAt: item.created_at });
         }

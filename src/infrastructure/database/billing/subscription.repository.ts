@@ -4,6 +4,7 @@ import { Repository } from "typeorm";
 import { Subscription as SubscriptionEntity } from "./subscription.entity";
 import { Subscription as DomainSubscription } from "@/domain/billing/entities/subscription.entity";
 import { TypeOrmBaseRepository } from "../base";
+import { PlanType, SubscriptionStatus } from "@/common";
 
 @Injectable()
 export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEntity> {
@@ -38,6 +39,27 @@ export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEn
       where: { tx_ref: txRef },
     });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  async findTrialingExpired(now: Date): Promise<DomainSubscription[]> {
+    const entities = await this.subRepository
+      .createQueryBuilder("s")
+      .where("s.status = :status", { status: "trialing" })
+      .andWhere("s.trial_ends_at IS NOT NULL AND s.trial_ends_at < :now", {
+        now,
+      })
+      .getMany();
+    return entities.map((e) => this.toDomain(e));
+  }
+
+  async downgradeExpiredTrials(now: Date): Promise<void> {
+    await this.subRepository
+      .createQueryBuilder()
+      .update()
+      .set({ plan: PlanType.FREE, status: SubscriptionStatus.CANCELED })
+      .where("status = :status", { status: "trialing" })
+      .andWhere("trial_ends_at IS NOT NULL AND trial_ends_at < :now", { now })
+      .execute();
   }
 
   async updateFromPersistence(

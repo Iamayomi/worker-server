@@ -4,6 +4,8 @@ import { ApplicationRepository } from "@/infrastructure/database/applications/ap
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
+import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
 import { ApplicationViewService } from "../policies/application.policy";
 import {
   ResponseBuilder,
@@ -23,6 +25,7 @@ export class GetApplicationUseCase {
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly jobRepo: JobRepository,
     private readonly viewService: ApplicationViewService,
+    private readonly notificationHandler: NotificationHandler,
   ) {}
 
   async execute(data: {
@@ -53,6 +56,7 @@ export class GetApplicationUseCase {
       if (clientProfile) {
         const job = await this.jobRepo.findByIdDomain(application.job_id);
         if (job && job.clientId === clientProfile.id) {
+          await this.notifyApplicationViewed(application);
           return ResponseBuilder.success(
             await this.viewService.forClient(application, events),
           );
@@ -65,6 +69,30 @@ export class GetApplicationUseCase {
     } catch (error) {
       this.logger.error("Get application failed", error);
       return ResponseBuilder.internalError("Failed to retrieve application");
+    }
+  }
+
+  /**
+   * Notifies the candidate that their application was viewed by the client.
+   */
+  private async notifyApplicationViewed(
+    application: Awaited<ReturnType<ApplicationRepository["findByIdDomain"]>>,
+  ): Promise<void> {
+    try {
+      if (!application) return;
+      const talent = await this.talentProfileRepo.findById(
+        application.talent_profile_id,
+      );
+      if (!talent) return;
+      await this.notificationHandler.createInAppNotification({
+        userId: talent.user_id,
+        category: NotificationCategory.APPLICATION,
+        title: "Application viewed",
+        message: "A recruiter viewed your application",
+        metadata: { applicationId: application.id },
+      });
+    } catch (error) {
+      this.logger.error("Failed to notify about application view", error);
     }
   }
 }

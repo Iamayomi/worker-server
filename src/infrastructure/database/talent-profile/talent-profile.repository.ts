@@ -64,6 +64,14 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     return entity ? this.toDomain(entity) : null;
   }
 
+  async findByUserIds(userIds: string[]): Promise<DomainTalentProfile[]> {
+    if (userIds.length === 0) return [];
+    const entities = await this.talentProfileRepository.find({
+      where: { user_id: In(userIds) },
+    });
+    return entities.map(entity => this.toDomain(entity));
+  }
+
   async findByIds(ids: string[]): Promise<TalentProfile[]> {
     if (ids.length === 0) return [];
     return this.talentProfileRepository.find({

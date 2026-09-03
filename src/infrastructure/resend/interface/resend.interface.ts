@@ -1,11 +1,10 @@
-import { EmailTemplateName } from "@/common";
-import { TemplateData } from "@/common/templates/email.templates";
+import { TemplateVariables } from "../template-renderer.service";
 
 export interface SendEmailOptions {
   to: string | string[];
   subject?: string;
-  template?: EmailTemplateName;
-  templateData?: TemplateData;
+  template?: string;
+  templateData?: TemplateVariables;
   html?: string;
 }
 

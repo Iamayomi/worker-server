@@ -85,6 +85,26 @@ export class Interview {
     return this.props.rating;
   }
 
+  get technical_skills_rating(): number | undefined {
+    return this.props.technical_skills_rating;
+  }
+
+  get communication_rating(): number | undefined {
+    return this.props.communication_rating;
+  }
+
+  get experience_rating(): number | undefined {
+    return this.props.experience_rating;
+  }
+
+  get culture_fit_rating(): number | undefined {
+    return this.props.culture_fit_rating;
+  }
+
+  get recommendation(): InterviewProps["recommendation"] {
+    return this.props.recommendation;
+  }
+
   get feedback(): string | undefined {
     return this.props.feedback;
   }
@@ -134,6 +154,11 @@ export class Interview {
       googleEventId: this.props.google_event_id,
       location: this.props.location,
       rating: this.props.rating,
+      technicalSkillsRating: this.props.technical_skills_rating,
+      communicationRating: this.props.communication_rating,
+      experienceRating: this.props.experience_rating,
+      cultureFitRating: this.props.culture_fit_rating,
+      recommendation: this.props.recommendation,
       feedback: this.props.feedback,
       rescheduleCount: this.props.reschedule_count,
       proposedRescheduleAt: this.props.proposed_reschedule_at,

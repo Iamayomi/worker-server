@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
 import { ReferralModule } from "@/domain/referral/referral.module";
+import { BillingModule } from "@/domain/billing/billing.module";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { BusinessEmailUtil } from "@/common/utils/business-email.utils";
@@ -38,7 +39,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule, ReferralModule],
+  imports: [InfrastructureModule, ReferralModule, BillingModule],
   providers: [
     ...useCases,
     PasswordUtils,
