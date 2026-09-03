@@ -1,0 +1,94 @@
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Subscription as SubscriptionEntity } from "./subscription.entity";
+import { Subscription as DomainSubscription } from "@/domain/billing/entities/subscription.entity";
+import { TypeOrmBaseRepository } from "../base";
+
+@Injectable()
+export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEntity> {
+  constructor(
+    @InjectRepository(SubscriptionEntity)
+    private readonly subRepository: Repository<SubscriptionEntity>,
+  ) {
+    super(subRepository);
+  }
+
+  async findByUserId(userId: string): Promise<DomainSubscription | null> {
+    const entity = await this.subRepository.findOne({
+      where: { user_id: userId },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  async findActiveByUserId(userId: string): Promise<DomainSubscription | null> {
+    const entity = await this.subRepository
+      .createQueryBuilder("s")
+      .where("s.user_id = :userId", { userId })
+      .andWhere("s.status IN (:...statuses)", {
+        statuses: ["active", "trialing"],
+      })
+      .orderBy("s.created_at", "DESC")
+      .getOne();
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  async findByTxRef(txRef: string): Promise<DomainSubscription | null> {
+    const entity = await this.subRepository.findOne({
+      where: { tx_ref: txRef },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  async updateFromPersistence(
+    id: string,
+    domain: DomainSubscription,
+  ): Promise<DomainSubscription> {
+    await this.subRepository.update(id, this.toPersistence(domain));
+    const entity = await this.subRepository.findOne({ where: { id } });
+    if (!entity) throw new Error("Subscription not found after update");
+    return this.toDomain(entity);
+  }
+
+  toDomain(entity: SubscriptionEntity): DomainSubscription {
+    return DomainSubscription.fromPersistence({
+      id: entity.id,
+      user_id: entity.user_id,
+      plan: entity.plan,
+      status: entity.status,
+      interval: entity.interval,
+      amount: entity.amount,
+      currency: entity.currency,
+      flw_subscription_id: entity.flw_subscription_id,
+      flw_plan_id: entity.flw_plan_id,
+      tx_ref: entity.tx_ref,
+      current_period_start: entity.current_period_start,
+      current_period_end: entity.current_period_end,
+      cancel_at_period_end: entity.cancel_at_period_end,
+      trial_ends_at: entity.trial_ends_at,
+      cancelled_at: entity.cancelled_at,
+      created_at: entity.created_at,
+      updated_at: entity.updated_at,
+    });
+  }
+
+  toPersistence(domain: DomainSubscription): Partial<SubscriptionEntity> {
+    const props = domain.snapshot();
+    return {
+      user_id: props.user_id,
+      plan: props.plan,
+      status: props.status,
+      interval: props.interval,
+      amount: props.amount,
+      currency: props.currency,
+      flw_subscription_id: props.flw_subscription_id ?? null,
+      flw_plan_id: props.flw_plan_id ?? null,
+      tx_ref: props.tx_ref ?? null,
+      current_period_start: props.current_period_start ?? null,
+      current_period_end: props.current_period_end ?? null,
+      cancel_at_period_end: props.cancel_at_period_end,
+      trial_ends_at: props.trial_ends_at ?? null,
+      cancelled_at: props.cancelled_at ?? null,
+    };
+  }
+}

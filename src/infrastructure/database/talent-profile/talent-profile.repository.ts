@@ -3,8 +3,26 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { TalentProfile } from "./talent-profile.entity";
 import { TalentProfile as DomainTalentProfile } from "@/domain/talent-profile/entities/talent-profile.entity";
+import { Job as DomainJob } from "@/domain/jobs/entities/job.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { ProfileVisibility } from "@/common";
+import { ProfileVisibility, EmploymentType, WorkPreference } from "@/common";
+
+export interface JobAlertTarget {
+  userId: string;
+  email: string;
+}
+
+export interface TalentSearchOptions {
+  query?: string;
+  skills?: string[];
+  country?: string;
+  employmentType?: EmploymentType;
+  workPreference?: WorkPreference;
+  minYearsExperience?: number;
+  maxYearsExperience?: number;
+  page: number;
+  limit: number;
+}
 
 @Injectable()
 export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile> {
@@ -68,6 +86,116 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
       .limit(limit)
       .getMany();
     return entities.map(entity => this.toDomain(entity));
+  }
+
+  async searchTalents(options: TalentSearchOptions): Promise<{
+    items: DomainTalentProfile[];
+    total: number;
+  }> {
+    const qb = this.talentProfileRepository
+      .createQueryBuilder("tp")
+      .where("tp.visibility = :visibility", {
+        visibility: ProfileVisibility.PUBLIC,
+      });
+
+    if (options.query) {
+      const search = `%${options.query}%`;
+      qb.andWhere(
+        `(
+          tp.first_name ILIKE :search OR
+          tp.last_name ILIKE :search OR
+          tp.professional_title ILIKE :search OR
+          tp.bio ILIKE :search
+        )`,
+        { search },
+      );
+    }
+
+    if (options.skills?.length) {
+      qb.andWhere("tp.skills && :skills", { skills: options.skills });
+    }
+
+    if (options.country) {
+      qb.andWhere("tp.country ILIKE :country", {
+        country: `%${options.country}%`,
+      });
+    }
+
+    if (options.employmentType) {
+      qb.andWhere("tp.employment_type = :employmentType", {
+        employmentType: options.employmentType,
+      });
+    }
+
+    if (options.workPreference) {
+      qb.andWhere("tp.work_preference = :workPreference", {
+        workPreference: options.workPreference,
+      });
+    }
+
+    if (options.minYearsExperience != null) {
+      qb.andWhere("tp.years_of_experience >= :minYears", {
+        minYears: options.minYearsExperience,
+      });
+    }
+
+    if (options.maxYearsExperience != null) {
+      qb.andWhere("tp.years_of_experience <= :maxYears", {
+        maxYears: options.maxYearsExperience,
+      });
+    }
+
+    const [entities, total] = await qb
+      .orderBy("tp.created_at", "DESC")
+      .skip((options.page - 1) * options.limit)
+      .take(options.limit)
+      .getManyAndCount();
+
+    return { items: entities.map(entity => this.toDomain(entity)), total };
+  }
+
+  /**
+   * Finds public talent profiles relevant for a job alert, returning the
+   * user id and email of each match. Only public profiles with at least one
+   * overlapping required skill are targeted, bounded to a safe blast size.
+   */
+  async findEmailsForJob(job: DomainJob): Promise<JobAlertTarget[]> {
+    const props = job.snapshot();
+
+    const qb = this.talentProfileRepository
+      .createQueryBuilder("tp")
+      .innerJoin("users", "u", "u.id = tp.user_id")
+      .select(['tp.user_id AS "userId"', "u.email AS email"])
+      .where("tp.visibility = :visibility", {
+        visibility: ProfileVisibility.PUBLIC,
+      })
+      .andWhere("u.deleted_at IS NULL");
+
+    if (props.skills_required?.length) {
+      qb.andWhere("tp.skills && :skills", { skills: props.skills_required });
+    }
+
+    if (props.work_preference) {
+      qb.andWhere("tp.work_preference = :workPreference", {
+        workPreference: props.work_preference,
+      });
+    }
+
+    if (props.employment_type) {
+      qb.andWhere("tp.employment_type = :employmentType", {
+        employmentType: props.employment_type,
+      });
+    }
+
+    const rows = await qb
+      .orderBy("tp.created_at", "DESC")
+      .limit(500)
+      .getRawMany();
+
+    return rows.map(row => ({
+      userId: row.userId ?? row.user_id,
+      email: row.email,
+    }));
   }
 
   async save(profile: DomainTalentProfile): Promise<DomainTalentProfile> {

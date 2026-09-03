@@ -12,7 +12,9 @@ import { AdminUpdateEducationDto } from "@/presentation/talent-education/dto";
 
 @Injectable()
 export class AdminUpdateEducationUseCase {
-  private readonly logger = new StructuredLogger(AdminUpdateEducationUseCase.name);
+  private readonly logger = new StructuredLogger(
+    AdminUpdateEducationUseCase.name,
+  );
 
   constructor(private readonly educationRepo: EducationRepository) {}
 

@@ -24,6 +24,8 @@ import { TalentProfile } from "@/infrastructure/database/talent-profile/talent-p
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
 import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanType } from "@/common";
 import { Interview } from "../entities/interview.entity";
 
 /**
@@ -46,6 +48,7 @@ export class ScheduleInterviewUseCase {
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly userRepo: UserRepository,
     private readonly googleCalendarService: GoogleCalendarService,
+    private readonly planGuardService: PlanGuardService,
     private readonly viewService: InterviewViewService,
   ) {}
 
@@ -85,6 +88,14 @@ export class ScheduleInterviewUseCase {
       let googleEventId: string | undefined;
 
       if (data.createMeetLink) {
+        const gateMessage = await this.planGuardService.requirePlan(
+          data.userId,
+          PlanType.PRO,
+          "Google Meet video interviews",
+        );
+        if (gateMessage) {
+          return ResponseBuilder.error(gateMessage);
+        }
         try {
           const result = await this.createMeetEvent(
             data,

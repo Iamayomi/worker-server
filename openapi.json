@@ -801,7 +801,7 @@
     },
     "/api/v1/auth/google": {
       "post": {
-        "description": "\n    **Google OAuth Flow**\n\n    Authenticates or registers user via Google OAuth.\n\n    **Process:**\n    1. Frontend authenticates user with Google and gets ID token\n    2. Frontend sends Google user data to this endpoint\n    3. Backend validates and creates/finds user\n    4. Returns JWT tokens\n\n    **New Users:**\n    - Account created automatically from Google profile\n    - Email marked as verified (Google verifies it)\n    - No password set (social login only)\n\n    **Existing Users:**\n    - If email exists with password login: returns error\n    - If email exists with Google login: logs in normally\n\n    **Frontend Integration:**\n    1. Use Google Sign-In SDK to get user data\n    2. Send `sub`, `email`, `name`, `picture`, `email_verified` to this endpoint\n    3. Handle response same as email/password login\n\n    **Error Handling:**\n    - `400`: Validation errors\n    - `409`: Email already registered with password\n    - `500`: Internal server error\n    ",
+        "description": "\n    **Google OAuth Flow**\n\n    Authenticates an existing user via Google OAuth.\n\n    **Process:**\n    1. Frontend authenticates user with Google and gets ID token\n    2. Frontend sends Google ID token to this endpoint\n    3. Backend validates the token and finds the user\n    4. Returns JWT tokens\n\n    **Only for existing accounts:**\n    - Users must register via email/password flow first\n    - Accounts missing the Google-authenticated email return an error\n    - If email exists with password login: returns error\n    - If email exists with Google login: logs in normally\n\n    **Frontend Integration:**\n    1. Use Google Sign-In SDK to get ID token\n    2. Send `id_token` to this endpoint\n    3. Handle response same as email/password login\n\n    **Error Handling:**\n    - `400`: Validation errors\n    - `500`: Internal server error\n    ",
         "operationId": "AuthController_googleAuth",
         "parameters": [],
         "requestBody": {
@@ -931,7 +931,7 @@
             }
           }
         },
-        "summary": "Login or register with Google",
+        "summary": "Login with Google",
         "tags": [
           "Auth"
         ]
@@ -24078,26 +24078,6 @@
             "type": "string",
             "description": "Google ID token obtained from Google Sign-In client-side flow",
             "example": "eyJhbGciOiJSUzI1NiIs..."
-          },
-          "account_type": {
-            "type": "string",
-            "description": "Account type to create when this is a new user. Only talent and client are accepted.",
-            "enum": [
-              "talent",
-              "client"
-            ],
-            "example": "client"
-          },
-          "terms_accepted": {
-            "type": "boolean",
-            "description": "Whether the user accepted the Terms & Conditions and Privacy Policy",
-            "example": true
-          },
-          "referral_code": {
-            "type": "string",
-            "description": "Referral code from a friend's invite link",
-            "example": "AB12CD34",
-            "maxLength": 12
           }
         },
         "required": [

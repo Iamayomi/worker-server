@@ -194,8 +194,7 @@ export class ApplyJobUseCase {
         applicantUserId = data.userId;
 
         if (!applicantName) {
-          applicantName =
-            `${profile.first_name} ${profile.last_name}`.trim();
+          applicantName = `${profile.first_name} ${profile.last_name}`.trim();
         }
 
         if (data.resumeUrl) {

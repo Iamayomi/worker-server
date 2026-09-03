@@ -41,16 +41,16 @@ function escapeUrlParam(value: string): string {
   return encodeURIComponent(value);
 }
 
-export function buildCalendarLinks(input: CalendarLinkInput): CalendarLinkResult {
+export function buildCalendarLinks(
+  input: CalendarLinkInput,
+): CalendarLinkResult {
   const end = new Date(input.start.getTime() + input.durationMinutes * 60_000);
 
   const googleUrl =
     "https://calendar.google.com/calendar/render?action=TEMPLATE" +
     `&text=${escapeUrlParam(input.title)}` +
     `&dates=${formatIcsDate(input.start)}/${formatIcsDate(end)}` +
-    (input.description
-      ? `&details=${escapeUrlParam(input.description)}`
-      : "") +
+    (input.description ? `&details=${escapeUrlParam(input.description)}` : "") +
     (input.location ? `&location=${escapeUrlParam(input.location)}` : "");
 
   const outlookUrl =
@@ -71,9 +71,7 @@ export function buildCalendarLinks(input: CalendarLinkInput): CalendarLinkResult
     `DTSTART:${formatIcsDate(input.start)}`,
     `DTEND:${formatIcsDate(end)}`,
     `SUMMARY:${escapeIcsText(input.title)}`,
-    input.description
-      ? `DESCRIPTION:${escapeIcsText(input.description)}`
-      : "",
+    input.description ? `DESCRIPTION:${escapeIcsText(input.description)}` : "",
     input.location ? `LOCATION:${escapeIcsText(input.location)}` : "",
     "END:VEVENT",
     "END:VCALENDAR",

@@ -5,9 +5,11 @@ import { EVENT_BUS, QueueName } from "@/common";
 import { EventBus } from "./event-bus";
 import { EventProcessor } from "./event.processor";
 import { AuthEventPublisher } from "./publishers/auth.publisher";
+import { JobAlertPublisher } from "./publishers/job-alert.publisher";
 import { EmailHandler } from "./handlers/email.handler";
 import { NotificationHandler } from "./handlers/notification.handler";
 import { AuthSubscriber } from "./subscribers/auth.subscriber";
+import { JobAlertSubscriber } from "./subscribers/job-alert.subscriber";
 import { ResendModule } from "../resend/resend.module";
 import { PushNotificationService } from "../notification/push-notification.service";
 
@@ -34,11 +36,19 @@ import { PushNotificationService } from "../notification/push-notification.servi
     },
     EventProcessor,
     AuthEventPublisher,
+    JobAlertPublisher,
     EmailHandler,
     NotificationHandler,
     PushNotificationService,
     AuthSubscriber,
+    JobAlertSubscriber,
   ],
-  exports: [EVENT_BUS, EventBus, AuthEventPublisher, NotificationHandler],
+  exports: [
+    EVENT_BUS,
+    EventBus,
+    AuthEventPublisher,
+    JobAlertPublisher,
+    NotificationHandler,
+  ],
 })
 export class EventsModule {}

@@ -4,6 +4,7 @@ import {
   Patch,
   Param,
   Body,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -21,6 +22,7 @@ import { GetTalentProfileUseCase } from "@/domain/talent-profile/use-cases/get-t
 import { UpdateTalentProfileUseCase } from "@/domain/talent-profile/use-cases/update-talent-profile.usecase";
 import { GetTalentProfileByIdUseCase } from "@/domain/talent-profile/use-cases/get-talent-profile-by-id.usecase";
 import { UpdateTalentProfileVisibilityUseCase } from "@/domain/talent-profile/use-cases/update-talent-profile-visibility.usecase";
+import { SearchTalentsUseCase } from "@/domain/talent-profile/use-cases/search-talents.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
@@ -35,6 +37,7 @@ import { Request } from "express";
 import {
   UpdateTalentProfileDto,
   UpdateTalentProfileVisibilityDto,
+  SearchTalentProfilesQueryDto,
 } from "./dto/talent-profile.dto";
 
 @ApiTags("Talent Profiles")
@@ -47,6 +50,7 @@ export class TalentProfileController {
     private readonly updateTalentProfileUseCase: UpdateTalentProfileUseCase,
     private readonly getTalentProfileByIdUseCase: GetTalentProfileByIdUseCase,
     private readonly updateTalentProfileVisibilityUseCase: UpdateTalentProfileVisibilityUseCase,
+    private readonly searchTalentsUseCase: SearchTalentsUseCase,
   ) {}
 
   @Get("me")
@@ -90,6 +94,38 @@ export class TalentProfileController {
   })
   async getProfileByUserId(@Param("userId") userId: string) {
     return this.getTalentProfileUseCase.execute(userId);
+  }
+
+  @Get("search")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Search talent profiles",
+    description:
+      "Lets employers search public talent profiles by keyword, skills, country, employment type, work preference and experience. Requires the Pro plan.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Talent profiles retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.PAYMENT_REQUIRED,
+    description: "Talent search requires the Pro plan",
+  })
+  async searchTalentProfiles(
+    @Query() query: SearchTalentProfilesQueryDto,
+    @HttpUserId() userId: string | undefined,
+  ) {
+    return this.searchTalentsUseCase.execute(userId || "", {
+      query: query.query,
+      skills: query.skills,
+      country: query.country,
+      employmentType: query.employmentType,
+      workPreference: query.workPreference,
+      minYearsExperience: query.minYearsExperience,
+      maxYearsExperience: query.maxYearsExperience,
+      page: query.page,
+      limit: query.limit,
+    });
   }
 
   @Public()

@@ -15,13 +15,12 @@ export class ListEducationsUseCase {
     talentProfileId: string,
   ): Promise<IApiResponse<ListEducationsData>> {
     try {
-      const entities = await this.educationRepo.listByTalentProfile(
-        talentProfileId,
-      );
+      const entities =
+        await this.educationRepo.listByTalentProfile(talentProfileId);
 
       return ResponseBuilder.success(
         {
-          items: entities.map((entity) =>
+          items: entities.map(entity =>
             this.educationRepo.toDomain(entity).toJSON(),
           ),
         },

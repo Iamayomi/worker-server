@@ -9,7 +9,10 @@ import {
   CreateSessionRequest,
 } from "../interface/session.interface";
 
-export { SessionData, CreateSessionRequest } from "../interface/session.interface";
+export {
+  SessionData,
+  CreateSessionRequest,
+} from "../interface/session.interface";
 
 /**
  * Session Management Service

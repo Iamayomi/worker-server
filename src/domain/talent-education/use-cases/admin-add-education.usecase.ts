@@ -21,7 +21,9 @@ export class AdminAddEducationUseCase {
     data: AdminAddEducationDto,
   ): Promise<IApiResponse<EducationData>> {
     try {
-      const talent = await this.talentProfileRepo.findById(data.talentProfileId);
+      const talent = await this.talentProfileRepo.findById(
+        data.talentProfileId,
+      );
       if (!talent) {
         return ResponseBuilder.error(
           createNotFoundError("Talent profile", "id"),

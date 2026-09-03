@@ -23,4 +23,7 @@ export enum EventName {
   NOTIFICATION_CREATED = "notification.created",
   NOTIFICATION_SENT = "notification.sent",
   NOTIFICATION_READ = "notification.read",
+
+  // Job alert events
+  JOB_ALERT_BLAST = "job.alert.blast",
 }

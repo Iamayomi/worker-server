@@ -25,6 +25,8 @@ import { TalentEducationController } from "./talent-education/talent-education.c
 import { TalentCertController } from "./talent-cert/talent-cert.controller";
 import { InterviewController } from "./interview/interview.controller";
 import { GoogleCalendarController } from "./google-calendar/google-calendar.controller";
+import { GmailController } from "./gmail/gmail.controller";
+import { BillingController } from "./billing/billing.controller";
 
 @Module({
   imports: [InfrastructureModule, DomainModule, ChatGatewayModule],
@@ -52,6 +54,8 @@ import { GoogleCalendarController } from "./google-calendar/google-calendar.cont
     TalentCertController,
     InterviewController,
     GoogleCalendarController,
+    GmailController,
+    BillingController,
   ],
 })
 export class PresentationModule {}

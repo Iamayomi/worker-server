@@ -153,3 +153,25 @@ export class OtpVerifiedEvent extends DomainEvent {
     super(correlationId);
   }
 }
+
+// =====================================
+// JOB ALERT EVENTS
+// =====================================
+
+export class JobAlertBlastEvent extends DomainEvent {
+  readonly eventName = EventName.JOB_ALERT_BLAST;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly jobTitle: string,
+    public readonly companyName: string,
+    public readonly location: string,
+    public readonly workPreference: string,
+    public readonly employmentType: string,
+    public readonly expiresAt: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}

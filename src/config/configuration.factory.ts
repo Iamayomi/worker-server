@@ -7,6 +7,7 @@ import {
   EnvironmentConfig,
   FirebaseConfig,
   GoogleConfig,
+  FlutterwaveConfig,
   HealthConfig,
   JwtConfig,
   LoggingConfig,
@@ -66,7 +67,7 @@ export const configurationFactory = (): EnvironmentConfig => {
 
   // Application Configuration
   const app: AppConfig = {
-    port: parseNumber(process.env.PORT, 3000),
+    port: parseNumber(process.env.PORT, 8080),
     node_env: process.env.NODE_ENV || "development",
     app_name: process.env.APP_NAME || "worker_server",
     app_version: process.env.APP_VERSION || "1.0.0",
@@ -249,11 +250,14 @@ export const configurationFactory = (): EnvironmentConfig => {
     client_secret: process.env.GOOGLE_CLIENT_SECRET || "",
     callback_url:
       process.env.GOOGLE_CALLBACK_URL ||
-      "http://localhost:3000/api/v1/auth/google/callback",
+      "http://localhost:8080/api/v1/auth/google/callback",
     calendar_scopes: parseArray(process.env.GOOGLE_CALENDAR_SCOPES, [
       "https://www.googleapis.com/auth/calendar.events",
       "openid",
       "email",
+    ]),
+    gmail_scopes: parseArray(process.env.GOOGLE_GMAIL_SCOPES, [
+      "https://www.googleapis.com/auth/gmail.readonly",
     ]),
     token_encryption_key:
       process.env.GOOGLE_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET || "",
@@ -284,6 +288,22 @@ export const configurationFactory = (): EnvironmentConfig => {
     from_name: process.env.RESEND_FROM_NAME || "Worker Server",
   };
 
+  // Flutterwave Billing Configuration
+  const flutterwave: FlutterwaveConfig = {
+    secret_key: process.env.FLW_SECRET_KEY || "",
+    public_key: process.env.FLW_PUBLIC_KEY || "",
+    base_url: process.env.FLW_BASE_URL || "https://api.flutterwave.com/v3",
+    secret_hash: process.env.FLW_SECRET_HASH || "",
+    webhook_url: process.env.FLW_WEBHOOK_URL || "",
+    currency: process.env.FLW_CURRENCY || "NGN",
+    plans: {
+      pro_monthly: process.env.FLW_PLAN_ID_PRO_MONTHLY || "",
+      pro_yearly: process.env.FLW_PLAN_ID_PRO_YEARLY || "",
+      enterprise_monthly: process.env.FLW_PLAN_ID_ENTERPRISE_MONTHLY || "",
+      enterprise_yearly: process.env.FLW_PLAN_ID_ENTERPRISE_YEARLY || "",
+    },
+  };
+
   const config: EnvironmentConfig = {
     app,
     jwt,
@@ -301,6 +321,7 @@ export const configurationFactory = (): EnvironmentConfig => {
     seeding,
     google,
     resend,
+    flutterwave,
     firebase,
   };
 

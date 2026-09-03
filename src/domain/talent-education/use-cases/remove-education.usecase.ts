@@ -18,9 +18,10 @@ export class RemoveEducationUseCase {
     private readonly educationRepo: EducationRepository,
   ) {}
 
-  async execute(
-    data: { id: string; userId: string },
-  ): Promise<IApiResponse<{ removed: boolean }>> {
+  async execute(data: {
+    id: string;
+    userId: string;
+  }): Promise<IApiResponse<{ removed: boolean }>> {
     try {
       const talent = await this.talentProfileRepo.findByUserId(data.userId);
       if (!talent || !talent.id) {

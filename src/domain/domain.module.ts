@@ -21,6 +21,8 @@ import { TalentEducationModule } from "./talent-education/talent-education.modul
 import { TalentCertModule } from "./talent-cert/talent-cert.module";
 import { InterviewModule } from "./interview/interview.module";
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
+import { GmailModule } from "./gmail/gmail.module";
+import { BillingModule } from "./billing/billing.module";
 
 @Module({
   imports: [
@@ -46,6 +48,8 @@ import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
     TalentCertModule,
     InterviewModule,
     GoogleCalendarModule,
+    GmailModule,
+    BillingModule,
   ],
   exports: [
     UserModule,
@@ -70,6 +74,8 @@ import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
     TalentCertModule,
     InterviewModule,
     GoogleCalendarModule,
+    GmailModule,
+    BillingModule,
   ],
 })
 export class DomainModule {}

@@ -11,16 +11,19 @@ import { IApiResponse } from "@/common/interface/response.interface";
 
 @Injectable()
 export class RemoveCertificationUseCase {
-  private readonly logger = new StructuredLogger(RemoveCertificationUseCase.name);
+  private readonly logger = new StructuredLogger(
+    RemoveCertificationUseCase.name,
+  );
 
   constructor(
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly certificationRepo: CertificationRepository,
   ) {}
 
-  async execute(
-    data: { id: string; userId: string },
-  ): Promise<IApiResponse<{ removed: boolean }>> {
+  async execute(data: {
+    id: string;
+    userId: string;
+  }): Promise<IApiResponse<{ removed: boolean }>> {
     try {
       const talent = await this.talentProfileRepo.findByUserId(data.userId);
       if (!talent || !talent.id) {
@@ -51,9 +54,7 @@ export class RemoveCertificationUseCase {
       );
     } catch (error) {
       this.logger.error("Remove certification failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to remove certification",
-      );
+      return ResponseBuilder.internalError("Failed to remove certification");
     }
   }
 }

@@ -11,6 +11,7 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
 import { Job } from "../entities/job.entity";
 import {
   ResponseBuilder,
@@ -51,6 +52,7 @@ export class CreateJobUseCase {
     private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
+    private readonly planGuard: PlanGuardService,
   ) {}
 
   async execute(data: CreateJobInput): Promise<IApiResponse<CreateJobData>> {
@@ -161,6 +163,19 @@ export class CreateJobUseCase {
           return ResponseBuilder.error(createNotFoundError("Client", "userId"));
         }
         clientProfileId = profile.id!;
+
+        const entitlement = await this.planGuard.getEntitlement(data.userId!);
+        const activeJobs = await this.jobRepo.countByClientIdAndStatus(
+          clientProfileId,
+          JobStatus.PUBLISHED,
+        );
+        if (activeJobs >= entitlement.limits.maxActiveJobs) {
+          return ResponseBuilder.error(
+            createBadRequestError(
+              `You have reached the maximum of ${entitlement.limits.maxActiveJobs} active job posting(s) on the ${entitlement.effectivePlan} plan. Please upgrade to post more jobs.`,
+            ),
+          );
+        }
       }
 
       const applicationType =

@@ -1,11 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import {
-  UserRole,
-  AccountType,
-  UserStatus,
-  AuthProvider,
-  VerificationStatus,
-} from "@/common";
+import { UserStatus, AccountType, AuthProvider } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
@@ -15,18 +9,15 @@ import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { GoogleOauthService } from "@/infrastructure/google-oauth/google-oauth.service";
 import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
-import { ApplyReferralUseCase } from "@/domain/referral/use-cases/apply-referral.usecase";
 import { GoogleAuthDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata, GoogleAuthData } from "../interface/auth.interface";
-import { BusinessEmailUtil } from "@/common/utils/business-email.utils";
 
 /**
  * GoogleAuthUseCase
- * Authenticates or creates user via Google OAuth token
- * Verifies Google ID token server-side, creates user if new, generates JWT tokens and session
- * For new users, seeds a partial profile with the Google-provided name and marks the
- * profile as incomplete so the client can finish it via the complete-profile flow.
+ * Authenticates existing users via Google OAuth token
+ * Verifies Google ID token server-side, generates JWT tokens and session
+ * Users must register via email/password flow first
  */
 @Injectable()
 export class GoogleAuthUseCase {
@@ -40,8 +31,6 @@ export class GoogleAuthUseCase {
     private readonly sessionService: SessionService,
     private readonly googleOauthService: GoogleOauthService,
     private readonly authPublisher: AuthEventPublisher,
-    private readonly applyReferralUseCase: ApplyReferralUseCase,
-    private readonly businessEmailUtil: BusinessEmailUtil,
   ) {}
 
   async execute(
@@ -65,64 +54,24 @@ export class GoogleAuthUseCase {
 
       const ip_address = payload?.ip_address;
       const device_info = payload?.device_info;
-      const givenName = ticketPayload.given_name || "";
-      const familyName = ticketPayload.family_name || "";
 
-      let user = await this.userRepo.findByEmail(email);
-      let isNewUser = false;
+      const user = await this.userRepo.findByEmail(email);
 
-      if (user) {
-        if (!user.email_verified && emailVerified) {
-          await this.userRepo.save(
-            user.update({
-              email_verified: true,
-              status: UserStatus.ACTIVE,
-            }),
-          );
-        }
-      } else {
-        isNewUser = true;
-        const accountType =
-          data.account_type === AccountType.CLIENT
-            ? AccountType.CLIENT
-            : AccountType.TALENT;
-        const roles =
-          accountType === AccountType.CLIENT
-            ? [UserRole.USER]
-            : [UserRole.USER, UserRole.TALENT];
-        const userEntity = await this.userRepo.create({
-          email,
-          account_type: accountType,
-          roles,
-          status: UserStatus.PENDING_VERIFICATION,
-          email_verified: false,
-          phone_verified: false,
-          terms_accepted: data.terms_accepted ?? false,
-          referral_code: await this.userRepo.generateUniqueReferralCode(),
-        });
-        user = this.userRepo.toDomain(userEntity);
-
-        if (emailVerified) {
-          await this.userRepo.save(
-            user.update({
-              email_verified: true,
-              status: UserStatus.ACTIVE,
-            }),
-          );
-        }
-
-        await this.seedProfile(
-          user.id,
-          user.account_type,
-          { givenName, familyName },
-          user.email,
+      if (!user) {
+        return ResponseBuilder.error(
+          createBadRequestError(
+            "No account found with this email. Please register first.",
+          ),
         );
+      }
 
-        await this.applyReferralUseCase.execute({
-          referralCode: data.referral_code,
-          referredUserId: user.id,
-          referredEmail: email,
-        });
+      if (!user.email_verified && emailVerified) {
+        await this.userRepo.save(
+          user.update({
+            email_verified: true,
+            status: UserStatus.ACTIVE,
+          }),
+        );
       }
 
       const profileComplete = await this.isProfileComplete(user);
@@ -155,13 +104,6 @@ export class GoogleAuthUseCase {
       );
       const isNewDevice = !knownDevice;
 
-      if (isNewUser) {
-        await this.authPublisher.userRegistered(
-          user.id,
-          user.email,
-          user.account_type,
-        );
-      }
       await this.authPublisher.userLogin(
         user.id,
         user.email,
@@ -174,7 +116,6 @@ export class GoogleAuthUseCase {
       this.logger.info("Google auth successful", {
         userId: user.id,
         email: user.email,
-        isNewUser,
         profileComplete,
       });
 
@@ -188,7 +129,6 @@ export class GoogleAuthUseCase {
             token_type: tokens.token_type,
           },
           session_id: session.session_id,
-          is_new_user: isNewUser,
           profile_complete: profileComplete,
         },
         "Google authentication successful",
@@ -197,31 +137,6 @@ export class GoogleAuthUseCase {
       this.logger.error("Google auth failed", error);
       return ResponseBuilder.internalError("Google authentication failed");
     }
-  }
-
-  private async seedProfile(
-    userId: string,
-    accountType: AccountType,
-    names: { givenName: string; familyName: string },
-    email: string,
-  ): Promise<void> {
-    if (accountType === AccountType.CLIENT) {
-      await this.clientProfileRepo.create({
-        user_id: userId,
-        company_name: "",
-        contact_first_name: names.givenName,
-        contact_last_name: names.familyName || names.givenName,
-        verification_status: this.businessEmailUtil.isBusinessEmail(email)
-          ? VerificationStatus.VERIFIED
-          : VerificationStatus.PENDING,
-      });
-      return;
-    }
-    await this.talentProfileRepo.create({
-      user_id: userId,
-      first_name: names.givenName,
-      last_name: names.familyName || names.givenName,
-    });
   }
 
   private async isProfileComplete(user: {

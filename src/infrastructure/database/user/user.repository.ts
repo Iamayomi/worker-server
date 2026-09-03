@@ -498,6 +498,21 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   }
 
   /**
+   * Count users invited by a specific user who hold any of the given roles.
+   * Used to enforce recruiter-seat quotas per plan tier.
+   */
+  async countRecruiterSeatsByInviter(
+    inviterId: string,
+    roles: UserRole[],
+  ): Promise<number> {
+    return this.userRepository
+      .createQueryBuilder("u")
+      .where("u.invited_by = :inviterId", { inviterId })
+      .andWhere("u.roles && :roles::varchar[]", { roles })
+      .getCount();
+  }
+
+  /**
    * Count users created since a given date
    */
   async countCreatedSince(

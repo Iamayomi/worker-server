@@ -13,7 +13,9 @@ import { UpdateCertificationDto } from "@/presentation/talent-cert/dto";
 
 @Injectable()
 export class UpdateCertificationUseCase {
-  private readonly logger = new StructuredLogger(UpdateCertificationUseCase.name);
+  private readonly logger = new StructuredLogger(
+    UpdateCertificationUseCase.name,
+  );
 
   constructor(
     private readonly talentProfileRepo: TalentProfileRepository,
@@ -50,9 +52,7 @@ export class UpdateCertificationUseCase {
         issuer: data.issuer,
         issue_date: data.issueDate ? new Date(data.issueDate) : undefined,
         expiry_date:
-          data.expiryDate !== undefined
-            ? new Date(data.expiryDate)
-            : undefined,
+          data.expiryDate !== undefined ? new Date(data.expiryDate) : undefined,
         credential_url: data.credentialUrl,
         credential_id: data.credentialId,
         description: data.description,
@@ -71,9 +71,7 @@ export class UpdateCertificationUseCase {
       );
     } catch (error) {
       this.logger.error("Update certification failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to update certification",
-      );
+      return ResponseBuilder.internalError("Failed to update certification");
     }
   }
 }

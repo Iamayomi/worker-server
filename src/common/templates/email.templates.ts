@@ -184,4 +184,45 @@ export const emailTemplates = {
       </html>
     `,
   }),
+
+  "job-alert-blast": (data: TemplateData): EmailTemplate => ({
+    subject: `New Job Opportunity: ${data.jobTitle || "A new role"} at ${data.companyName || "a company"}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      </head>
+      <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:Arial,sans-serif;">
+        <div style="max-width:600px;margin:0 auto;padding:40px 20px;">
+          <div style="background-color:#ffffff;border-radius:8px;padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <h1 style="color:#18181b;font-size:24px;margin:0 0 24px;">${data.jobTitle || "A new job"} at ${data.companyName || "a company"}</h1>
+            <p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">
+              Hi ${data.name || "there"},
+            </p>
+            <p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">
+              A new job matched your profile. Here are the details:
+            </p>
+            <div style="background-color:#f4f4f5;border-radius:8px;padding:20px;margin:0 0 24px;">
+              <p style="color:#18181b;font-size:15px;margin:0 0 8px;"><strong>Location:</strong> ${data.location || "Remote"}</p>
+              <p style="color:#18181b;font-size:15px;margin:0 0 8px;"><strong>Work preference:</strong> ${data.workPreference || "—"}</p>
+              <p style="color:#18181b;font-size:15px;margin:0 0 8px;"><strong>Employment type:</strong> ${data.employmentType || "—"}</p>
+              <p style="color:#18181b;font-size:15px;margin:0;"><strong>Apply by:</strong> ${data.expiresAt || "—"}</p>
+            </div>
+            <p style="color:#71717a;font-size:14px;line-height:20px;margin:0 0 8px;">
+              Log in to Worker to review and apply to this opportunity.
+            </p>
+            <p style="color:#a1a1aa;font-size:12px;line-height:20px;margin:0 0 8px;">
+              You can opt out of job alert emails anytime in your notification preferences.
+            </p>
+          </div>
+          <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+          </p>
+        </div>
+      </body>
+      </html>
+    `,
+  }),
 };

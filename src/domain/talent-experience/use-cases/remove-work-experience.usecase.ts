@@ -11,16 +11,19 @@ import { IApiResponse } from "@/common/interface/response.interface";
 
 @Injectable()
 export class RemoveWorkExperienceUseCase {
-  private readonly logger = new StructuredLogger(RemoveWorkExperienceUseCase.name);
+  private readonly logger = new StructuredLogger(
+    RemoveWorkExperienceUseCase.name,
+  );
 
   constructor(
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly workExperienceRepo: WorkExperienceRepository,
   ) {}
 
-  async execute(
-    data: { id: string; userId: string },
-  ): Promise<IApiResponse<{ removed: boolean }>> {
+  async execute(data: {
+    id: string;
+    userId: string;
+  }): Promise<IApiResponse<{ removed: boolean }>> {
     try {
       const talent = await this.talentProfileRepo.findByUserId(data.userId);
       if (!talent || !talent.id) {
@@ -51,9 +54,7 @@ export class RemoveWorkExperienceUseCase {
       );
     } catch (error) {
       this.logger.error("Remove work experience failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to remove work experience",
-      );
+      return ResponseBuilder.internalError("Failed to remove work experience");
     }
   }
 }

@@ -185,6 +185,7 @@ export interface GoogleConfig {
   client_secret: string;
   callback_url: string;
   calendar_scopes: string[];
+  gmail_scopes: string[];
   token_encryption_key: string;
 }
 
@@ -207,6 +208,24 @@ export interface ResendConfig {
 }
 
 /**
+ * Flutterwave Billing Configuration
+ */
+export interface FlutterwaveConfig {
+  secret_key: string;
+  public_key: string;
+  base_url: string;
+  secret_hash: string;
+  webhook_url: string;
+  currency: string;
+  plans: {
+    pro_monthly: string;
+    pro_yearly: string;
+    enterprise_monthly: string;
+    enterprise_yearly: string;
+  };
+}
+
+/**
  * Complete Environment Configuration Interface
  */
 export interface EnvironmentConfig {
@@ -226,6 +245,7 @@ export interface EnvironmentConfig {
   seeding: SeedingConfig;
   google: GoogleConfig;
   resend: ResendConfig;
+  flutterwave: FlutterwaveConfig;
   firebase: FirebaseConfig;
 }
 

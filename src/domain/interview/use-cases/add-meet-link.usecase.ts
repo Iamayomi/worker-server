@@ -10,6 +10,8 @@ import { TalentProfile } from "@/infrastructure/database/talent-profile/talent-p
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
 import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanType } from "@/common";
 import { InterviewViewService } from "../policies/interview.policy";
 import {
   ResponseBuilder,
@@ -38,6 +40,7 @@ export class AddMeetLinkUseCase {
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly userRepo: UserRepository,
     private readonly googleCalendarService: GoogleCalendarService,
+    private readonly planGuardService: PlanGuardService,
     private readonly viewService: InterviewViewService,
   ) {}
 
@@ -45,6 +48,19 @@ export class AddMeetLinkUseCase {
     data: InterviewActionInput,
   ): Promise<IApiResponse<InterviewData>> {
     try {
+      const gateMessage = await this.planGuardService.requirePlan(
+        data.userId,
+        PlanType.PRO,
+        "Google Meet video interviews",
+      );
+      if (gateMessage) {
+        return ResponseBuilder.error({
+          message: gateMessage,
+          code: "PLAN_REQUIRED",
+          statusCode: 402,
+        });
+      }
+
       const interview = await this.interviewRepo.findByIdDomain(data.id);
       if (!interview) {
         return ResponseBuilder.error(createNotFoundError("Interview", "id"));

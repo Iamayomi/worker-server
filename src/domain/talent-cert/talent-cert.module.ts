@@ -24,10 +24,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [
-    InfrastructureModule,
-    TypeOrmModule.forFeature([Certification]),
-  ],
+  imports: [InfrastructureModule, TypeOrmModule.forFeature([Certification])],
   providers: [CertificationRepository, ...useCases],
   exports: [CertificationRepository, ...useCases],
 })

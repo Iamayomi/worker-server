@@ -3,6 +3,7 @@ import { OtpType, AccountType, UserRole, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
+import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { RolesUtil } from "@/common/utils/roles.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
@@ -32,6 +33,7 @@ export class InviteUserUseCase {
     private readonly authPublisher: AuthEventPublisher,
     private readonly userPolicy: UserPolicy,
     private readonly rolesUtil: RolesUtil,
+    private readonly planGuard: PlanGuardService,
   ) {}
 
   async execute(
@@ -96,6 +98,30 @@ export class InviteUserUseCase {
         return ResponseBuilder.error(
           createAlreadyExistsError("User", "email", "Email already registered"),
         );
+      }
+
+      const CLIENT_TEAM_ROLES = [
+        UserRole.CLIENT_ADMIN,
+        UserRole.CLIENT_RECRUITER,
+      ];
+      const isClientInvite =
+        account_type === AccountType.CLIENT &&
+        roles.some(r => CLIENT_TEAM_ROLES.includes(r));
+      if (isClientInvite) {
+        const entitlement = await this.planGuard.getEntitlement(invited_by);
+        const currentSeats = await this.userRepo.countRecruiterSeatsByInviter(
+          invited_by,
+          CLIENT_TEAM_ROLES,
+        );
+        if (currentSeats >= entitlement.limits.maxRecruiterSeats) {
+          return ResponseBuilder.error(
+            createAlreadyExistsError(
+              "User",
+              "roles",
+              `You have reached the maximum of ${entitlement.limits.maxRecruiterSeats} recruiter seat(s) on the ${entitlement.effectivePlan} plan. Please upgrade to add more team members.`,
+            ),
+          );
+        }
       }
 
       const userEntity = await this.userRepo.create({

@@ -128,9 +128,7 @@ export class TalentExperienceController {
     status: HttpStatus.OK,
     description: "Work experiences retrieved successfully",
   })
-  async listPublic(
-    @Param("talentProfileId") talentProfileId: string,
-  ) {
+  async listPublic(@Param("talentProfileId") talentProfileId: string) {
     return this.listWorkExperiencesUseCase.execute(talentProfileId);
   }
 
@@ -138,7 +136,8 @@ export class TalentExperienceController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: "List my work experiences",
-    description: "Returns the authenticated talent's work history (newest first).",
+    description:
+      "Returns the authenticated talent's work history (newest first).",
   })
   @ApiResponse({
     status: HttpStatus.OK,

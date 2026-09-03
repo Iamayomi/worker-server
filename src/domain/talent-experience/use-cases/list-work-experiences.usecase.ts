@@ -7,23 +7,22 @@ import { ListWorkExperiencesData } from "../interface/work-experience.interface"
 
 @Injectable()
 export class ListWorkExperiencesUseCase {
-  private readonly logger = new StructuredLogger(ListWorkExperiencesUseCase.name);
+  private readonly logger = new StructuredLogger(
+    ListWorkExperiencesUseCase.name,
+  );
 
-  constructor(
-    private readonly workExperienceRepo: WorkExperienceRepository,
-  ) {}
+  constructor(private readonly workExperienceRepo: WorkExperienceRepository) {}
 
   async execute(
     talentProfileId: string,
   ): Promise<IApiResponse<ListWorkExperiencesData>> {
     try {
-      const entities = await this.workExperienceRepo.listByTalentProfile(
-        talentProfileId,
-      );
+      const entities =
+        await this.workExperienceRepo.listByTalentProfile(talentProfileId);
 
       return ResponseBuilder.success(
         {
-          items: entities.map((entity) =>
+          items: entities.map(entity =>
             this.workExperienceRepo.toDomain(entity).toJSON(),
           ),
         },

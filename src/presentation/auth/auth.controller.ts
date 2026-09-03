@@ -301,35 +301,31 @@ export class AuthController {
   @Post("google")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: "Login or register with Google",
+    summary: "Login with Google",
     description: `
     **Google OAuth Flow**
 
-    Authenticates or registers user via Google OAuth.
+    Authenticates an existing user via Google OAuth.
 
     **Process:**
     1. Frontend authenticates user with Google and gets ID token
-    2. Frontend sends Google user data to this endpoint
-    3. Backend validates and creates/finds user
+    2. Frontend sends Google ID token to this endpoint
+    3. Backend validates the token and finds the user
     4. Returns JWT tokens
 
-    **New Users:**
-    - Account created automatically from Google profile
-    - Email marked as verified (Google verifies it)
-    - No password set (social login only)
-
-    **Existing Users:**
+    **Only for existing accounts:**
+    - Users must register via email/password flow first
+    - Accounts missing the Google-authenticated email return an error
     - If email exists with password login: returns error
     - If email exists with Google login: logs in normally
 
     **Frontend Integration:**
-    1. Use Google Sign-In SDK to get user data
-    2. Send \`sub\`, \`email\`, \`name\`, \`picture\`, \`email_verified\` to this endpoint
+    1. Use Google Sign-In SDK to get ID token
+    2. Send \`id_token\` to this endpoint
     3. Handle response same as email/password login
 
     **Error Handling:**
     - \`400\`: Validation errors
-    - \`409\`: Email already registered with password
     - \`500\`: Internal server error
     `,
   })

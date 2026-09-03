@@ -47,3 +47,23 @@ export interface TalentProfileData {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface TalentSearchPayload {
+  query?: string;
+  skills?: string[];
+  country?: string;
+  employmentType?: EmploymentType;
+  workPreference?: WorkPreference;
+  minYearsExperience?: number;
+  maxYearsExperience?: number;
+  page?: number;
+  limit?: number;
+}
+
+export interface TalentSearchData {
+  items: TalentProfileData[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}

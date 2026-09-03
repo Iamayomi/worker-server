@@ -37,7 +37,9 @@ export class AddCertificationDto {
   @IsString()
   credentialId?: string;
 
-  @ApiPropertyOptional({ example: "Architecting secure and scalable solutions." })
+  @ApiPropertyOptional({
+    example: "Architecting secure and scalable solutions.",
+  })
   @IsOptional()
   @IsString()
   description?: string;

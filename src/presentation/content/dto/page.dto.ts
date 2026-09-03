@@ -75,7 +75,10 @@ export class CreatePageDto {
   @Type(() => PageSectionDto)
   sections?: PageSectionDto[];
 
-  @ApiPropertyOptional({ enum: ContentStatus, example: ContentStatus.PUBLISHED })
+  @ApiPropertyOptional({
+    enum: ContentStatus,
+    example: ContentStatus.PUBLISHED,
+  })
   @IsOptional()
   @IsEnum(ContentStatus)
   status?: ContentStatus;

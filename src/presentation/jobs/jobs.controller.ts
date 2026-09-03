@@ -31,6 +31,7 @@ import { GetJobAnalyticsUseCase } from "@/domain/jobs/use-cases/get-job-analytic
 import { ListAllJobsUseCase } from "@/domain/jobs/use-cases/list-all-jobs.usecase";
 import { GetJobAdminUseCase } from "@/domain/jobs/use-cases/get-job-admin.usecase";
 import { DeleteJobAdminUseCase } from "@/domain/jobs/use-cases/delete-job-admin.usecase";
+import { DistributeJobAlertUseCase } from "@/domain/jobs/use-cases/distribute-job-alert.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { OptionalBearerTokenGuard } from "@/infrastructure/auth/guards/optional-bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
@@ -66,6 +67,7 @@ export class JobsController {
     private readonly listAllJobsUseCase: ListAllJobsUseCase,
     private readonly getJobAdminUseCase: GetJobAdminUseCase,
     private readonly deleteJobAdminUseCase: DeleteJobAdminUseCase,
+    private readonly distributeJobAlertUseCase: DistributeJobAlertUseCase,
   ) {}
 
   @Public()
@@ -280,6 +282,35 @@ export class JobsController {
       ...dto,
       userId,
       payload: { ip_address: req.ip, device_info: req.get("user-agent") },
+    });
+  }
+
+  @Post(":id/alert")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Distribute a job alert (Pro+)",
+    description:
+      "Sends a job alert to matching public talent for a published client-owned job. Requires the Pro or Enterprise plan and is rate-limited per day.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Job alert distributed successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Job not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Job not published, not on Pro plan, or daily limit reached",
+  })
+  async distributeJobAlert(
+    @Param() params: JobIdParamsDto,
+    @HttpUser() user: UserContext,
+  ) {
+    return this.distributeJobAlertUseCase.execute({
+      id: params.id,
+      userId: user.userId,
     });
   }
 

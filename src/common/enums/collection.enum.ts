@@ -34,4 +34,7 @@ export enum Collections {
   EDUCATIONS = "educations",
   CERTIFICATIONS = "certifications",
   GOOGLE_CALENDAR_TOKENS = "google_calendar_tokens",
+  GOOGLE_GMAIL_TOKENS = "google_gmail_tokens",
+  SUBSCRIPTIONS = "subscriptions",
+  INVOICES = "invoices",
 }

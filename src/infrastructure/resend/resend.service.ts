@@ -12,7 +12,10 @@ import {
   SendEmailResponse,
 } from "./interface/resend.interface";
 
-export { SendEmailOptions, SendEmailResponse } from "./interface/resend.interface";
+export {
+  SendEmailOptions,
+  SendEmailResponse,
+} from "./interface/resend.interface";
 
 @Injectable()
 export class ResendService {

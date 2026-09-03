@@ -13,7 +13,9 @@ import { UpdateWorkExperienceDto } from "@/presentation/talent-experience/dto";
 
 @Injectable()
 export class UpdateWorkExperienceUseCase {
-  private readonly logger = new StructuredLogger(UpdateWorkExperienceUseCase.name);
+  private readonly logger = new StructuredLogger(
+    UpdateWorkExperienceUseCase.name,
+  );
 
   constructor(
     private readonly talentProfileRepo: TalentProfileRepository,
@@ -68,9 +70,7 @@ export class UpdateWorkExperienceUseCase {
       );
     } catch (error) {
       this.logger.error("Update work experience failed", error);
-      return ResponseBuilder.internalError(
-        "Failed to update work experience",
-      );
+      return ResponseBuilder.internalError("Failed to update work experience");
     }
   }
 }

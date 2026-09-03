@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { UserRole, AccountType, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { RolesUtil } from "@/common/utils/roles.util";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
@@ -24,6 +25,7 @@ export class InviteTeamMemberUseCase {
     private readonly userRepo: UserRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly rolesUtil: RolesUtil,
+    private readonly planGuard: PlanGuardService,
   ) {}
 
   async execute(
@@ -95,6 +97,21 @@ export class InviteTeamMemberUseCase {
       if (existingUser) {
         return ResponseBuilder.error(
           createAlreadyExistsError("User", "email", "Email already registered"),
+        );
+      }
+
+      const entitlement = await this.planGuard.getEntitlement(invitedBy);
+      const currentSeats = await this.userRepo.countRecruiterSeatsByInviter(
+        invitedBy,
+        [UserRole.CLIENT_ADMIN, UserRole.CLIENT_RECRUITER],
+      );
+      if (currentSeats >= entitlement.limits.maxRecruiterSeats) {
+        return ResponseBuilder.error(
+          createAlreadyExistsError(
+            "User",
+            "roles",
+            `You have reached the maximum of ${entitlement.limits.maxRecruiterSeats} recruiter seat(s) on the ${entitlement.effectivePlan} plan. Please upgrade to add more team members.`,
+          ),
         );
       }
 
