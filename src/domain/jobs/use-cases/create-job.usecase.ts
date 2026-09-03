@@ -170,7 +170,7 @@ export class CreateJobUseCase {
         }
         clientProfileId = profile.id!;
 
-const entitlement = await this.planGuard.getEntitlement(data.userId!);
+        const entitlement = await this.planGuard.getEntitlement(data.userId);
         const activeJobs = await this.jobRepo.countByClientIdAndStatus(
           clientProfileId,
           JobStatus.PUBLISHED,

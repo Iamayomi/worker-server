@@ -26,7 +26,7 @@ export class GetBillingUsageUseCase {
       const profile = await this.clientProfileRepo.findByUserId(userId);
       if (profile) {
         activeJobs = await this.jobRepo.countByClientIdAndStatus(
-          profile.id!,
+          profile.id,
           JobStatus.PUBLISHED,
         );
       }

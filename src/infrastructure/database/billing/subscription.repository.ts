@@ -49,7 +49,7 @@ export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEn
         now,
       })
       .getMany();
-    return entities.map((e) => this.toDomain(e));
+    return entities.map(e => this.toDomain(e));
   }
 
   async downgradeExpiredTrials(now: Date): Promise<void> {
