@@ -12,6 +12,8 @@ import { TrialDowngradeScheduler } from "./trial-downgrade.scheduler";
 import { QueueService } from "./queue.service";
 import { CloudinaryModule } from "../cloudinary/cloudinary.module";
 import { SecurityModule } from "../security/security.module";
+import { SubscriptionReminderProcessor } from "./subscription-reminder.processor";
+import { SubscriptionReminderScheduler } from "./subscription-reminder.scheduler";
 
 @Module({
   imports: [
@@ -57,6 +59,7 @@ import { SecurityModule } from "../security/security.module";
         backoff: { type: "exponential", delay: 5000 },
       },
     }),
+    BullModule.registerQueue({ name: QueueName.SUBSCRIPTION_REMINDERS }),
     CloudinaryModule,
     SecurityModule,
   ],
@@ -68,6 +71,8 @@ import { SecurityModule } from "../security/security.module";
     JobExpiryScheduler,
     TrialDowngradeProcessor,
     TrialDowngradeScheduler,
+    SubscriptionReminderProcessor,
+    SubscriptionReminderScheduler,
   ],
   exports: [QueueService],
 })

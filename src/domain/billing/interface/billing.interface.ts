@@ -12,6 +12,8 @@ export interface PlanLimits {
   allowsGoogleMeet: boolean;
   allowsGoogleCalendar: boolean;
   allowsGmailInbox: boolean;
+  allowsTalentOutreach: boolean;
+  maxMonthlyOutreach: number;
   pricePerMonthNgn: number;
 }
 
@@ -125,4 +127,20 @@ export interface BillingUsageData {
   effectivePlan: PlanType;
   jobPostings: QuotaUsage;
   recruiterSeats: QuotaUsage;
+}
+
+export interface PlanPrice {
+  amount: number;
+  currency: string;
+}
+
+export interface PlanInfo {
+  plan: PlanType;
+  limits: PlanLimits;
+  monthly: PlanPrice;
+  yearly: PlanPrice;
+}
+
+export interface ListPlansData {
+  plans: PlanInfo[];
 }

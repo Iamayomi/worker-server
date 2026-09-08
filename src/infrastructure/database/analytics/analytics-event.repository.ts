@@ -83,6 +83,53 @@ export class AnalyticsEventRepository extends TypeOrmBaseRepository<AnalyticsEve
   }
 
   /**
+   * Total events performed by one actor (e.g. talent profiles viewed by an
+   * employer). Powers Phase 3 talent-search analytics.
+   */
+  async countByActor(
+    eventType: AnalyticsEventType,
+    targetType: AnalyticsTargetType,
+    actorId: string,
+    days?: number,
+  ): Promise<number> {
+    const qb = this.eventRepo
+      .createQueryBuilder("e")
+      .where("e.event_type = :eventType", { eventType })
+      .andWhere("e.target_type = :targetType", { targetType })
+      .andWhere("e.actor_id = :actorId", { actorId });
+
+    if (days) {
+      const since = this.daysAgo(days);
+      qb.andWhere("e.created_at >= :since", { since });
+    }
+
+    return qb.getCount();
+  }
+
+  /**
+   * Daily event counts for one actor, zero-filled by the caller.
+   */
+  async countByDayForActor(
+    eventType: AnalyticsEventType,
+    targetType: AnalyticsTargetType,
+    actorId: string,
+    days: number,
+  ): Promise<DailyCountRow[]> {
+    const since = this.daysAgo(days);
+    return this.eventRepo
+      .createQueryBuilder("e")
+      .select("TO_CHAR(e.created_at, 'YYYY-MM-DD')", "date")
+      .addSelect("COUNT(*)::int", "count")
+      .where("e.event_type = :eventType", { eventType })
+      .andWhere("e.target_type = :targetType", { targetType })
+      .andWhere("e.actor_id = :actorId", { actorId })
+      .andWhere("e.created_at >= :since", { since })
+      .groupBy("date")
+      .orderBy("date", "ASC")
+      .getRawMany<DailyCountRow>();
+  }
+
+  /**
    * Total events across many targets (e.g. job views across a client's jobs).
    */
   async countByTargetList(

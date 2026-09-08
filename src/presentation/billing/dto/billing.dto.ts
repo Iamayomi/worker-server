@@ -29,3 +29,8 @@ export class ListInvoicesQueryDto {
   @IsString()
   limit?: string;
 }
+
+export class VerifyCheckoutQueryDto {
+  @IsString()
+  tx_ref!: string;
+}

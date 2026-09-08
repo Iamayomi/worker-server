@@ -20,7 +20,7 @@ export class Subscription extends BaseEntity {
   @JoinColumn({ name: "user_id" })
   user: User;
 
-  @Column({ type: "varchar", length: 20, default: PlanType.PRO })
+  @Column({ type: "varchar", length: 20, default: PlanType.FREE })
   plan!: PlanType;
 
   @Column({

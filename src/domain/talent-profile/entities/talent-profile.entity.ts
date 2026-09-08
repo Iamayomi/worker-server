@@ -123,6 +123,14 @@ export class TalentProfile {
       linkedinUrl: this.props.linkedin_url,
       avatarUrl: this.props.avatar_url,
       visibility: this.props.visibility,
+      salaryMin:
+        this.props.salary_min != null ? Number(this.props.salary_min) : null,
+      salaryMax:
+        this.props.salary_max != null ? Number(this.props.salary_max) : null,
+      salaryCurrency: this.props.salary_currency,
+      availabilityDate: this.props.availability_date,
+      openToWork: this.props.open_to_work,
+      lastActiveAt: this.props.last_active_at,
       createdAt: this.props.created_at,
       updatedAt: this.props.updated_at,
     };

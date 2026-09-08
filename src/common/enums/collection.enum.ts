@@ -8,6 +8,8 @@ export enum Collections {
   NOTIFICATION_PREFERENCES = "notification_preferences",
   EMAIL_LOGS = "email_logs",
   TALENT_PROFILES = "talent_profiles",
+  TALENT_OUTREACH = "talent_outreach",
+  TALENT_SAVED_SEARCHES = "talent_saved_searches",
   CLIENT_PROFILES = "client_profiles",
   AUDIT_LOGS = "audit_logs",
   JOBS = "jobs",
@@ -39,7 +41,6 @@ export enum Collections {
   JOB_RISK_ASSESSMENTS = "job_risk_assessments",
   SUBSCRIPTIONS = "subscriptions",
   INVOICES = "invoices",
-  SUBSCRIPTION_INVOICES = "subscription_invoices",
   WEBHOOK_RECEIPTS = "webhook_receipts",
   EMAIL_TEMPLATES = "email_templates",
 }

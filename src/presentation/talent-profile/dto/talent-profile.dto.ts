@@ -1,6 +1,8 @@
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -95,6 +97,53 @@ export class UpdateTalentProfileDto {
   @IsString({ each: true })
   skills?: string[];
 
+  @ApiPropertyOptional({
+    description: "Minimum salary expectation",
+    example: 200000,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  salaryMin?: number;
+
+  @ApiPropertyOptional({
+    description: "Maximum salary expectation",
+    example: 500000,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  salaryMax?: number;
+
+  @ApiPropertyOptional({
+    description: "Currency for salary expectations",
+    example: "NGN",
+    maxLength: 5,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  salaryCurrency?: string;
+
+  @ApiPropertyOptional({
+    description: "Date available from (YYYY-MM-DD)",
+    example: "2026-10-01",
+  })
+  @IsOptional()
+  @IsString()
+  availabilityDate?: string;
+
+  @ApiPropertyOptional({
+    description: "Whether the talent is open to work",
+    default: true,
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  openToWork?: boolean;
+
   @ApiPropertyOptional({ example: "https://resume.example.com" })
   @IsOptional()
   @IsString()
@@ -169,6 +218,61 @@ export class SearchTalentProfilesQueryDto {
   maxYearsExperience?: number;
 
   @ApiPropertyOptional({
+    description: "Minimum salary budget (matches overlapping expectations)",
+    example: 200000,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  minSalary?: number;
+
+  @ApiPropertyOptional({
+    description: "Maximum salary budget (matches overlapping expectations)",
+    example: 500000,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  maxSalary?: number;
+
+  @ApiPropertyOptional({
+    description: "Only talent available on or before this date (YYYY-MM-DD)",
+    example: "2026-10-01",
+  })
+  @IsOptional()
+  @IsString()
+  availableBefore?: string;
+
+  @ApiPropertyOptional({
+    description: "Only talent marked open to work",
+    default: false,
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  openToWorkOnly?: boolean;
+
+  @ApiPropertyOptional({
+    description: "Only email-verified talent",
+    default: false,
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  verifiedOnly?: boolean;
+
+  @ApiPropertyOptional({
+    description: "Result ordering",
+    enum: ["newest", "experience", "recently_active"],
+    default: "newest",
+  })
+  @IsOptional()
+  @IsIn(["newest", "experience", "recently_active"])
+  sort?: "newest" | "experience" | "recently_active";
+
+  @ApiPropertyOptional({
     description: "Page number",
     example: 1,
     minimum: 1,
@@ -193,4 +297,128 @@ export class SearchTalentProfilesQueryDto {
   @Min(1)
   @Max(100)
   limit?: number = 20;
+}
+
+export class ReachOutDto {
+  @ApiProperty({ example: "Senior Backend Engineer", maxLength: 255 })
+  @IsString()
+  @MaxLength(255)
+  roleTitle!: string;
+
+  @ApiProperty({
+    example: "Hi Ada, your fintech experience is a great fit for our team...",
+    maxLength: 2000,
+  })
+  @IsString()
+  @MaxLength(2000)
+  message!: string;
+
+  @ApiPropertyOptional({ example: 300000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  salaryMin?: number;
+
+  @ApiPropertyOptional({ example: 600000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  salaryMax?: number;
+
+  @ApiPropertyOptional({ example: "NGN", maxLength: 5 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  salaryCurrency?: string;
+
+  @ApiPropertyOptional({ enum: WorkPreference })
+  @IsOptional()
+  @IsEnum(WorkPreference)
+  workPreference?: WorkPreference;
+}
+
+export class SaveTalentSearchDto {
+  @ApiProperty({ example: "Senior backend engineers", maxLength: 255 })
+  @IsString()
+  @MaxLength(255)
+  name!: string;
+
+  @ApiPropertyOptional({ description: "Search keyword" })
+  @IsOptional()
+  @IsString()
+  query?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  skills?: string[];
+
+  @ApiPropertyOptional({ description: "Filter by country" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  country?: string;
+
+  @ApiPropertyOptional({ enum: EmploymentType })
+  @IsOptional()
+  @IsEnum(EmploymentType)
+  employmentType?: EmploymentType;
+
+  @ApiPropertyOptional({ enum: WorkPreference })
+  @IsOptional()
+  @IsEnum(WorkPreference)
+  workPreference?: WorkPreference;
+
+  @ApiPropertyOptional({ description: "Minimum years of experience" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  minYearsExperience?: number;
+
+  @ApiPropertyOptional({ description: "Maximum years of experience" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  maxYearsExperience?: number;
+
+  @ApiPropertyOptional({ description: "Minimum salary budget" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  minSalary?: number;
+
+  @ApiPropertyOptional({ description: "Maximum salary budget" })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  maxSalary?: number;
+
+  @ApiPropertyOptional({ description: "Available on or before (YYYY-MM-DD)" })
+  @IsOptional()
+  @IsString()
+  availableBefore?: string;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  openToWorkOnly?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  verifiedOnly?: boolean;
+
+  @ApiPropertyOptional({ enum: ["newest", "experience", "recently_active"] })
+  @IsOptional()
+  @IsIn(["newest", "experience", "recently_active"])
+  sort?: "newest" | "experience" | "recently_active";
 }

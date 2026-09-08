@@ -24,7 +24,14 @@ import { CancelSubscriptionUseCase } from "@/domain/billing/use-cases/cancel-sub
 import { ListInvoicesUseCase } from "@/domain/billing/use-cases/list-invoices.usecase";
 import { HandleWebhookUseCase } from "@/domain/billing/use-cases/handle-webhook.usecase";
 import { GetBillingUsageUseCase } from "@/domain/billing/use-cases/get-billing-usage.usecase";
-import { InitCheckoutDto, ListInvoicesQueryDto } from "./dto/billing.dto";
+import { ListPlansUseCase } from "@/domain/billing/use-cases/list-plans.usecase";
+import { VerifyCheckoutUseCase } from "@/domain/billing/use-cases/verify-checkout.usecase";
+import { ResumeSubscriptionUseCase } from "@/domain/billing/use-cases/resume-subscription.usecase";
+import {
+  InitCheckoutDto,
+  ListInvoicesQueryDto,
+  VerifyCheckoutQueryDto,
+} from "./dto/billing.dto";
 
 @ApiTags("Billing")
 @Controller("billing")
@@ -36,7 +43,17 @@ export class BillingController {
     private readonly listInvoicesUseCase: ListInvoicesUseCase,
     private readonly handleWebhookUseCase: HandleWebhookUseCase,
     private readonly getBillingUsageUseCase: GetBillingUsageUseCase,
+    private readonly listPlansUseCase: ListPlansUseCase,
+    private readonly verifyCheckoutUseCase: VerifyCheckoutUseCase,
+    private readonly resumeSubscriptionUseCase: ResumeSubscriptionUseCase,
   ) {}
+
+  @Get("plans")
+  @Public()
+  @ApiOperation({ summary: "List available plans with limits and prices" })
+  listPlans() {
+    return this.listPlansUseCase.execute();
+  }
 
   @Get()
   @UseGuards(BearerTokenGuard)
@@ -59,6 +76,16 @@ export class BillingController {
     });
   }
 
+  @Get("verify")
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Verify a checkout tx_ref after Flutterwave redirect",
+  })
+  verifyCheckout(@Req() req: Request, @Query() query: VerifyCheckoutQueryDto) {
+    return this.verifyCheckoutUseCase.execute(req.user.userId, query.tx_ref);
+  }
+
   @Post("cancel")
   @HttpCode(HttpStatus.OK)
   @UseGuards(BearerTokenGuard)
@@ -66,6 +93,15 @@ export class BillingController {
   @ApiOperation({ summary: "Cancel subscription at end of period" })
   cancel(@Req() req: Request) {
     return this.cancelSubscriptionUseCase.execute(req.user.userId);
+  }
+
+  @Post("resume")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Resume a subscription pending cancellation" })
+  resume(@Req() req: Request) {
+    return this.resumeSubscriptionUseCase.execute(req.user.userId);
   }
 
   @Get("invoices")
@@ -92,7 +128,9 @@ export class BillingController {
   @ApiHeader({ name: "verify-hash", required: false })
   @ApiOperation({ summary: "Flutterwave payment webhook" })
   async webhook(@Req() req: Request, @Body() body: Record<string, unknown>) {
-    const signature = String(req.headers["verify-hash"] || "");
+    const signature = String(
+      req.headers["verify-hash"] ?? req.headers["verif-hash"] ?? "",
+    );
     const result = await this.handleWebhookUseCase.execute({
       payload: body,
       signature,

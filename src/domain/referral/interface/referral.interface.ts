@@ -15,6 +15,7 @@ export interface ReferralSummaryData {
     email: string;
     account_type: AccountType | null;
     status: ReferralStatus;
+    commission: string;
     created_at: Date;
   }[];
 }

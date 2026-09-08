@@ -3751,6 +3751,8 @@ paths:
               - follow
               - interview
               - billing
+              - outreach
+              - talent
         - name: status
           required: false
           in: query
@@ -4858,6 +4860,638 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security: *ref_11
       summary: Get talent profile by user ID (admin only)
+      tags: *ref_12
+  /api/v1/talent-profiles/search:
+    get:
+      description: >-
+        Lets employers search public talent profiles by keyword, skills,
+        country, employment type, work preference and experience. Requires the
+        Pro plan.
+      operationId: TalentProfileController_searchTalentProfiles
+      parameters:
+        - name: query
+          required: false
+          in: query
+          description: Search keyword
+          schema:
+            example: engineer
+            type: string
+        - name: skills
+          required: false
+          in: query
+          description: Filter by skills
+          schema:
+            example:
+              - TypeScript
+              - React
+            type: array
+            items:
+              type: string
+        - name: country
+          required: false
+          in: query
+          description: Filter by country
+          schema:
+            example: Nigeria
+            type: string
+        - name: employmentType
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - full-time
+              - part-time
+              - contract
+              - freelance
+              - internship
+              - temporary
+        - name: workPreference
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - remote
+              - on-site
+              - hybrid
+        - name: minYearsExperience
+          required: false
+          in: query
+          description: Minimum years of experience
+          schema:
+            example: 3
+            type: number
+        - name: maxYearsExperience
+          required: false
+          in: query
+          description: Maximum years of experience
+          schema:
+            example: 10
+            type: number
+        - name: minSalary
+          required: false
+          in: query
+          description: Minimum salary budget (matches overlapping expectations)
+          schema:
+            example: 200000
+            type: number
+        - name: maxSalary
+          required: false
+          in: query
+          description: Maximum salary budget (matches overlapping expectations)
+          schema:
+            example: 500000
+            type: number
+        - name: availableBefore
+          required: false
+          in: query
+          description: Only talent available on or before this date (YYYY-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: openToWorkOnly
+          required: false
+          in: query
+          description: Only talent marked open to work
+          schema:
+            default: false
+            type: boolean
+        - name: verifiedOnly
+          required: false
+          in: query
+          description: Only email-verified talent
+          schema:
+            default: false
+            type: boolean
+        - name: sort
+          required: false
+          in: query
+          description: Result ordering
+          schema:
+            default: newest
+            type: string
+            enum:
+              - newest
+              - experience
+              - recently_active
+        - name: page
+          required: false
+          in: query
+          description: Page number
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: number
+      responses:
+        '200':
+          description: Talent profiles retrieved successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '402':
+          description: Talent search requires the Pro plan
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_11
+      summary: Search talent profiles
+      tags: *ref_12
+  /api/v1/talent-profiles/{id}/outreach:
+    post:
+      description: >-
+        Sends a structured interest message to a talent with a public profile.
+        Monthly rate-limited by plan (Pro 50, Enterprise unlimited).
+      operationId: TalentProfileController_reachOut
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Talent profile ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReachOutDto'
+      responses:
+        '201':
+          description: Outreach sent successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_11
+      summary: Reach out to a talent (Pro+)
+      tags: *ref_12
+  /api/v1/talent-profiles/searches:
+    post:
+      description: >-
+        Persists the employer's search criteria under a name. Matching new
+        public profiles trigger an in-app notification.
+      operationId: TalentProfileController_saveSearch
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveTalentSearchDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_11
+      summary: Save a talent search (Pro+)
+      tags: *ref_12
+    get:
+      operationId: TalentProfileController_listSearches
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_11
+      summary: List saved talent searches
+      tags: *ref_12
+  /api/v1/talent-profiles/searches/{id}/run:
+    post:
+      operationId: TalentProfileController_runSearch
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Saved search ID
+          schema:
+            type: string
+        - name: page
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_11
+      summary: Run a saved talent search
+      tags: *ref_12
+  /api/v1/talent-profiles/searches/{id}:
+    delete:
+      operationId: TalentProfileController_deleteSearch
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Saved search ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_11
+      summary: Delete a saved talent search
+      tags: *ref_12
+  /api/v1/talent-profiles/search-analytics:
+    get:
+      description: >-
+        Profiles viewed, outreach sent vs quota, and saved searches for the
+        authenticated employer.
+      operationId: TalentProfileController_searchAnalytics
+      parameters:
+        - name: days
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_11
+      summary: Talent search analytics (Enterprise)
       tags: *ref_12
   /api/v1/talent-profiles/{id}:
     get:
@@ -6014,6 +6648,210 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security: *ref_13
       summary: Delete a job
+      tags: *ref_14
+  /api/v1/jobs/{id}/alert:
+    post:
+      description: >-
+        Sends a job alert to matching public talent for a published client-owned
+        job. Requires the Pro or Enterprise plan and is rate-limited per day.
+      operationId: JobsController_distributeJobAlert
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Job alert distributed successfully
+        '400':
+          description: Job not published, not on Pro plan, or daily limit reached
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Job not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_13
+      summary: Distribute a job alert (Pro+)
+      tags: *ref_14
+  /api/v1/jobs/{id}/boost:
+    post:
+      description: >-
+        Pins a published client-owned job to the top of public search for 30
+        days. Requires the Pro or Enterprise plan.
+      operationId: JobsController_boostJob
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Job boosted successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Job not found
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_13
+      summary: Boost a job (Pro+)
+      tags: *ref_14
+    delete:
+      description: Removes the boost pin from a client-owned job. No plan requirement.
+      operationId: JobsController_unboostJob
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: 550e8400-e29b-41d4-a716-446655440000
+            type: string
+      responses:
+        '200':
+          description: Job unboosted successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_13
+      summary: Remove a job boost
       tags: *ref_14
   /api/v1/jobs/{id}/apply:
     post:
@@ -15123,6 +15961,1169 @@ paths:
         - bearer: []
       summary: Disconnect Google Calendar
       tags: *ref_34
+  /api/v1/google-gmail/status:
+    get:
+      operationId: GmailController_status
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Gmail connection status
+      tags: &ref_35
+        - Gmail
+  /api/v1/google-gmail/auth-url:
+    get:
+      operationId: GmailController_authUrl
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Gmail OAuth authorization URL
+      tags: *ref_35
+  /api/v1/google-gmail/callback:
+    get:
+      operationId: GmailController_callback
+      parameters:
+        - name: code
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: state
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Gmail OAuth callback (redirect)
+      tags: *ref_35
+  /api/v1/google-gmail/disconnect:
+    post:
+      operationId: GmailController_disconnect
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Disconnect Gmail
+      tags: *ref_35
+  /api/v1/google-gmail/messages:
+    get:
+      operationId: GmailController_listMessages
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: Gmail search query
+          schema:
+            type: string
+        - name: query
+          required: false
+          in: query
+          description: Alias for q (web client sends query)
+          schema:
+            type: string
+        - name: maxResults
+          required: false
+          in: query
+          description: Max results (default 20)
+          schema:
+            type: string
+        - name: pageToken
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: labelIds
+          required: false
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List Gmail messages
+      tags: *ref_35
+  /api/v1/google-gmail/messages/{id}:
+    get:
+      operationId: GmailController_getMessage
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get a single Gmail message
+      tags: *ref_35
+  /api/v1/google-gmail/labels:
+    get:
+      operationId: GmailController_listLabels
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List Gmail labels
+      tags: *ref_35
+  /api/v1/billing/plans:
+    get:
+      operationId: BillingController_listPlans
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List available plans with limits and prices
+      tags: &ref_36
+        - Billing
+  /api/v1/billing:
+    get:
+      operationId: BillingController_getSubscription
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get current user subscription + plan limits
+      tags: *ref_36
+  /api/v1/billing/checkout:
+    post:
+      operationId: BillingController_initCheckout
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitCheckoutDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Initialize a Flutterwave plan checkout
+      tags: *ref_36
+  /api/v1/billing/verify:
+    get:
+      operationId: BillingController_verifyCheckout
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Verify a checkout tx_ref after Flutterwave redirect
+      tags: *ref_36
+  /api/v1/billing/credits/purchase:
+    post:
+      operationId: BillingController_initCreditPurchase
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitCreditPurchaseDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Purchase one add-on credit
+      tags: *ref_36
+  /api/v1/billing/cancel:
+    post:
+      operationId: BillingController_cancel
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Cancel subscription at end of period
+      tags: *ref_36
+  /api/v1/billing/resume:
+    post:
+      operationId: BillingController_resume
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Resume a subscription pending cancellation
+      tags: *ref_36
+  /api/v1/billing/invoices:
+    get:
+      operationId: BillingController_listInvoices
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List user subscription invoices
+      tags: *ref_36
+  /api/v1/billing/usage:
+    get:
+      operationId: BillingController_getUsage
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get current usage against plan quotas
+      tags: *ref_36
+  /api/v1/billing/webhook:
+    post:
+      operationId: BillingController_webhook
+      parameters:
+        - name: verify-hash
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Flutterwave payment webhook
+      tags: *ref_36
   /api/v1/job-alerts:
     get:
       description: Returns the authenticated user's job alerts (newest first).
@@ -15185,10 +17186,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_35
+      security: &ref_37
         - bearer: []
       summary: List job alerts
-      tags: &ref_36
+      tags: &ref_38
         - Job Alerts
     post:
       description: >-
@@ -15255,9 +17256,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_35
+      security: *ref_37
       summary: Create a job alert
-      tags: *ref_36
+      tags: *ref_38
   /api/v1/job-alerts/{id}:
     patch:
       description: Partially updates a job alert owned by the authenticated user.
@@ -15329,9 +17330,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_35
+      security: *ref_37
       summary: Update a job alert
-      tags: *ref_36
+      tags: *ref_38
     delete:
       description: Deletes a job alert owned by the authenticated user.
       operationId: JobAlertsController_delete
@@ -15396,9 +17397,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_35
+      security: *ref_37
       summary: Delete a job alert
-      tags: *ref_36
+      tags: *ref_38
   /api/v1/admin/jobs/flagged:
     get:
       operationId: JobRiskController_listFlagged
@@ -15477,10 +17478,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_37
+      security: &ref_39
         - bearer: []
       summary: List flagged jobs
-      tags: &ref_38
+      tags: &ref_40
         - Job Risk
   /api/v1/admin/jobs/risk-stats:
     get:
@@ -15543,9 +17544,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_39
       summary: Get risk assessment statistics
-      tags: *ref_38
+      tags: *ref_40
   /api/v1/admin/jobs/{jobId}/risk:
     get:
       operationId: JobRiskController_getRisk
@@ -15610,9 +17611,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_39
       summary: Get risk assessment for a job
-      tags: *ref_38
+      tags: *ref_40
     patch:
       operationId: JobRiskController_reviewRisk
       parameters:
@@ -15682,9 +17683,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_39
       summary: Review a job risk assessment
-      tags: *ref_38
+      tags: *ref_40
   /api/v1/admin/jobs/{jobId}/risk/recheck:
     post:
       operationId: JobRiskController_recheckRisk
@@ -15749,360 +17750,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_39
       summary: Re-run risk engine on a job
-      tags: *ref_38
-  /api/v1/billing:
-    get:
-      operationId: BillingController_getSubscription
-      parameters: []
-      responses:
-        '200':
-          description: ''
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      security:
-        - bearer: []
-      summary: Get current subscription
-      tags: &ref_39
-        - Billing
-  /api/v1/billing/checkout:
-    post:
-      operationId: BillingController_initCheckout
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InitCheckoutDto'
-      responses:
-        '200':
-          description: ''
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      security:
-        - bearer: []
-      summary: Initialize a checkout for a plan
-      tags: *ref_39
-  /api/v1/billing/cancel:
-    post:
-      operationId: BillingController_cancelSubscription
-      parameters: []
-      responses:
-        '200':
-          description: ''
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      security:
-        - bearer: []
-      summary: Cancel the current subscription
-      tags: *ref_39
-  /api/v1/billing/invoices:
-    get:
-      operationId: BillingController_listInvoices
-      parameters:
-        - name: page
-          required: true
-          in: query
-          schema:
-            type: string
-        - name: limit
-          required: true
-          in: query
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      security:
-        - bearer: []
-      summary: List subscription invoices
-      tags: *ref_39
-  /api/v1/billing/webhook:
-    post:
-      operationId: BillingController_webhook
-      parameters:
-        - name: verif-hash
-          required: true
-          in: header
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WebhookEventDto'
-      responses:
-        '200':
-          description: ''
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: Conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      summary: Flutterwave webhook receiver
-      tags: *ref_39
+      tags: *ref_40
   /api/v1/email-templates:
     get:
       operationId: EmailTemplateController_listTemplates
@@ -16117,6 +17767,7 @@ paths:
               - notification
               - lifecycle
               - business
+              - system
             type: string
         - name: status
           required: false
@@ -16189,10 +17840,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_40
+      security: &ref_41
         - bearer: []
       summary: List all email templates
-      tags: &ref_41
+      tags: &ref_42
         - Email Templates
     post:
       operationId: EmailTemplateController_createTemplate
@@ -16260,9 +17911,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_40
+      security: *ref_41
       summary: Create a new email template
-      tags: *ref_41
+      tags: *ref_42
   /api/v1/email-templates/{id}:
     get:
       operationId: EmailTemplateController_getTemplate
@@ -16329,9 +17980,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_40
+      security: *ref_41
       summary: Get a single email template
-      tags: *ref_41
+      tags: *ref_42
     patch:
       operationId: EmailTemplateController_updateTemplate
       parameters:
@@ -16403,9 +18054,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_40
+      security: *ref_41
       summary: Update an email template
-      tags: *ref_41
+      tags: *ref_42
     delete:
       operationId: EmailTemplateController_deleteTemplate
       parameters:
@@ -16471,9 +18122,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_40
+      security: *ref_41
       summary: Delete an email template
-      tags: *ref_41
+      tags: *ref_42
   /api/v1/email-templates/preview:
     post:
       operationId: EmailTemplateController_previewTemplate
@@ -16541,9 +18192,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_40
+      security: *ref_41
       summary: Preview an email template with sample data
-      tags: *ref_41
+      tags: *ref_42
   /api/v1/email-templates/test-send:
     post:
       operationId: EmailTemplateController_sendTestEmail
@@ -16611,9 +18262,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_40
+      security: *ref_41
       summary: Send a test email using a template
-      tags: *ref_41
+      tags: *ref_42
 info:
   title: Worker Server API
   description: |-
@@ -16868,7 +18519,7 @@ components:
           type: number
           example: 5
         skills:
-          example: &ref_42
+          example: &ref_43
             - TypeScript
             - Node.js
             - React
@@ -16886,7 +18537,7 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: &ref_43
+          enum: &ref_44
             - full-time
             - part-time
             - contract
@@ -16897,7 +18548,7 @@ components:
         workPreference:
           type: string
           example: remote
-          enum: &ref_44
+          enum: &ref_45
             - remote
             - on-site
             - hybrid
@@ -17057,7 +18708,7 @@ components:
           type: number
           example: 5
         skills:
-          example: *ref_42
+          example: *ref_43
           type: array
           items:
             type: string
@@ -17072,12 +18723,12 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: *ref_43
+          enum: *ref_44
           maxLength: 50
         workPreference:
           type: string
           example: remote
-          enum: *ref_44
+          enum: *ref_45
           maxLength: 50
         resumeUrl:
           type: string
@@ -17468,6 +19119,8 @@ components:
             - follow
             - interview
             - billing
+            - outreach
+            - talent
           description: Notification category
         title:
           type: string
@@ -17640,6 +19293,27 @@ components:
           type: array
           items:
             type: string
+        salaryMin:
+          type: number
+          description: Minimum salary expectation
+          example: 200000
+        salaryMax:
+          type: number
+          description: Maximum salary expectation
+          example: 500000
+        salaryCurrency:
+          type: string
+          description: Currency for salary expectations
+          example: NGN
+          maxLength: 5
+        availabilityDate:
+          type: string
+          description: Date available from (YYYY-MM-DD)
+          example: '2026-10-01'
+        openToWork:
+          type: boolean
+          description: Whether the talent is open to work
+          default: true
         resumeUrl:
           type: string
           example: https://resume.example.com
@@ -17652,6 +19326,97 @@ components:
         avatarUrl:
           type: string
           example: https://avatar.example.com/me.jpg
+    ReachOutDto:
+      type: object
+      properties:
+        roleTitle:
+          type: string
+          example: Senior Backend Engineer
+          maxLength: 255
+        message:
+          type: string
+          example: Hi Ada, your fintech experience is a great fit for our team...
+          maxLength: 2000
+        salaryMin:
+          type: number
+          example: 300000
+        salaryMax:
+          type: number
+          example: 600000
+        salaryCurrency:
+          type: string
+          example: NGN
+          maxLength: 5
+        workPreference:
+          type: string
+          enum:
+            - remote
+            - on-site
+            - hybrid
+      required:
+        - roleTitle
+        - message
+    SaveTalentSearchDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Senior backend engineers
+          maxLength: 255
+        query:
+          type: string
+          description: Search keyword
+        skills:
+          type: array
+          items:
+            type: string
+        country:
+          type: string
+          description: Filter by country
+        employmentType:
+          type: string
+          enum:
+            - full-time
+            - part-time
+            - contract
+            - freelance
+            - internship
+            - temporary
+        workPreference:
+          type: string
+          enum:
+            - remote
+            - on-site
+            - hybrid
+        minYearsExperience:
+          type: number
+          description: Minimum years of experience
+        maxYearsExperience:
+          type: number
+          description: Maximum years of experience
+        minSalary:
+          type: number
+          description: Minimum salary budget
+        maxSalary:
+          type: number
+          description: Maximum salary budget
+        availableBefore:
+          type: string
+          description: Available on or before (YYYY-MM-DD)
+        openToWorkOnly:
+          type: boolean
+          default: false
+        verifiedOnly:
+          type: boolean
+          default: false
+        sort:
+          type: string
+          enum:
+            - newest
+            - experience
+            - recently_active
+      required:
+        - name
     UpdateTalentProfileVisibilityDto:
       type: object
       properties:
@@ -18955,6 +20720,12 @@ components:
           example: Forced completion after client request
       required:
         - toStatus
+    InitCheckoutDto:
+      type: object
+      properties: {}
+    InitCreditPurchaseDto:
+      type: object
+      properties: {}
     CreateJobAlertDto:
       type: object
       properties:
@@ -18984,10 +20755,10 @@ components:
           maxLength: 10
         skills:
           description: Skills the job should match (any overlap counts)
-          example: &ref_45
+          example: &ref_46
             - Node.js
             - PostgreSQL
-          default: &ref_46 []
+          default: &ref_47 []
           type: array
           items:
             type: string
@@ -19025,8 +20796,8 @@ components:
           maxLength: 10
         skills:
           description: Skills the job should match (any overlap counts)
-          example: *ref_45
-          default: *ref_46
+          example: *ref_46
+          default: *ref_47
           type: array
           items:
             type: string
@@ -19047,48 +20818,6 @@ components:
           type: string
       required:
         - status
-    InitCheckoutDto:
-      type: object
-      properties:
-        plan:
-          type: string
-          enum:
-            - free
-            - pro
-            - enterprise
-          description: The plan to subscribe to
-        currency:
-          type: string
-          enum:
-            - usd
-            - eur
-            - gbp
-            - ngn
-            - ghs
-            - kes
-            - zar
-            - xaf
-            - xof
-            - rwf
-            - tzs
-            - ugx
-            - mad
-            - egp
-            - aed
-            - sar
-          default: ngn
-          description: Currency for the checkout. Defaults to NGN.
-      required:
-        - plan
-    WebhookEventDto:
-      type: object
-      properties:
-        event:
-          type: string
-          description: Flutterwave webhook event name
-        data:
-          type: object
-          description: Flutterwave event payload
     CreateEmailTemplateBodyDto:
       type: object
       properties:
@@ -19106,6 +20835,7 @@ components:
             - notification
             - lifecycle
             - business
+            - system
         subject:
           type: string
           example: Verify Your Email Address
@@ -19139,6 +20869,7 @@ components:
             - notification
             - lifecycle
             - business
+            - system
         subject:
           type: string
         html_content:

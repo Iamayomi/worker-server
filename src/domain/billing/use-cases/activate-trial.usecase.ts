@@ -5,7 +5,7 @@ import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { BillingEventPublisher } from "@/infrastructure/events/publishers/billing.publisher";
 import { Subscription as DomainSubscription } from "../entities/subscription.entity";
 import { PlanType, SubscriptionStatus, BillingInterval } from "@/common";
-import { TRIAL_DURATION_DAYS } from "../plan-policy";
+import { TRIAL_DURATION_DAYS } from "../plan-limits";
 
 /**
  * ActivateTrialUseCase

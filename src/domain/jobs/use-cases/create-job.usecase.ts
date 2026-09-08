@@ -170,17 +170,22 @@ export class CreateJobUseCase {
         }
         clientProfileId = profile.id!;
 
-        const entitlement = await this.planGuard.getEntitlement(data.userId);
-        const activeJobs = await this.jobRepo.countByClientIdAndStatus(
-          clientProfileId,
-          JobStatus.PUBLISHED,
-        );
-        if (activeJobs >= entitlement.limits.maxActiveJobs) {
-          return ResponseBuilder.error(
-            createBadRequestError(
-              `You have reached the maximum of ${entitlement.limits.maxActiveJobs} active job posting(s) on the ${entitlement.effectivePlan} plan. Please upgrade to post more jobs.`,
-            ),
+        // Phase 1 (1.1): only jobs that go live immediately count against the
+        // plan's maxActiveJobs. Drafts are always allowed; publishing a draft
+        // later is gated in UpdateJobUseCase.
+        if ((data.status ?? JobStatus.DRAFT) === JobStatus.PUBLISHED) {
+          const entitlement = await this.planGuard.getEntitlement(data.userId);
+          const activeJobs = await this.jobRepo.countByClientIdAndStatus(
+            clientProfileId,
+            JobStatus.PUBLISHED,
           );
+          if (activeJobs >= entitlement.limits.maxActiveJobs) {
+            return ResponseBuilder.error(
+              createBadRequestError(
+                `You have reached the maximum of ${entitlement.limits.maxActiveJobs} active job posting(s) on the ${entitlement.effectivePlan} plan. Please upgrade to post more jobs.`,
+              ),
+            );
+          }
         }
       }
 

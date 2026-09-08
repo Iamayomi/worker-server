@@ -29,7 +29,7 @@ import { GetGmailMessageUseCase } from "@/domain/gmail/use-cases/get-gmail-messa
 import { ListGmailLabelsUseCase } from "@/domain/gmail/use-cases/list-gmail-labels.usecase";
 
 @ApiTags("Gmail")
-@Controller("gmail")
+@Controller("google-gmail")
 export class GmailController {
   private readonly frontendUrl: string;
 
@@ -99,6 +99,11 @@ export class GmailController {
   @ApiOperation({ summary: "List Gmail messages" })
   @ApiQuery({ name: "q", required: false, description: "Gmail search query" })
   @ApiQuery({
+    name: "query",
+    required: false,
+    description: "Alias for q (web client sends query)",
+  })
+  @ApiQuery({
     name: "maxResults",
     required: false,
     description: "Max results (default 20)",
@@ -108,12 +113,13 @@ export class GmailController {
   async listMessages(
     @HttpUserId() userId: string,
     @Query("q") q: string,
+    @Query("query") queryAlias: string,
     @Query("maxResults") maxResults: string,
     @Query("pageToken") pageToken: string,
     @Query("labelIds") labelIds: string[],
   ) {
     return this.listMessagesUseCase.execute(userId, {
-      q,
+      q: q ?? queryAlias,
       maxResults: maxResults ? Number(maxResults) : undefined,
       pageToken,
       labelIds,

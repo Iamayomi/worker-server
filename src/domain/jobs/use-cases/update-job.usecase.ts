@@ -7,6 +7,7 @@ import { ApplicationRepository } from "@/infrastructure/database/applications/ap
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
 import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
 import { JobPolicy } from "../policies/job.policy";
 import {
   ResponseBuilder,
@@ -38,6 +39,7 @@ export class UpdateJobUseCase {
     private readonly policy: JobPolicy,
     private readonly jobAlertMatcher: JobAlertMatcher,
     private readonly jobRiskEngine: JobRiskEngine,
+    private readonly planGuard: PlanGuardService,
   ) {}
 
   async execute(
@@ -74,6 +76,27 @@ export class UpdateJobUseCase {
         );
       }
 
+      // Phase 1 (1.1): publishing (including DRAFT -> PUBLISHED) counts
+      // against the plan's maxActiveJobs. The job itself is not published
+      // yet, so it is not part of the count.
+      if (
+        data.status === JobStatus.PUBLISHED &&
+        job.status !== JobStatus.PUBLISHED
+      ) {
+        const entitlement = await this.planGuard.getEntitlement(data.userId);
+        const activeJobs = await this.jobRepo.countByClientIdAndStatus(
+          profile.id,
+          JobStatus.PUBLISHED,
+        );
+        if (activeJobs >= entitlement.limits.maxActiveJobs) {
+          return ResponseBuilder.error(
+            createBadRequestError(
+              `You have reached the maximum of ${entitlement.limits.maxActiveJobs} active job posting(s) on the ${entitlement.effectivePlan} plan. Please upgrade to publish more jobs.`,
+            ),
+          );
+        }
+      }
+
       const patch: Partial<JobProps> = {};
       if (data.title !== undefined && data.title !== job.title) {
         patch.title = data.title;
@@ -97,6 +120,11 @@ export class UpdateJobUseCase {
       if (data.experienceRequired !== undefined)
         patch.experience_required = data.experienceRequired;
       if (data.status !== undefined) patch.status = data.status;
+      if (data.status === JobStatus.CLOSED) {
+        // A closed job must not keep its search pin.
+        patch.is_boosted = false;
+        patch.boosted_until = null;
+      }
       if (data.applicationType !== undefined)
         patch.application_type = data.applicationType;
       if (data.applicationEmail !== undefined)

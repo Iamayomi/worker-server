@@ -15,6 +15,22 @@ export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEn
     super(subRepository);
   }
 
+  async findRenewalsDue(from: Date, to: Date): Promise<Array<{ userId: string; email: string; plan: PlanType; dueDate: Date }>> {
+    return this.subRepository
+      .createQueryBuilder("s")
+      .innerJoin("users", "u", "u.id = s.user_id AND u.deleted_at IS NULL")
+      .select("s.user_id", "userId")
+      .addSelect("u.email", "email")
+      .addSelect("s.plan", "plan")
+      .addSelect("s.current_period_end", "dueDate")
+      .where("s.status = :status", { status: SubscriptionStatus.ACTIVE })
+      .andWhere("s.cancel_at_period_end = FALSE")
+      .andWhere("s.current_period_end >= :from", { from })
+      .andWhere("s.current_period_end <= :to", { to })
+      .getRawMany()
+      .then(rows => rows.map(row => ({ ...row, dueDate: new Date(row.dueDate) })));
+  }
+
   async findByUserId(userId: string): Promise<DomainSubscription | null> {
     const entity = await this.subRepository.findOne({
       where: { user_id: userId },

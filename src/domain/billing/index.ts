@@ -1,9 +1,12 @@
 export * from "./entities";
 export { SubscriptionData } from "./interface";
 export * from "./billing.module";
-export * from "./plan-policy";
+export * from "./plan-limits";
 export * from "./use-cases/get-subscription.usecase";
 export * from "./use-cases/init-checkout.usecase";
 export * from "./use-cases/cancel-subscription.usecase";
 export * from "./use-cases/activate-trial.usecase";
 export * from "./use-cases/list-invoices.usecase";
+export * from "./use-cases/list-plans.usecase";
+export * from "./use-cases/verify-checkout.usecase";
+export * from "./use-cases/resume-subscription.usecase";

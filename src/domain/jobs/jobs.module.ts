@@ -17,6 +17,8 @@ import { ListAllJobsUseCase } from "./use-cases/list-all-jobs.usecase";
 import { GetJobAdminUseCase } from "./use-cases/get-job-admin.usecase";
 import { DeleteJobAdminUseCase } from "./use-cases/delete-job-admin.usecase";
 import { DistributeJobAlertUseCase } from "./use-cases/distribute-job-alert.usecase";
+import { BoostJobUseCase } from "./use-cases/boost-job.usecase";
+import { UnboostJobUseCase } from "./use-cases/unboost-job.usecase";
 import { JobPolicy } from "./policies/job.policy";
 
 const useCases = [
@@ -32,10 +34,17 @@ const useCases = [
   GetJobAdminUseCase,
   DeleteJobAdminUseCase,
   DistributeJobAlertUseCase,
+  BoostJobUseCase,
+  UnboostJobUseCase,
 ];
 
 @Module({
-  imports: [InfrastructureModule, AnalyticsModule, JobAlertsModule, JobRiskModule],
+  imports: [
+    InfrastructureModule,
+    AnalyticsModule,
+    JobAlertsModule,
+    JobRiskModule,
+  ],
   providers: [...useCases, JobPolicy, PasswordUtils, OtpUtil],
   exports: [...useCases, JobPolicy],
 })

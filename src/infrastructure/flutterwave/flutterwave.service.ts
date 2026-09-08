@@ -201,17 +201,58 @@ export class FlutterwaveService {
   }
 
   /**
-   * Validate the webhook signature (Flutterwave sends `verify-hash` header).
+   * Validate the webhook signature.
+   * Flutterwave sends the `verify-hash`/`verif-hash` header containing the
+   * secret hash configured on the dashboard, so a direct constant-time
+   * comparison is the primary check. An HMAC-SHA256 fallback is kept for
+   * senders that sign the raw JSON body instead.
    */
   validateWebhookSignature(
     payload: FlutterwaveWebhookPayload,
     signature: string,
   ): boolean {
+    if (!signature) return false;
     if (!this.secretHash) return false;
+    if (this.constantTimeEqual(signature, this.secretHash)) return true;
     const expected = createHmac("sha256", this.secretHash)
       .update(JSON.stringify(payload))
       .digest("hex");
     return this.constantTimeEqual(expected, signature);
+  }
+
+  /**
+   * Cancel a recurring Flutterwave subscription. Best-effort: callers should
+   * still apply the local cancellation even if the remote call fails (e.g.
+   * test keys, already-cancelled, or no flw subscription id yet).
+   */
+  async cancelRemoteSubscription(
+    flwSubscriptionId: string | null | undefined,
+  ): Promise<boolean> {
+    if (!flwSubscriptionId) return false;
+    try {
+      const res = await fetch(
+        `${this.baseUrl}/subscriptions/${encodeURIComponent(flwSubscriptionId)}/cancel`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${this.secretKey}`,
+            "Content-Type": "application/json",
+          },
+        },
+      );
+      if (!res.ok) {
+        const text = await res.text();
+        this.logger.error("Flutterwave cancel failed", null, {
+          status: res.status,
+          body: text,
+        });
+        return false;
+      }
+      return true;
+    } catch (error) {
+      this.logger.error("Flutterwave cancel exception", error);
+      return false;
+    }
   }
 
   get frontendRedirect(): string {

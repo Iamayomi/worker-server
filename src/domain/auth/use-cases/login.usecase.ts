@@ -4,7 +4,8 @@ import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
-import { AuthProvider, UserStatus } from "@/common";
+import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
+import { AuthProvider, AccountType, UserStatus } from "@/common";
 import {
   ResponseBuilder,
   createUnauthenticatedError,
@@ -31,6 +32,7 @@ export class LoginUseCase {
     private readonly jwtService: JwtGenerationService,
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
+    private readonly talentProfileRepo: TalentProfileRepository,
   ) {}
 
   async execute(
@@ -87,6 +89,23 @@ export class LoginUseCase {
 
       // Update last login
       await this.userRepo.save(user.update({ last_login_at: new Date() }));
+
+      // Phase 3: track talent recency for "recently active" search ordering.
+      // Best-effort and off the critical path.
+      if (user.account_type === AccountType.TALENT) {
+        void this.talentProfileRepo
+          .findByUserId(user.id)
+          .then(profile => {
+            if (profile) {
+              return this.talentProfileRepo.save(
+                profile.update({ last_active_at: new Date() }),
+              );
+            }
+          })
+          .catch(error => {
+            this.logger.error("Failed to update talent last_active_at", error);
+          });
+      }
 
       const tokens = await this.jwtService.generateTokens(
         {

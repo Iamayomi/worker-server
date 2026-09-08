@@ -2,6 +2,12 @@ import { PlanType } from "@/common";
 import { PlanLimits } from "./interface/billing.interface";
 
 /**
+ * TrialConfiguration
+ * Length of the free Pro trial for new clients, in days.
+ */
+export const TRIAL_DURATION_DAYS = 14;
+
+/**
  * Feature entitlement for each plan tier. Free tier is the baseline; Pro adds
  * Google Meet + Calendar; Enterprise adds Gmail. Prices are monthly NGN.
  */
@@ -14,6 +20,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     allowsGoogleMeet: false,
     allowsGoogleCalendar: false,
     allowsGmailInbox: false,
+    allowsTalentOutreach: false,
+    maxMonthlyOutreach: 0,
     pricePerMonthNgn: 0,
   },
   [PlanType.PRO]: {
@@ -24,6 +32,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     allowsGoogleMeet: true,
     allowsGoogleCalendar: true,
     allowsGmailInbox: false,
+    allowsTalentOutreach: true,
+    maxMonthlyOutreach: 50,
     pricePerMonthNgn: 25000,
   },
   [PlanType.ENTERPRISE]: {
@@ -34,6 +44,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     allowsGoogleMeet: true,
     allowsGoogleCalendar: true,
     allowsGmailInbox: true,
+    allowsTalentOutreach: true,
+    maxMonthlyOutreach: Number.POSITIVE_INFINITY,
     pricePerMonthNgn: 75000,
   },
 };

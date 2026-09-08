@@ -52,6 +52,8 @@ export interface JobListRow {
   applicationEmail?: string;
   applicationExternalUrl?: string;
   expiresAt: Date;
+  isBoosted?: boolean;
+  boostedUntil?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   matchScore?: number;
@@ -395,11 +397,20 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
 
     if (params.sort === "salary") {
       rowsQb
-        .orderBy("job.salary_max", "DESC", "NULLS LAST")
+        .orderBy(
+          "CASE WHEN job.is_boosted = TRUE AND job.boosted_until > NOW() THEN 0 ELSE 1 END",
+          "ASC",
+        )
+        .addOrderBy("job.salary_max", "DESC", "NULLS LAST")
         .addOrderBy("job.salary_min", "DESC", "NULLS LAST")
         .addOrderBy("job.created_at", "DESC");
     } else {
-      rowsQb.orderBy("job.created_at", "DESC");
+      rowsQb
+        .orderBy(
+          "CASE WHEN job.is_boosted = TRUE AND job.boosted_until > NOW() THEN 0 ELSE 1 END",
+          "ASC",
+        )
+        .addOrderBy("job.created_at", "DESC");
     }
 
     const [total, rows] = await Promise.all([
@@ -431,6 +442,8 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
           'job.application_email AS "applicationEmail"',
           'job.application_external_url AS "applicationExternalUrl"',
           'job.expires_at AS "expiresAt"',
+          'job.is_boosted AS "isBoosted"',
+          'job.boosted_until AS "boostedUntil"',
           'job.created_at AS "createdAt"',
           'job.updated_at AS "updatedAt"',
         ])
@@ -620,6 +633,8 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       applicationEmail: row.applicationEmail ?? undefined,
       applicationExternalUrl: row.applicationExternalUrl ?? undefined,
       expiresAt: row.expiresAt,
+      isBoosted: row.isBoosted,
+      boostedUntil: row.boostedUntil ? new Date(row.boostedUntil) : null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       matchScore: row.matchScore,
@@ -721,6 +736,8 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
           'job.application_email AS "applicationEmail"',
           'job.application_external_url AS "applicationExternalUrl"',
           'job.expires_at AS "expiresAt"',
+          'job.is_boosted AS "isBoosted"',
+          'job.boosted_until AS "boostedUntil"',
           'job.created_at AS "createdAt"',
           'job.updated_at AS "updatedAt"',
         ])
@@ -767,6 +784,8 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       application_email: props.application_email,
       application_external_url: props.application_external_url,
       expires_at: props.expires_at,
+      is_boosted: props.is_boosted ?? false,
+      boosted_until: props.boosted_until ?? null,
     };
   }
 
@@ -808,6 +827,8 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       application_email: entity.application_email,
       application_external_url: entity.application_external_url,
       expires_at: entity.expires_at,
+      is_boosted: entity.is_boosted,
+      boosted_until: entity.boosted_until,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     });
@@ -841,6 +862,8 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       applicationEmail: row.applicationEmail ?? undefined,
       applicationExternalUrl: row.applicationExternalUrl ?? undefined,
       expiresAt: new Date(row.expiresAt),
+      isBoosted: row.isBoosted,
+      boostedUntil: row.boostedUntil ? new Date(row.boostedUntil) : null,
       createdAt: new Date(row.createdAt),
       updatedAt: new Date(row.updatedAt),
       matchScore: row.matchscore != null ? Number(row.matchscore) : undefined,

@@ -27,6 +27,8 @@ export interface JobProps {
   application_email?: string;
   application_external_url?: string;
   expires_at: Date;
+  is_boosted?: boolean;
+  boosted_until?: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -53,6 +55,8 @@ export interface JobData {
   applicationEmail?: string;
   applicationExternalUrl?: string;
   expiresAt: Date;
+  isBoosted?: boolean;
+  boostedUntil?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   matchScore?: number;

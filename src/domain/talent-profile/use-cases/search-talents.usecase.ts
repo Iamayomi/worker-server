@@ -50,6 +50,12 @@ export class SearchTalentsUseCase {
         workPreference: payload.workPreference,
         minYearsExperience: payload.minYearsExperience,
         maxYearsExperience: payload.maxYearsExperience,
+        minSalary: payload.minSalary,
+        maxSalary: payload.maxSalary,
+        availableBefore: payload.availableBefore,
+        openToWorkOnly: payload.openToWorkOnly,
+        verifiedOnly: payload.verifiedOnly,
+        sort: payload.sort,
         page,
         limit,
       });

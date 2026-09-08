@@ -10,6 +10,7 @@ export interface ReferredUserRow {
   account_type: AccountType | null;
   status: ReferralStatus;
   created_at: Date;
+  commission: string;
 }
 
 export interface ReferralAdminRow {
@@ -70,6 +71,13 @@ export class ReferralRepository extends TypeOrmBaseRepository<Referral> {
         referred_user_id: referredUserId,
         status: ReferralStatus.PENDING,
       },
+    });
+  }
+
+  async findByReferredUserId(referredUserId: string): Promise<Referral | null> {
+    return this.referralRepository.findOne({
+      where: { referred_user_id: referredUserId },
+      order: { created_at: "DESC" },
     });
   }
 
@@ -141,6 +149,7 @@ export class ReferralRepository extends TypeOrmBaseRepository<Referral> {
       .select("r.referred_email", "email")
       .addSelect("u.account_type", "account_type")
       .addSelect("r.status", "status")
+      .addSelect("r.commission", "commission")
       .addSelect("r.created_at", "created_at")
       .where("r.partner_id = :partnerId", { partnerId })
       .orderBy("r.created_at", "DESC")

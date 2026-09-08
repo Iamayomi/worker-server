@@ -6,6 +6,11 @@ import { CancelSubscriptionUseCase } from "./use-cases/cancel-subscription.useca
 import { ListInvoicesUseCase } from "./use-cases/list-invoices.usecase";
 import { HandleWebhookUseCase } from "./use-cases/handle-webhook.usecase";
 import { GetBillingUsageUseCase } from "./use-cases/get-billing-usage.usecase";
+import { ActivateTrialUseCase } from "./use-cases/activate-trial.usecase";
+import { ListPlansUseCase } from "./use-cases/list-plans.usecase";
+import { VerifyCheckoutUseCase } from "./use-cases/verify-checkout.usecase";
+import { ResumeSubscriptionUseCase } from "./use-cases/resume-subscription.usecase";
+import { SendRenewalRemindersUsecase } from "./use-cases/send-renewal-reminders.usecase";
 
 const useCases = [
   GetSubscriptionUseCase,
@@ -14,6 +19,11 @@ const useCases = [
   ListInvoicesUseCase,
   HandleWebhookUseCase,
   GetBillingUsageUseCase,
+  ActivateTrialUseCase,
+  ListPlansUseCase,
+  VerifyCheckoutUseCase,
+  ResumeSubscriptionUseCase,
+  SendRenewalRemindersUsecase,
 ];
 
 @Module({

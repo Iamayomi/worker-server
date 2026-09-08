@@ -20,6 +20,12 @@ export interface TalentSearchOptions {
   workPreference?: WorkPreference;
   minYearsExperience?: number;
   maxYearsExperience?: number;
+  minSalary?: number;
+  maxSalary?: number;
+  availableBefore?: string;
+  openToWorkOnly?: boolean;
+  verifiedOnly?: boolean;
+  sort?: "newest" | "experience" | "recently_active";
   page: number;
   limit: number;
 }
@@ -54,6 +60,12 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
       linkedin_url: props.linkedin_url,
       avatar_url: props.avatar_url,
       visibility: props.visibility ?? ProfileVisibility.PUBLIC,
+      salary_min: props.salary_min ?? null,
+      salary_max: props.salary_max ?? null,
+      salary_currency: props.salary_currency ?? "NGN",
+      availability_date: props.availability_date ?? null,
+      open_to_work: props.open_to_work ?? true,
+      last_active_at: props.last_active_at ?? null,
     };
   }
 
@@ -153,8 +165,49 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
       });
     }
 
-    const [entities, total] = await qb
-      .orderBy("tp.created_at", "DESC")
+    // Salary overlap: keep profiles whose expectations intersect the
+    // employer's budget. Profiles without expectations always match.
+    if (options.minSalary != null) {
+      qb.andWhere("(tp.salary_max IS NULL OR tp.salary_max >= :minSalary)", {
+        minSalary: options.minSalary,
+      });
+    }
+
+    if (options.maxSalary != null) {
+      qb.andWhere("(tp.salary_min IS NULL OR tp.salary_min <= :maxSalary)", {
+        maxSalary: options.maxSalary,
+      });
+    }
+
+    if (options.availableBefore) {
+      qb.andWhere(
+        "(tp.availability_date IS NULL OR tp.availability_date <= :availableBefore)",
+        { availableBefore: options.availableBefore },
+      );
+    }
+
+    if (options.openToWorkOnly) {
+      qb.andWhere("tp.open_to_work = TRUE");
+    }
+
+    if (options.verifiedOnly) {
+      qb.innerJoin(
+        "users",
+        "verified_user",
+        "verified_user.id = tp.user_id AND verified_user.email_verified = TRUE AND verified_user.deleted_at IS NULL",
+      );
+    }
+
+    const sort = options.sort ?? "newest";
+    const orderQb =
+      sort === "experience"
+        ? qb.orderBy("tp.years_of_experience", "DESC", "NULLS LAST")
+        : sort === "recently_active"
+          ? qb.orderBy("tp.last_active_at", "DESC", "NULLS LAST")
+          : qb.orderBy("tp.created_at", "DESC");
+
+    const [entities, total] = await orderQb
+      .addOrderBy("tp.created_at", "DESC")
       .skip((options.page - 1) * options.limit)
       .take(options.limit)
       .getManyAndCount();
@@ -238,6 +291,12 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
       linkedin_url: entity.linkedin_url,
       avatar_url: entity.avatar_url,
       visibility: entity.visibility,
+      salary_min: entity.salary_min != null ? Number(entity.salary_min) : null,
+      salary_max: entity.salary_max != null ? Number(entity.salary_max) : null,
+      salary_currency: entity.salary_currency,
+      availability_date: entity.availability_date,
+      open_to_work: entity.open_to_work,
+      last_active_at: entity.last_active_at,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     });

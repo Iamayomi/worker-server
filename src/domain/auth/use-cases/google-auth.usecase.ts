@@ -119,6 +119,22 @@ export class GoogleAuthUseCase {
         profileComplete,
       });
 
+      // Phase 3: track talent recency for "recently active" search ordering.
+      if (user.account_type === AccountType.TALENT) {
+        void this.talentProfileRepo
+          .findByUserId(user.id)
+          .then(profile => {
+            if (profile) {
+              return this.talentProfileRepo.save(
+                profile.update({ last_active_at: new Date() }),
+              );
+            }
+          })
+          .catch(error => {
+            this.logger.error("Failed to update talent last_active_at", error);
+          });
+      }
+
       return ResponseBuilder.success(
         {
           user: user.toJSON(),

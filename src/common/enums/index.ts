@@ -35,5 +35,4 @@ export * from "./interview-rsvp-status.enum";
 export * from "./interview-recommendation.enum";
 export * from "./plan-type.enum";
 export * from "./subscription-status.enum";
-export * from "./subscription-invoice-status.enum";
 export * from "./billing.enum";

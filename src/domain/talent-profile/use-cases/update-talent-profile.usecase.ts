@@ -12,6 +12,7 @@ import { IApiResponse } from "@/common/interface/response.interface";
 import { UpdateTalentProfileDto } from "@/presentation/talent-profile/dto/talent-profile.dto";
 import { TalentProfileData } from "../interface/talent-profile.interface";
 import type { TalentProfileProps } from "../interface/talent-profile.interface";
+import { NotifySavedSearchMatchUsecase } from "./notify-saved-search-match.usecase";
 
 /**
  * UpdateTalentProfileUseCase
@@ -26,6 +27,7 @@ export class UpdateTalentProfileUseCase {
   constructor(
     private readonly userRepo: UserRepository,
     private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly notifySavedSearchMatchUsecase: NotifySavedSearchMatchUsecase,
   ) {}
 
   async execute(
@@ -71,6 +73,13 @@ export class UpdateTalentProfileUseCase {
       if (dto.workPreference !== undefined)
         patch.work_preference = dto.workPreference;
       if (dto.skills !== undefined) patch.skills = dto.skills;
+      if (dto.salaryMin !== undefined) patch.salary_min = dto.salaryMin;
+      if (dto.salaryMax !== undefined) patch.salary_max = dto.salaryMax;
+      if (dto.salaryCurrency !== undefined)
+        patch.salary_currency = dto.salaryCurrency;
+      if (dto.availabilityDate !== undefined)
+        patch.availability_date = dto.availabilityDate;
+      if (dto.openToWork !== undefined) patch.open_to_work = dto.openToWork;
       if (dto.resumeUrl !== undefined) patch.resume_url = dto.resumeUrl;
       if (dto.portfolioUrl !== undefined)
         patch.portfolio_url = dto.portfolioUrl;
@@ -80,6 +89,10 @@ export class UpdateTalentProfileUseCase {
       const updated = await this.talentProfileRepo.save(profile.update(patch));
 
       this.logger.info("Talent profile updated", { userId });
+
+      // Phase 3 (3.4): alert employers whose saved searches match. Never
+      // blocks the write.
+      void this.notifySavedSearchMatchUsecase.execute(updated);
 
       return ResponseBuilder.success(
         updated.toJSON(),
