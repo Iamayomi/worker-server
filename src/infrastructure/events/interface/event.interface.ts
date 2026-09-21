@@ -252,3 +252,17 @@ export class SubscriptionExpiredEvent extends DomainEvent {
     super(correlationId);
   }
 }
+
+export class SubscriptionRenewalReminderEvent extends DomainEvent {
+  readonly eventName = EventName.BILLING_SUBSCRIPTION_RENEWAL_REMINDER;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly plan?: string,
+    public readonly renewalDate?: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}

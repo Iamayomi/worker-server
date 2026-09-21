@@ -1,9 +1,6 @@
 import { Module } from "@nestjs/common";
-import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
-import { JobRiskAssessment } from "@/infrastructure/database/job-risk-assessment/job-risk-assessment.entity";
-import { JobRiskAssessmentRepository } from "@/infrastructure/database/job-risk-assessment/job-risk-assessment.repository";
-import { JobRiskEngine } from "./job-risk-engine.service";
+import { JobRiskPolicy } from "./policies/job-risk-policy";
 import { ListFlaggedJobsUseCase } from "./use-cases/list-flagged-jobs.usecase";
 import { GetJobRiskUseCase } from "./use-cases/get-job-risk.usecase";
 import { ReviewJobRiskUseCase } from "./use-cases/review-job-risk.usecase";
@@ -19,11 +16,8 @@ const useCases = [
 ];
 
 @Module({
-  imports: [
-    InfrastructureModule,
-    TypeOrmModule.forFeature([JobRiskAssessment]),
-  ],
-  providers: [JobRiskAssessmentRepository, JobRiskEngine, ...useCases],
-  exports: [JobRiskAssessmentRepository, JobRiskEngine, ...useCases],
+  imports: [InfrastructureModule],
+  providers: [JobRiskPolicy, ...useCases],
+  exports: [JobRiskPolicy, ...useCases],
 })
 export class JobRiskModule {}

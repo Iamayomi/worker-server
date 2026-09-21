@@ -23,9 +23,12 @@ import { InterviewModule } from "./interview/interview.module";
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
 import { GmailModule } from "./gmail/gmail.module";
 import { BillingModule } from "./billing/billing.module";
+import { SubscriptionModule } from "./subscription/subscription.module";
 import { JobAlertsModule } from "./job-alerts/job-alerts.module";
 import { JobRiskModule } from "./job-risk/job-risk.module";
 import { EmailTemplateModule } from "./email-template/email-template.module";
+import { UserDocumentModule } from "./user-document/user-document.module";
+import { UserBadgeModule } from "./user-badge/user-badge.module";
 
 @Module({
   imports: [
@@ -53,9 +56,12 @@ import { EmailTemplateModule } from "./email-template/email-template.module";
     GoogleCalendarModule,
     GmailModule,
     BillingModule,
+    SubscriptionModule,
     JobAlertsModule,
     JobRiskModule,
     EmailTemplateModule,
+    UserDocumentModule,
+    UserBadgeModule,
   ],
   exports: [
     UserModule,
@@ -82,9 +88,12 @@ import { EmailTemplateModule } from "./email-template/email-template.module";
     GoogleCalendarModule,
     GmailModule,
     BillingModule,
+    SubscriptionModule,
     JobAlertsModule,
     JobRiskModule,
     EmailTemplateModule,
+    UserDocumentModule,
+    UserBadgeModule,
   ],
 })
 export class DomainModule {}

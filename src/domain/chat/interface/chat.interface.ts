@@ -1,3 +1,5 @@
+import { ConversationStatus } from "@/common";
+
 export interface ParticipantSummary {
   userId: string;
   email: string;
@@ -12,6 +14,7 @@ export interface MessageData {
   conversationId: string;
   senderId: string;
   senderName?: string;
+  senderEmail?: string;
   body: string;
   attachmentUrl?: string;
   attachmentName?: string;
@@ -39,6 +42,8 @@ export interface ConversationSummaryData {
   jobTitle?: string;
   participant: ParticipantSummary;
   lastMessage: LastMessageSummary | null;
+  status: ConversationStatus;
+  createdBy: string;
   unreadCount: number;
   createdAt: string;
   updatedAt: string;
@@ -49,6 +54,8 @@ export interface ConversationData {
   jobId?: string;
   jobTitle?: string;
   participants: ParticipantSummary[];
+  status: ConversationStatus;
+  createdBy: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -81,6 +88,7 @@ export interface ConversationProps {
   id?: string;
   job_id?: string;
   created_by: string;
+  status?: ConversationStatus;
   last_message_at?: Date | null;
   last_message_preview?: string | null;
   created_at: Date;

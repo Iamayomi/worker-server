@@ -3,7 +3,7 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { FollowRepository } from "@/infrastructure/database/follows/follow.repository";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import {
   ResponseBuilder,
   createBadRequestError,

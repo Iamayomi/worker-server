@@ -1,8 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { GoogleGmailService } from "@/infrastructure/google-gmail/google-gmail.service";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { PlanType } from "@/common";
-import { ResponseBuilder } from "@/common/responses";
+import {
+  ResponseBuilder,
+  createPaymentRequiredError,
+} from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { GmailListMessagesData } from "../interface/gmail.interface";
 
@@ -17,7 +20,7 @@ export interface ListGmailMessagesDto {
 export class ListGmailMessagesUseCase {
   constructor(
     private readonly googleGmailService: GoogleGmailService,
-    private readonly planGuardService: PlanGuardService,
+    private readonly planGuardService: PlanGuardUseCase,
   ) {}
 
   async execute(
@@ -31,11 +34,7 @@ export class ListGmailMessagesUseCase {
         "Gmail inbox",
       );
       if (gateMessage) {
-        return ResponseBuilder.error({
-          message: gateMessage,
-          code: "PLAN_REQUIRED",
-          statusCode: 402,
-        });
+        return ResponseBuilder.error(createPaymentRequiredError(gateMessage));
       }
 
       const result = await this.googleGmailService.listMessages({

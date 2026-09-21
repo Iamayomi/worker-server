@@ -32,5 +32,9 @@ CREATE INDEX IF NOT EXISTS idx_subscriptions_status
 CREATE INDEX IF NOT EXISTS idx_subscriptions_plan
     ON "subscriptions" (plan);
 
-ALTER TABLE "subscriptions"
-    ADD CONSTRAINT fk_subscriptions_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_subscriptions_user') THEN
+    ALTER TABLE "subscriptions" ADD CONSTRAINT fk_subscriptions_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

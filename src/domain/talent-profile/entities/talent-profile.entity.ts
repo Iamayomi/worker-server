@@ -1,4 +1,4 @@
-import { EmploymentType, WorkPreference, ProfileVisibility } from "@/common";
+import { EmploymentType, WorkPreference, ProfileVisibility, BadgeTier } from "@/common";
 import {
   TalentProfileProps,
   TalentProfileData,
@@ -90,6 +90,22 @@ export class TalentProfile {
     return this.props.visibility;
   }
 
+  get badgeTier(): BadgeTier | undefined {
+    return this.props.badgeTier;
+  }
+
+  get badgeExpiresAt(): Date | null | undefined {
+    return this.props.badgeExpiresAt;
+  }
+
+  withBadge(tier: BadgeTier, expiresAt: Date | null): TalentProfile {
+    return new TalentProfile({
+      ...this.props,
+      badgeTier: tier,
+      badgeExpiresAt: expiresAt,
+    });
+  }
+
   update(patch: Partial<TalentProfileProps>): TalentProfile {
     return new TalentProfile({
       ...this.props,
@@ -131,6 +147,10 @@ export class TalentProfile {
       availabilityDate: this.props.availability_date,
       openToWork: this.props.open_to_work,
       lastActiveAt: this.props.last_active_at,
+      badgeTier: this.props.badgeTier ?? undefined,
+      badgeExpiresAt: this.props.badgeExpiresAt
+        ? this.props.badgeExpiresAt.toISOString()
+        : null,
       createdAt: this.props.created_at,
       updatedAt: this.props.updated_at,
     };

@@ -4,7 +4,7 @@ import { ApplicationRepository } from "@/infrastructure/database/applications/ap
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
-import { ApplicationViewService } from "../policies/application.policy";
+import { ApplicationPolicy } from "../policies/application.policy";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -26,7 +26,7 @@ export class ListApplicationsUseCase {
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly jobRepo: JobRepository,
-    private readonly viewService: ApplicationViewService,
+    private readonly policy: ApplicationPolicy,
   ) {}
 
   async execute(data: {
@@ -94,8 +94,8 @@ export class ListApplicationsUseCase {
           const app = this.applicationRepo.toDomain(entity);
           const appEvents = eventsByApplication.get(app.id) ?? [];
           return viewer === "client"
-            ? this.viewService.forClient(app, appEvents)
-            : this.viewService.forTalent(app, appEvents);
+            ? this.policy.forClient(app, appEvents)
+            : this.policy.forTalent(app, appEvents);
         }),
       );
 

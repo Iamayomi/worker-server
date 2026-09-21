@@ -11,12 +11,24 @@ import {
 } from "../interface/application.interface";
 
 /**
- * State-machine rules for application status transitions.
- * Transitions only move forward; the talent owns withdraw/accept, the
- * client owns the pipeline actions.
+ * Combined policy & view service for applications.
+ *
+ * - State-machine rules for status transitions (talent/client actions)
+ * - View rules for what each party may see on an application
  */
 @Injectable()
 export class ApplicationPolicy {
+  constructor(
+    private readonly jobRepo: JobRepository,
+    private readonly clientProfileRepo: ClientProfileRepository,
+    private readonly talentProfileRepo: TalentProfileRepository,
+  ) {}
+
+  /**
+   * State-machine rules for application status transitions.
+   * Transitions only move forward; the talent owns withdraw/accept, the
+   * client owns the pipeline actions.
+   */
   canTransition(from: ApplicationStatus, to: ApplicationStatus): boolean {
     const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
       [ApplicationStatus.APPLIED]: [
@@ -50,23 +62,10 @@ export class ApplicationPolicy {
     };
     return transitions[from]?.includes(to) ?? false;
   }
-}
 
-/**
- * View rules for what each party may see on an application.
- *
- * - Talent view: the job summary (and the client's company).
- * - Client view: the talent summary, honoring the talent's profile
- *   visibility (private profiles expose only name and title).
- */
-@Injectable()
-export class ApplicationViewService {
-  constructor(
-    private readonly jobRepo: JobRepository,
-    private readonly clientProfileRepo: ClientProfileRepository,
-    private readonly talentProfileRepo: TalentProfileRepository,
-  ) {}
-
+  /**
+   * Talent view: the job summary (and the client's company).
+   */
   async forTalent(
     application: Application,
     events: ApplicationEvent[],
@@ -99,6 +98,10 @@ export class ApplicationViewService {
     };
   }
 
+  /**
+   * Client view: the talent summary, honoring the talent's profile
+   * visibility (private profiles expose only name and title).
+   */
   async forClient(
     application: Application,
     events: ApplicationEvent[],

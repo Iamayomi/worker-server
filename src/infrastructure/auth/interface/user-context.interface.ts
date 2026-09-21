@@ -12,5 +12,6 @@ export interface UserContext {
   aud?: string;
   exp?: number;
   iat?: number;
+  jti?: string;
   [key: string]: any;
 }

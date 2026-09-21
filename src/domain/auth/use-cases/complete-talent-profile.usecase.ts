@@ -4,7 +4,6 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { MarkReferredProfileCompleteUseCase } from "@/domain/referral/use-cases/mark-referred-profile-complete.usecase";
-import { NotifySavedSearchMatchUsecase } from "@/domain/talent-profile/use-cases/notify-saved-search-match.usecase";
 import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { CompleteTalentRegistrationDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
@@ -28,7 +27,6 @@ export class CompleteTalentProfileUseCase {
     private readonly userRepo: UserRepository,
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly markReferredProfileCompleteUseCase: MarkReferredProfileCompleteUseCase,
-    private readonly notifySavedSearchMatchUsecase: NotifySavedSearchMatchUsecase,
   ) {}
 
   async execute(
@@ -117,9 +115,6 @@ export class CompleteTalentProfileUseCase {
         email: user.email,
         ip_address: payload?.ip_address,
       });
-
-      // Phase 3 (3.4): alert employers whose saved searches match.
-      void this.notifySavedSearchMatchUsecase.execute(profile);
 
       return ResponseBuilder.success(
         {

@@ -290,4 +290,20 @@ export const emailTemplateSeeds: EmailTemplateSeedData[] = [
     variables: ["name", "plan", "expiredDate", "upgradeUrl"],
     status: EmailTemplateStatus.ACTIVE,
   },
+  {
+    name: "Subscription Renewal Reminder",
+    key: "subscription-renewal-reminder",
+    category: EmailTemplateCategory.BUSINESS,
+    subject: "Your {{plan}} subscription renews soon",
+    html_content: [
+      '<h1 style="color:#18181b;font-size:24px;margin:0 0 24px;">Your subscription renews soon</h1>',
+      '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Hi {{name}},</p>',
+      '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Your {{plan}} subscription is scheduled to renew on {{renewalDate}}.</p>',
+      '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">No action is needed if you want to keep your plan. You can manage or cancel your subscription anytime from Billing.</p>',
+      '<div style="text-align:center;margin:0 0 24px;"><a href="{{manageUrl}}" style="display:inline-block;background-color:#18181b;color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:14px 32px;border-radius:8px;">Manage subscription</a></div>',
+      '<p style="color:#a1a1aa;font-size:14px;line-height:20px;margin:0 0 8px;">If you have any questions, please contact support.</p>',
+    ].join("\n"),
+    variables: ["name", "plan", "renewalDate", "manageUrl"],
+    status: EmailTemplateStatus.ACTIVE,
+  },
 ];

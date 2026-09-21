@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
+import { SubscriptionModule } from "@/domain/subscription/subscription.module";
 import { UploadModule } from "../upload/upload.module";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { RolesUtil } from "@/common/utils/roles.util";
@@ -35,7 +36,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule, UploadModule],
+  imports: [InfrastructureModule, UploadModule, SubscriptionModule],
   providers: [...useCases, UserPolicy, OtpUtil, RolesUtil],
   exports: [...useCases, UserPolicy],
 })

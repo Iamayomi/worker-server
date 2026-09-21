@@ -47,7 +47,8 @@ import { WebhookReceipt } from "./billing/webhook-receipt.entity";
 import { JobAlert } from "./job-alerts/job-alert.entity";
 import { JobRiskAssessment } from "./job-risk-assessment/job-risk-assessment.entity";
 import { EmailTemplate } from "./email-template/email-template.entity";
-import { TalentOutreach } from "./talent-outreach/talent-outreach.entity";
+import { UserDocument } from "./user-document/user-document.entity";
+import { UserBadge } from "./user-badge/user-badge.entity";
 
 // Import all repositories
 import { UserRepository } from "./user/user.repository";
@@ -87,9 +88,8 @@ import { WebhookReceiptRepository } from "./billing/webhook-receipt.repository";
 import { JobAlertRepository } from "./job-alerts/job-alert.repository";
 import { JobRiskAssessmentRepository } from "./job-risk-assessment/job-risk-assessment.repository";
 import { EmailTemplateRepository } from "./email-template/email-template.repository";
-import { TalentOutreachRepository } from "./talent-outreach/talent-outreach.repository";
-import { TalentSavedSearch } from "./talent-saved-search/talent-saved-search.entity";
-import { TalentSavedSearchRepository } from "./talent-saved-search/talent-saved-search.repository";
+import { UserDocumentRepository } from "./user-document/user-document.repository";
+import { UserBadgeRepository } from "./user-badge/user-badge.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 import { EncryptionUtil } from "@/common/utils/encryption.utils";
 
@@ -162,8 +162,8 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       JobAlert,
       JobRiskAssessment,
       EmailTemplate,
-      TalentOutreach,
-      TalentSavedSearch,
+      UserDocument,
+      UserBadge,
     ]),
   ],
   providers: [
@@ -206,8 +206,8 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     JobAlertRepository,
     JobRiskAssessmentRepository,
     EmailTemplateRepository,
-    TalentOutreachRepository,
-    TalentSavedSearchRepository,
+    UserDocumentRepository,
+    UserBadgeRepository,
 
     ReferralUtil,
     EncryptionUtil,
@@ -256,8 +256,8 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     JobAlertRepository,
     JobRiskAssessmentRepository,
     EmailTemplateRepository,
-    TalentOutreachRepository,
-    TalentSavedSearchRepository,
+    UserDocumentRepository,
+    UserBadgeRepository,
 
     ReferralUtil,
     EncryptionUtil,

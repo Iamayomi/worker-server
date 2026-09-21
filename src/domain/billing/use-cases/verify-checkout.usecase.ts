@@ -2,11 +2,20 @@ import { Injectable } from "@nestjs/common";
 import { SubscriptionRepository } from "@/infrastructure/database/billing/subscription.repository";
 import { InvoiceRepository } from "@/infrastructure/database/billing/invoice.repository";
 import { FlutterwaveService } from "@/infrastructure/flutterwave/flutterwave.service";
-import { ResponseBuilder } from "@/common/responses";
+import {
+  ResponseBuilder,
+  createBadRequestError,
+  createForbiddenError,
+} from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { SubscriptionStatus } from "@/common";
-import { Subscription } from "../entities/subscription.entity";
-import { SubscriptionData } from "../interface/billing.interface";
+import {
+  SubscriptionStatus,
+  BillingInterval,
+  InvoiceStatus,
+  PlanType,
+} from "@/common";
+import { Subscription } from "@/domain/subscription/entities/subscription.entity";
+import { SubscriptionData } from "@/domain/subscription/interface/subscription.interface";
 
 /**
  * VerifyCheckoutUseCase
@@ -31,11 +40,9 @@ export class VerifyCheckoutUseCase {
   > {
     try {
       if (!txRef) {
-        return ResponseBuilder.error({
-          message: "tx_ref is required",
-          code: "INVALID_TX_REF",
-          statusCode: 400,
-        });
+        return ResponseBuilder.error(
+          createBadRequestError("tx_ref is required"),
+        );
       }
 
       const verification =
@@ -50,44 +57,58 @@ export class VerifyCheckoutUseCase {
       const sub = await this.subscriptionRepo.findByTxRef(txRef);
       // Guard against cross-user confirmation attempts.
       if (sub && sub.user_id !== userId) {
-        return ResponseBuilder.error({
-          message: "Transaction does not belong to this user",
-          code: "FORBIDDEN",
-          statusCode: 403,
-        });
-      }
-
-      let subscription: SubscriptionData | null = null;
-      if (sub && sub.id) {
-        // Idempotent: re-verifying an already-active subscription is a no-op.
-        if (sub.status !== SubscriptionStatus.ACTIVE) {
-          const now = new Date();
-          const periodEnd = sub.current_period_end ?? now;
-          const updated = await this.subscriptionRepo.updateFromPersistence(
-            sub.id,
-            Subscription.create({
-              ...sub.snapshot(),
-              status: SubscriptionStatus.ACTIVE,
-              cancel_at_period_end: false,
-              cancelled_at: null,
-              trial_ends_at: null,
-              current_period_start: sub.current_period_start ?? now,
-              current_period_end: periodEnd,
-              flw_subscription_id:
-                (sub.snapshot() as { flw_subscription_id?: string | null })
-                  .flw_subscription_id ??
-                (verification.transactionId != null
-                  ? String(verification.transactionId)
-                  : null),
-            }),
-          );
-          subscription = updated.toJSON();
-        } else {
-          subscription = sub.toJSON();
-        }
+        return ResponseBuilder.error(
+          createForbiddenError("Transaction does not belong to this user"),
+        );
       }
 
       const invoice = await this.invoiceRepo.findByTxRef(txRef);
+
+      // Idempotent: an already-paid invoice means this checkout was applied.
+      if (invoice?.status === InvoiceStatus.PAID) {
+        return ResponseBuilder.success(
+          { verified: true, subscription: sub ? sub.toJSON() : null },
+          "Payment already verified",
+        );
+      }
+
+      // The purchased plan is recorded on the invoice; the subscription row
+      // only holds the *entitled* plan until payment confirms the switch.
+      const invoicePlan = invoice?.snapshot().plan;
+      const targetPlan =
+        invoicePlan &&
+        (Object.values(PlanType) as string[]).includes(invoicePlan)
+          ? (invoicePlan as PlanType)
+          : sub?.plan;
+
+      let subscription: SubscriptionData | null = null;
+      if (sub && sub.id && targetPlan) {
+        const snapshot = sub.snapshot();
+        const now = new Date();
+        const days = snapshot.interval === BillingInterval.YEARLY ? 365 : 30;
+        const updated = await this.subscriptionRepo.updateFromPersistence(
+          sub.id,
+          Subscription.create({
+            ...snapshot,
+            plan: targetPlan,
+            status: SubscriptionStatus.ACTIVE,
+            cancel_at_period_end: false,
+            cancelled_at: null,
+            trial_ends_at: null,
+            current_period_start: now,
+            current_period_end: new Date(
+              now.getTime() + days * 24 * 60 * 60 * 1000,
+            ),
+            flw_subscription_id:
+              snapshot.flw_subscription_id ??
+              (verification.transactionId != null
+                ? String(verification.transactionId)
+                : null),
+          }),
+        );
+        subscription = updated.toJSON();
+      }
+
       if (invoice && invoice.id) {
         await this.invoiceRepo.updateStatus(
           invoice.id,

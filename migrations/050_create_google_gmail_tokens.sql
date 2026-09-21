@@ -20,5 +20,9 @@ CREATE TABLE IF NOT EXISTS "google_gmail_tokens" (
 CREATE INDEX IF NOT EXISTS idx_google_gmail_tokens_user
     ON "google_gmail_tokens" (user_id);
 
-ALTER TABLE "google_gmail_tokens"
-    ADD CONSTRAINT fk_google_gmail_tokens_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_google_gmail_tokens_user') THEN
+    ALTER TABLE "google_gmail_tokens" ADD CONSTRAINT fk_google_gmail_tokens_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
+END $$;

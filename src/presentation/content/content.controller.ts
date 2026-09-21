@@ -39,7 +39,7 @@ import {
 } from "./dto/article.dto";
 
 @ApiTags("Content")
-@Controller("content/articles")
+@Controller("content/posts")
 @UseGuards(BearerTokenGuard)
 export class ContentController {
   constructor(

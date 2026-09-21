@@ -14,6 +14,9 @@ import {
   EmploymentType,
   WorkPreference,
   ApplicationType,
+  Collections,
+  BadgeStatus,
+  BadgeTier,
 } from "@/common";
 
 export interface JobSearchParams {
@@ -54,6 +57,8 @@ export interface JobListRow {
   expiresAt: Date;
   isBoosted?: boolean;
   boostedUntil?: Date | null;
+  badgeTier?: BadgeTier;
+  badgeExpiresAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   matchScore?: number;
@@ -68,6 +73,30 @@ export interface RecommendParams {
   salaryExpectations?: number;
   page: number;
   limit: number;
+}
+
+export interface SalaryBenchmarkParams {
+  skill: string;
+  location?: string;
+  country?: string;
+  employmentType?: EmploymentType;
+  workPreference?: WorkPreference;
+}
+
+export interface SalaryBenchmarkData {
+  skill: string;
+  location: string | null;
+  country: string | null;
+  employmentType: EmploymentType | null;
+  workPreference: WorkPreference | null;
+  sampleSize: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  avg: number;
+  min: number;
+  max: number;
+  currency: string;
 }
 
 @Injectable()
@@ -393,12 +422,18 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
         "cp",
         "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
       )
+      .leftJoin(
+        Collections.USER_BADGES,
+        "ub",
+        "ub.user_id = cp.user_id AND ub.status = :badgeStatus AND ub.expires_at > NOW()",
+      )
+      .setParameters({ badgeStatus: BadgeStatus.ACTIVE })
       .where(where, filterParams);
 
     if (params.sort === "salary") {
       rowsQb
         .orderBy(
-          "CASE WHEN job.is_boosted = TRUE AND job.boosted_until > NOW() THEN 0 ELSE 1 END",
+          "CASE WHEN job.is_boosted = TRUE AND job.boosted_until > NOW() THEN 0 WHEN ub.tier IS NOT NULL THEN 1 ELSE 2 END",
           "ASC",
         )
         .addOrderBy("job.salary_max", "DESC", "NULLS LAST")
@@ -407,7 +442,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
     } else {
       rowsQb
         .orderBy(
-          "CASE WHEN job.is_boosted = TRUE AND job.boosted_until > NOW() THEN 0 ELSE 1 END",
+          "CASE WHEN job.is_boosted = TRUE AND job.boosted_until > NOW() THEN 0 WHEN ub.tier IS NOT NULL THEN 1 ELSE 2 END",
           "ASC",
         )
         .addOrderBy("job.created_at", "DESC");
@@ -444,6 +479,8 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
           'job.expires_at AS "expiresAt"',
           'job.is_boosted AS "isBoosted"',
           'job.boosted_until AS "boostedUntil"',
+          'ub.tier AS "badgeTier"',
+          'ub.expires_at AS "badgeExpiresAt"',
           'job.created_at AS "createdAt"',
           'job.updated_at AS "updatedAt"',
         ])
@@ -635,6 +672,10 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       expiresAt: row.expiresAt,
       isBoosted: row.isBoosted,
       boostedUntil: row.boostedUntil ? new Date(row.boostedUntil) : null,
+      badgeTier: row.badgeTier,
+      badgeExpiresAt: row.badgeExpiresAt
+        ? new Date(row.badgeExpiresAt).toISOString()
+        : null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       matchScore: row.matchScore,
@@ -709,11 +750,17 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
           "cp",
           "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
         )
+        .leftJoin(
+          Collections.USER_BADGES,
+          "ub",
+          "ub.user_id = cp.user_id AND ub.status = :badgeStatus AND ub.expires_at > NOW()",
+        )
+        .setParameters({ ...baseParams, badgeStatus: BadgeStatus.ACTIVE })
         .where("job.deleted_at IS NULL")
         .andWhere("job.status = :status", { status: JobStatus.PUBLISHED })
         .andWhere("job.expires_at > NOW()")
-        .setParameters(baseParams)
-        .orderBy("matchscore", "DESC")
+        .orderBy("priority", "ASC")
+        .addOrderBy("matchscore", "DESC")
         .addOrderBy("job.created_at", "DESC")
         .select([
           "job.id AS id",
@@ -738,9 +785,18 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
           'job.expires_at AS "expiresAt"',
           'job.is_boosted AS "isBoosted"',
           'job.boosted_until AS "boostedUntil"',
+          'ub.tier AS "badgeTier"',
+          'ub.expires_at AS "badgeExpiresAt"',
           'job.created_at AS "createdAt"',
           'job.updated_at AS "updatedAt"',
         ])
+        .addSelect(
+          `CASE
+            WHEN ub.tier IS NOT NULL THEN 0
+            ELSE 1
+          END`,
+          "priority",
+        )
         .addSelect(
           `(
             ${skillsScore}
@@ -864,9 +920,99 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       expiresAt: new Date(row.expiresAt),
       isBoosted: row.isBoosted,
       boostedUntil: row.boostedUntil ? new Date(row.boostedUntil) : null,
+      badgeTier: row.badgeTier as BadgeTier | undefined,
+      badgeExpiresAt: row.badgeExpiresAt ? new Date(row.badgeExpiresAt) : null,
       createdAt: new Date(row.createdAt),
       updatedAt: new Date(row.updatedAt),
       matchScore: row.matchscore != null ? Number(row.matchscore) : undefined,
+    };
+  }
+
+  async getSalaryBenchmark(
+    params: SalaryBenchmarkParams,
+  ): Promise<SalaryBenchmarkData | null> {
+    const where: string[] = [
+      "job.deleted_at IS NULL",
+      "job.status = :status",
+      "job.salary_min IS NOT NULL",
+      "job.salary_max IS NOT NULL",
+      "job.skills_required ILIKE :skill",
+    ];
+    const filterParams: Record<string, unknown> = {
+      status: JobStatus.PUBLISHED,
+      skill: `%${params.skill}%`,
+    };
+
+    if (params.location) {
+      where.push("job.location ILIKE :location");
+      filterParams.location = `%${params.location}%`;
+    }
+    if (params.country) {
+      where.push("job.country = :country");
+      filterParams.country = params.country;
+    }
+    if (params.employmentType) {
+      where.push("job.employment_type = :employmentType");
+      filterParams.employmentType = params.employmentType;
+    }
+    if (params.workPreference) {
+      where.push("job.work_preference = :workPreference");
+      filterParams.workPreference = params.workPreference;
+    }
+
+    const whereSql = where.join(" AND ");
+
+    const row = await this.repo.manager
+      .createQueryBuilder()
+      .select("COUNT(*)::int", "sampleSize")
+      .addSelect(
+        "PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY job.salary_min)::float",
+        "p25",
+      )
+      .addSelect(
+        "PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY job.salary_min)::float",
+        "p50",
+      )
+      .addSelect(
+        "PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY job.salary_min)::float",
+        "p75",
+      )
+      .addSelect("AVG(job.salary_min)::float", "avg")
+      .addSelect("MIN(job.salary_min)::float", "min")
+      .addSelect("MAX(job.salary_max)::float", "max")
+      .addSelect("job.currency", "currency")
+      .from("jobs", "job")
+      .where(whereSql, filterParams)
+      .groupBy("job.currency")
+      .orderBy("sampleSize", "DESC")
+      .limit(1)
+      .getRawOne<{
+        sampleSize: string;
+        p25: string | null;
+        p50: string | null;
+        p75: string | null;
+        avg: string | null;
+        min: string | null;
+        max: string | null;
+        currency: string | null;
+      }>();
+
+    if (!row || Number(row.sampleSize) === 0) return null;
+
+    return {
+      skill: params.skill,
+      location: params.location ?? null,
+      country: params.country ?? null,
+      employmentType: params.employmentType ?? null,
+      workPreference: params.workPreference ?? null,
+      sampleSize: Number(row.sampleSize),
+      p25: row.p25 ? Math.round(Number(row.p25)) : 0,
+      p50: row.p50 ? Math.round(Number(row.p50)) : 0,
+      p75: row.p75 ? Math.round(Number(row.p75)) : 0,
+      avg: row.avg ? Math.round(Number(row.avg)) : 0,
+      min: row.min ? Math.round(Number(row.min)) : 0,
+      max: row.max ? Math.round(Number(row.max)) : 0,
+      currency: row.currency ?? "NGN",
     };
   }
 }

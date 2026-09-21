@@ -45,7 +45,7 @@ export class GoogleCalendarService implements IGoogleCalendarService {
         infer: true,
       }) || "";
     this.redirectUri =
-      this.configService.get("google.callback_url", {
+      this.configService.get("google.calendar_callback_url", {
         infer: true,
       }) || "";
     this.scopes = this.configService.get("google.calendar_scopes", {

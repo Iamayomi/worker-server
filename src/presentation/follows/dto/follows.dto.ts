@@ -3,6 +3,8 @@ import {
   IsNotEmpty,
   IsOptional,
   IsNumber,
+  IsString,
+  MaxLength,
   Min,
   Max,
 } from "class-validator";
@@ -50,4 +52,10 @@ export class ListFollowsQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+
+  @ApiPropertyOptional({ description: "Search by name or email" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
 }

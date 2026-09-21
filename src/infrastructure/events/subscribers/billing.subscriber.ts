@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EventName } from "@/common/enums/event.enum";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { EventBus } from "../event-bus";
 import { EmailHandler } from "../handlers/email.handler";
 import { NotificationHandler } from "../handlers/notification.handler";
@@ -10,6 +10,7 @@ import {
   SubscriptionCancelledEvent,
   SubscriptionExpiredEvent,
   SubscriptionReceiptEvent,
+  SubscriptionRenewalReminderEvent,
   TrialStartedEvent,
 } from "../interface/event.interface";
 
@@ -46,6 +47,11 @@ export class BillingSubscriber implements OnModuleInit {
       EventName.BILLING_SUBSCRIPTION_EXPIRED,
       (event: SubscriptionExpiredEvent) =>
         this.handleSubscriptionExpired(event),
+    );
+    this.eventBus.on(
+      EventName.BILLING_SUBSCRIPTION_RENEWAL_REMINDER,
+      (event: SubscriptionRenewalReminderEvent) =>
+        this.handleSubscriptionRenewalReminder(event),
     );
   }
 
@@ -191,6 +197,37 @@ export class BillingSubscriber implements OnModuleInit {
       title: "Plan ended",
       message: `Your ${event.plan || ""} plan has ended. Your account is now on the Free plan.`,
       metadata: { plan: event.plan, expiredDate: event.expiredDate },
+    });
+  }
+
+  async handleSubscriptionRenewalReminder(
+    event: SubscriptionRenewalReminderEvent,
+  ) {
+    this.logger.info("Handling billing.subscription.renewal.reminder", {
+      user_id: event.userId,
+      plan: event.plan,
+    });
+
+    if (event.email) {
+      await this.emailHandler.sendSubscriptionRenewalReminderEmail(
+        event.email,
+        {
+          name: event.email.split("@")[0],
+          plan: event.plan,
+          renewalDate: event.renewalDate,
+          manageUrl: undefined,
+        },
+      );
+    }
+
+    await this.notificationHandler.createInAppNotification({
+      userId: event.userId,
+      category: NotificationCategory.BILLING,
+      title: "Subscription renews soon",
+      message: `Your ${event.plan || ""} subscription renews${
+        event.renewalDate ? ` on ${event.renewalDate}` : " soon"
+      }.`,
+      metadata: { plan: event.plan, renewalDate: event.renewalDate },
     });
   }
 }

@@ -3,6 +3,7 @@ import {
   EmploymentType,
   WorkPreference,
   JobStatus,
+  BadgeTier,
 } from "@/common";
 import { PaginationMeta } from "@/common/utils/query-builder.util";
 
@@ -57,6 +58,8 @@ export interface JobData {
   expiresAt: Date;
   isBoosted?: boolean;
   boostedUntil?: Date | null;
+  badgeTier?: BadgeTier;
+  badgeExpiresAt?: string | null;
   createdAt: Date;
   updatedAt: Date;
   matchScore?: number;

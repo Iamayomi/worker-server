@@ -13,7 +13,7 @@ import { AuthSubscriber } from "./subscribers/auth.subscriber";
 import { JobAlertSubscriber } from "./subscribers/job-alert.subscriber";
 import { BillingSubscriber } from "./subscribers/billing.subscriber";
 import { ResendModule } from "../resend/resend.module";
-import { PushNotificationService } from "../notification/push-notification.service";
+import { FirebaseService } from "../firebase/firebase.service";
 
 @Global()
 @Module({
@@ -42,7 +42,7 @@ import { PushNotificationService } from "../notification/push-notification.servi
     BillingEventPublisher,
     EmailHandler,
     NotificationHandler,
-    PushNotificationService,
+    FirebaseService,
     AuthSubscriber,
     JobAlertSubscriber,
     BillingSubscriber,

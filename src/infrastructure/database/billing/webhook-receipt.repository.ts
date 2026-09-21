@@ -42,4 +42,30 @@ export class WebhookReceiptRepository extends TypeOrmBaseRepository<WebhookRecei
       (await this.receiptRepo.countBy({ transaction_id: transactionId })) > 0
     );
   }
+
+  async findSummary(): Promise<{
+    total: number;
+    processed: number;
+    failed: number;
+  }> {
+    const row = await this.receiptRepo
+      .createQueryBuilder("r")
+      .select("COUNT(r.id)", "total")
+      .addSelect(
+        "SUM(CASE WHEN r.status = :processed THEN 1 ELSE 0 END)",
+        "processed",
+      )
+      .addSelect(
+        "SUM(CASE WHEN r.status <> :processed THEN 1 ELSE 0 END)",
+        "failed",
+      )
+      .setParameters({ processed: "processed" })
+      .getRawOne();
+
+    return {
+      total: Number(row?.total ?? 0),
+      processed: Number(row?.processed ?? 0),
+      failed: Number(row?.failed ?? 0),
+    };
+  }
 }

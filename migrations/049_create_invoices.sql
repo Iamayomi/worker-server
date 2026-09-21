@@ -26,8 +26,13 @@ CREATE INDEX IF NOT EXISTS idx_invoices_subscription
 CREATE INDEX IF NOT EXISTS idx_invoices_status
     ON "invoices" (status);
 
-ALTER TABLE "invoices"
-    ADD CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_invoices_user') THEN
+    ALTER TABLE "invoices" ADD CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES "users" (id) ON DELETE CASCADE;
+  END IF;
 
-ALTER TABLE "invoices"
-    ADD CONSTRAINT fk_invoices_subscription FOREIGN KEY (subscription_id) REFERENCES "subscriptions" (id) ON DELETE SET NULL;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_invoices_subscription') THEN
+    ALTER TABLE "invoices" ADD CONSTRAINT fk_invoices_subscription FOREIGN KEY (subscription_id) REFERENCES "subscriptions" (id) ON DELETE SET NULL;
+  END IF;
+END $$;

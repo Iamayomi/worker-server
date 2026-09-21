@@ -1,8 +1,9 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
+import { Collections } from "@/common";
 import { BaseEntity } from "../base";
 import { Application } from "./application.entity";
 
-@Entity("application_events")
+@Entity(Collections.APPLICATION_EVENTS)
 @Index(["application_id", "created_at"])
 export class ApplicationEvent extends BaseEntity {
   @Column({ name: "application_id", type: "uuid" })

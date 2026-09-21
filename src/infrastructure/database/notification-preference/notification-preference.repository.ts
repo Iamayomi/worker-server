@@ -3,7 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { NotificationPreference } from "./notification-preference.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { NotificationPreferences } from "@/domain/notifications/interface/notification-preference.interface";
+import { NotificationPreferences } from "@/common/interface/notification-preference.interface";
 
 @Injectable()
 export class NotificationPreferenceRepository extends TypeOrmBaseRepository<NotificationPreference> {

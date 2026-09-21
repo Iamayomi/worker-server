@@ -7,9 +7,8 @@ import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
 import { EmailHandler } from "@/infrastructure/events/handlers/email.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { ApplicationPolicy } from "../policies/application.policy";
-import { ApplicationViewService } from "../policies/application.policy";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -44,7 +43,6 @@ export class UpdateApplicationStatusUseCase {
     private readonly notificationHandler: NotificationHandler,
     private readonly emailHandler: EmailHandler,
     private readonly policy: ApplicationPolicy,
-    private readonly viewService: ApplicationViewService,
   ) {}
 
   async execute(data: {
@@ -148,8 +146,8 @@ export class UpdateApplicationStatusUseCase {
 
       return ResponseBuilder.success(
         actorRole === "client"
-          ? await this.viewService.forClient(saved, events)
-          : await this.viewService.forTalent(saved, events),
+          ? await this.policy.forClient(saved, events)
+          : await this.policy.forTalent(saved, events),
         "Application status updated",
       );
     } catch (error) {

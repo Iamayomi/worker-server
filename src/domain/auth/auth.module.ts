@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
 import { ReferralModule } from "@/domain/referral/referral.module";
-import { BillingModule } from "@/domain/billing/billing.module";
+import { SubscriptionModule } from "@/domain/subscription/subscription.module";
 import { TalentProfileModule } from "@/domain/talent-profile/talent-profile.module";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
@@ -40,7 +40,12 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule, ReferralModule, BillingModule, TalentProfileModule],
+  imports: [
+    InfrastructureModule,
+    ReferralModule,
+    SubscriptionModule,
+    TalentProfileModule,
+  ],
   providers: [
     ...useCases,
     PasswordUtils,

@@ -33,4 +33,5 @@ export enum EventName {
   BILLING_SUBSCRIPTION_CANCELLED = "billing.subscription.cancelled",
   BILLING_SUBSCRIPTION_EXPIRED = "billing.subscription.expired",
   BILLING_PAYMENT_FAILED = "billing.payment.failed",
+  BILLING_SUBSCRIPTION_RENEWAL_REMINDER = "billing.subscription.renewal.reminder",
 }

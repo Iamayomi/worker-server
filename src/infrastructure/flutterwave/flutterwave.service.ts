@@ -4,6 +4,7 @@ import { createHmac, randomUUID } from "crypto";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EnvironmentConfig } from "@/config";
 import { PlanType, BillingInterval } from "@/common";
+import { getPlanPrice } from "@/domain/subscription/policies/subscription.policy";
 import {
   PlanDefinition,
   FlutterwaveWebhookPayload,
@@ -17,9 +18,10 @@ interface InitiatePlanResult {
 /**
  * FlutterwaveService
  * Thin client over the Flutterwave v3 API. Handles initiating a payment-plan
- * subscription (recurring billing) and verifying webhooks. The service is only
- * responsible for transport/signing; plan definitions and state transitions
- * live in the billing use cases so this stays a plain persistence/adapter.
+ * subscription (recurring billing) and verifying webhooks. Plans are created
+ * in NGN only; Flutterwave converts the charge to the card's currency at
+ * checkout (merchant is settled in NGN). Plan definitions and state
+ * transitions live in the billing use cases so this stays a plain adapter.
  */
 @Injectable()
 export class FlutterwaveService {
@@ -28,7 +30,6 @@ export class FlutterwaveService {
   private readonly publicKey: string;
   private readonly baseUrl: string;
   private readonly secretHash: string;
-  private readonly currency: string;
   private readonly webhookUrl: string;
   private readonly frontendUrl: string;
 
@@ -44,8 +45,6 @@ export class FlutterwaveService {
       "https://api.flutterwave.com/v3";
     this.secretHash =
       this.configService.get("flutterwave.secret_hash", { infer: true }) || "";
-    this.currency =
-      this.configService.get("flutterwave.currency", { infer: true }) || "NGN";
     this.webhookUrl =
       this.configService.get("flutterwave.webhook_url", { infer: true }) || "";
     this.frontendUrl =
@@ -54,7 +53,10 @@ export class FlutterwaveService {
   }
 
   /**
-   * Resolve the Flutterwave payment plan id + amount for a given plan/interval.
+   * Resolve amount + currency for a plan/interval. Amounts are NGN
+   * (`policies/subscription.policy.ts`); the Flutterwave payment-plan id is optional
+   * (recurring re-bill). Flutterwave converts NGN to the card currency at
+   * checkout, so billing is always NGN.
    */
   resolvePlan(plan: PlanType, interval: BillingInterval): PlanDefinition {
     const plans = this.configService.get<PlanDefinition["planId"]>(
@@ -63,36 +65,30 @@ export class FlutterwaveService {
     ) as unknown as Record<string, string> | undefined;
 
     const planIdMap: Record<string, string | undefined> = {
+      starter_monthly: plans?.starter_monthly,
+      starter_yearly: plans?.starter_yearly,
       pro_monthly: plans?.pro_monthly,
       pro_yearly: plans?.pro_yearly,
       enterprise_monthly: plans?.enterprise_monthly,
       enterprise_yearly: plans?.enterprise_yearly,
     };
 
-    const key =
-      plan === PlanType.ENTERPRISE
-        ? `enterprise_${interval}`
-        : `pro_${interval}`;
-
-    const amount =
-      plan === PlanType.ENTERPRISE
-        ? interval === BillingInterval.YEARLY
-          ? 750000
-          : 75000
-        : interval === BillingInterval.YEARLY
-          ? 250000
-          : 25000;
+    const price = getPlanPrice(plan, interval);
+    const key = `${plan}_${interval}`;
 
     const description =
       plan === PlanType.ENTERPRISE
         ? "Worker Enterprise subscription"
-        : "Worker Pro subscription";
+        : plan === PlanType.PRO
+          ? "Worker Pro subscription"
+          : "Worker Starter subscription";
 
     return {
       plan,
       interval,
-      planId: planIdMap[key] || planIdMap[`pro_${interval}`] || undefined,
-      amount,
+      planId: planIdMap[key],
+      amount: price.amount,
+      currency: price.currency,
       description,
     };
   }
@@ -112,7 +108,7 @@ export class FlutterwaveService {
     const body = {
       tx_ref: txRef,
       amount: def.amount,
-      currency: this.currency,
+      currency: def.currency,
       redirect_url: `${this.frontendUrl}/billing?checkout=success&tx_ref=${txRef}`,
       customer: {
         email: input.email,
@@ -156,6 +152,72 @@ export class FlutterwaveService {
         throw error;
       }
       this.logger.error("Flutterwave initiate exception", error);
+      throw new Error("Failed to create checkout session");
+    }
+  }
+
+  /**
+   * One-time payment (no `payment_plan`) for the Verified badge. tx_refs are
+   * prefixed `BADGE-` so the webhook can route them to the badge finalizer
+   * instead of the subscription activator.
+   */
+  async initiateBadgePayment(input: {
+    userId: string;
+    email: string;
+    name?: string;
+    tier: string;
+    amount: number;
+  }): Promise<InitiatePlanResult> {
+    const txRef = `BADGE-${input.userId.slice(0, 8).toUpperCase()}-${randomUUID()
+      .replace(/-/g, "")
+      .slice(0, 12)}`;
+
+    const body = {
+      tx_ref: txRef,
+      amount: input.amount,
+      currency: "NGN",
+      redirect_url: `${this.frontendUrl}/profile/badge?checkout=success&tx_ref=${txRef}`,
+      customer: {
+        email: input.email,
+        name: input.name,
+      },
+      meta: {
+        userId: input.userId,
+        type: "badge",
+        tier: input.tier,
+      },
+    };
+
+    try {
+      const res = await fetch(`${this.baseUrl}/payments`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.secretKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        this.logger.error("Flutterwave badge initiate failed", null, {
+          status: res.status,
+          body: text,
+        });
+        throw new Error(`Flutterwave API error: ${res.status}`);
+      }
+
+      const data = await res.json();
+      const link = data?.data?.link;
+      if (!link) {
+        throw new Error("Flutterwave returned no checkout link");
+      }
+      return { checkoutUrl: link, txRef };
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("Flutterwave")) {
+        throw error;
+      }
+      this.logger.error("Flutterwave badge initiate exception", error);
       throw new Error("Failed to create checkout session");
     }
   }

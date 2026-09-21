@@ -17,16 +17,17 @@ import {
 } from "@nestjs/swagger";
 import { Request } from "express";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { ClientOnlyGuard } from "@/infrastructure/auth/guards/client-only.guard";
 import { Public } from "@/common/decorators/auth.decorator";
-import { GetSubscriptionUseCase } from "@/domain/billing/use-cases/get-subscription.usecase";
+import { GetSubscriptionUseCase } from "@/domain/subscription/use-cases/get-subscription.usecase";
+import { CancelSubscriptionUseCase } from "@/domain/subscription/use-cases/cancel-subscription.usecase";
+import { ResumeSubscriptionUseCase } from "@/domain/subscription/use-cases/resume-subscription.usecase";
+import { GetSubscriptionUsageUseCase } from "@/domain/subscription/use-cases/get-subscription-usage.usecase";
+import { ListPlansUseCase } from "@/domain/subscription/use-cases/list-plans.usecase";
 import { InitCheckoutUseCase } from "@/domain/billing/use-cases/init-checkout.usecase";
-import { CancelSubscriptionUseCase } from "@/domain/billing/use-cases/cancel-subscription.usecase";
 import { ListInvoicesUseCase } from "@/domain/billing/use-cases/list-invoices.usecase";
 import { HandleWebhookUseCase } from "@/domain/billing/use-cases/handle-webhook.usecase";
-import { GetBillingUsageUseCase } from "@/domain/billing/use-cases/get-billing-usage.usecase";
-import { ListPlansUseCase } from "@/domain/billing/use-cases/list-plans.usecase";
 import { VerifyCheckoutUseCase } from "@/domain/billing/use-cases/verify-checkout.usecase";
-import { ResumeSubscriptionUseCase } from "@/domain/billing/use-cases/resume-subscription.usecase";
 import {
   InitCheckoutDto,
   ListInvoicesQueryDto,
@@ -42,7 +43,7 @@ export class BillingController {
     private readonly cancelSubscriptionUseCase: CancelSubscriptionUseCase,
     private readonly listInvoicesUseCase: ListInvoicesUseCase,
     private readonly handleWebhookUseCase: HandleWebhookUseCase,
-    private readonly getBillingUsageUseCase: GetBillingUsageUseCase,
+    private readonly getSubscriptionUsageUseCase: GetSubscriptionUsageUseCase,
     private readonly listPlansUseCase: ListPlansUseCase,
     private readonly verifyCheckoutUseCase: VerifyCheckoutUseCase,
     private readonly resumeSubscriptionUseCase: ResumeSubscriptionUseCase,
@@ -56,7 +57,7 @@ export class BillingController {
   }
 
   @Get()
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get current user subscription + plan limits" })
   getSubscription(@Req() req: Request) {
@@ -64,7 +65,7 @@ export class BillingController {
   }
 
   @Post("checkout")
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Initialize a Flutterwave plan checkout" })
   initCheckout(@Req() req: Request, @Body() dto: InitCheckoutDto) {
@@ -72,12 +73,11 @@ export class BillingController {
       userId: req.user.userId,
       plan: dto.plan,
       interval: dto.interval,
-      currency: dto.currency,
     });
   }
 
   @Get("verify")
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: "Verify a checkout tx_ref after Flutterwave redirect",
@@ -88,7 +88,7 @@ export class BillingController {
 
   @Post("cancel")
   @HttpCode(HttpStatus.OK)
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Cancel subscription at end of period" })
   cancel(@Req() req: Request) {
@@ -97,7 +97,7 @@ export class BillingController {
 
   @Post("resume")
   @HttpCode(HttpStatus.OK)
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Resume a subscription pending cancellation" })
   resume(@Req() req: Request) {
@@ -105,7 +105,7 @@ export class BillingController {
   }
 
   @Get("invoices")
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "List user subscription invoices" })
   listInvoices(@Req() req: Request, @Query() query: ListInvoicesQueryDto) {
@@ -115,11 +115,11 @@ export class BillingController {
   }
 
   @Get("usage")
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get current usage against plan quotas" })
   getUsage(@Req() req: Request) {
-    return this.getBillingUsageUseCase.execute(req.user.userId);
+    return this.getSubscriptionUsageUseCase.execute(req.user.userId);
   }
 
   @Post("webhook")

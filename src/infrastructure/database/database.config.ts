@@ -41,9 +41,6 @@ export const createTypeOrmOptions = (
       min: dbConfig.min_pool_size || 2,
       idleTimeoutMillis: dbConfig.idle_timeout_ms || 30000,
       connectionTimeoutMillis: dbConfig.connect_timeout_ms || 10000,
-      statement_timeout: 30000,
-      query_timeout: 30000,
-      idle_in_transaction_session_timeout: 15000,
     },
 
     // Performance optimizations
@@ -68,9 +65,6 @@ export const createTypeOrmOptions = (
   return config;
 };
 
-/**
- * DataSource options for TypeORM CLI migrations
- */
 export const dataSourceOptions: DataSourceOptions = {
   type: "postgres",
   host: process.env.DB_HOST || "localhost",

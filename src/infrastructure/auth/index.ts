@@ -3,6 +3,7 @@
  * Centralized exports for guards, interceptors, JWT services, sessions, and types
  */
 export * from "./guards/bearer-token.guard";
+export * from "./guards/client-only.guard";
 export * from "./guards/roles.guard";
 export * from "./guards/ws-jwt.guard";
 export * from "./jwt/jwt-validation.service";

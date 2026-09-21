@@ -1,11 +1,12 @@
-import { Processor, WorkerHost } from "@nestjs/bullmq";
+import { Processor } from "@nestjs/bullmq";
 import { Job } from "bullmq";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { QueueName } from "@/common";
 import { EventBus, SerializedEvent } from "./event-bus";
+import { BaseQueueProcessor } from "@/infrastructure/queue/base-queue.processor";
 
 @Processor(QueueName.EVENTS)
-export class EventProcessor extends WorkerHost {
+export class EventProcessor extends BaseQueueProcessor {
   private readonly logger = new StructuredLogger(EventProcessor.name);
 
   constructor(private readonly eventBus: EventBus) {

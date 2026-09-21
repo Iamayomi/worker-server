@@ -34,6 +34,6 @@ export interface ArticleData {
 }
 
 export interface ListArticlesData {
-  articles: ArticleData[];
+  posts: ArticleData[];
   pagination: PaginationMeta;
 }

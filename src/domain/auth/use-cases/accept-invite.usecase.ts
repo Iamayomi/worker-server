@@ -117,6 +117,8 @@ export class AcceptInviteUseCase {
         device_info: payload?.device_info || "",
         ip_address: payload?.ip_address || "",
         refresh_token: tokens.refresh_token,
+        access_jti: tokens.access_jti,
+        refresh_jti: tokens.refresh_jti,
       });
 
       // Emit events

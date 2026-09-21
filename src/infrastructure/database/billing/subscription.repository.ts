@@ -2,9 +2,11 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Subscription as SubscriptionEntity } from "./subscription.entity";
-import { Subscription as DomainSubscription } from "@/domain/billing/entities/subscription.entity";
+import { Subscription as DomainSubscription } from "@/domain/subscription/entities/subscription.entity";
+import type { SubscriptionProps } from "@/domain/subscription/entities/subscription.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { PlanType, SubscriptionStatus } from "@/common";
+import { PlanType, SubscriptionStatus, BillingInterval } from "@/common";
+import type { AdminSubscriptionListItemData } from "@/domain/subscription/interface/admin-subscription.interface";
 
 @Injectable()
 export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEntity> {
@@ -15,7 +17,173 @@ export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEn
     super(subRepository);
   }
 
-  async findRenewalsDue(from: Date, to: Date): Promise<Array<{ userId: string; email: string; plan: PlanType; dueDate: Date }>> {
+  async findDomainById(id: string): Promise<DomainSubscription | null> {
+    const entity = await this.subRepository.findOne({ where: { id } });
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  async createDomain(props: SubscriptionProps): Promise<DomainSubscription> {
+    const entity = this.subRepository.create({
+      user_id: props.user_id,
+      plan: props.plan,
+      status: props.status,
+      interval: props.interval,
+      amount: props.amount,
+      currency: props.currency,
+      flw_subscription_id: props.flw_subscription_id ?? null,
+      flw_plan_id: props.flw_plan_id ?? null,
+      tx_ref: props.tx_ref ?? null,
+      current_period_start: props.current_period_start ?? null,
+      current_period_end: props.current_period_end ?? null,
+      cancel_at_period_end: props.cancel_at_period_end,
+      trial_ends_at: props.trial_ends_at ?? null,
+      cancelled_at: props.cancelled_at ?? null,
+    });
+    const saved = await this.subRepository.save(entity);
+    return this.toDomain(saved);
+  }
+
+  async findAdminSummary(): Promise<{
+    total: number;
+    active: number;
+    trialing: number;
+    canceled: number;
+    mrr: number;
+    planDistribution: Array<{ plan: PlanType; count: number }>;
+  }> {
+    const row = await this.subRepository
+      .createQueryBuilder("s")
+      .select("COUNT(s.id)", "total")
+      .addSelect(
+        "SUM(CASE WHEN s.status = :active THEN 1 ELSE 0 END)",
+        "active",
+      )
+      .addSelect(
+        "SUM(CASE WHEN s.status = :trialing THEN 1 ELSE 0 END)",
+        "trialing",
+      )
+      .addSelect(
+        "SUM(CASE WHEN s.status = :canceled THEN 1 ELSE 0 END)",
+        "canceled",
+      )
+      .addSelect(
+        "COALESCE(SUM(CASE WHEN s.status = :active AND s.amount IS NOT NULL THEN ROUND(s.amount / (CASE WHEN s.interval = :yearlyInterval THEN 12 ELSE 1 END), 2) ELSE 0 END), 0)",
+        "mrr",
+      )
+      .setParameters({
+        active: SubscriptionStatus.ACTIVE,
+        trialing: SubscriptionStatus.TRIALING,
+        canceled: SubscriptionStatus.CANCELED,
+        yearlyInterval: BillingInterval.YEARLY,
+      })
+      .getRawOne();
+
+    const distribution = await this.subRepository
+      .createQueryBuilder("s")
+      .select("s.plan", "plan")
+      .addSelect("COUNT(s.id)", "count")
+      .where("s.status IN (:...statuses)", {
+        statuses: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
+      })
+      .groupBy("s.plan")
+      .orderBy("COUNT(s.id)", "DESC")
+      .getRawMany();
+
+    return {
+      total: Number(row?.total ?? 0),
+      active: Number(row?.active ?? 0),
+      trialing: Number(row?.trialing ?? 0),
+      canceled: Number(row?.canceled ?? 0),
+      mrr: Number(row?.mrr ?? 0),
+      planDistribution: distribution.map(d => ({
+        plan: d.plan as PlanType,
+        count: Number(d.count),
+      })),
+    };
+  }
+
+  async findAdminPaginated(input: {
+    page: number;
+    limit: number;
+    status?: string;
+    plan?: string;
+  }): Promise<{ items: AdminSubscriptionListItemData[]; total: number }> {
+    const qb = this.subRepository
+      .createQueryBuilder("s")
+      .leftJoin("users", "u", "u.id = s.user_id")
+      .select("s.id", "id")
+      .addSelect("s.user_id", "userId")
+      .addSelect("u.email", "userEmail")
+      .addSelect("u.account_type", "accountType")
+      .addSelect("s.plan", "plan")
+      .addSelect("s.status", "status")
+      .addSelect("s.interval", "interval")
+      .addSelect("s.amount", "amount")
+      .addSelect("s.currency", "currency")
+      .addSelect("s.cancel_at_period_end", "cancelAtPeriodEnd")
+      .addSelect("s.current_period_end", "currentPeriodEnd")
+      .addSelect("s.trial_ends_at", "trialEndsAt")
+      .addSelect("s.cancelled_at", "cancelledAt")
+      .addSelect("s.created_at", "createdAt")
+      .orderBy("s.created_at", "DESC");
+
+    if (input.status) {
+      qb.andWhere("s.status = :status", { status: input.status });
+    }
+    if (input.plan) {
+      qb.andWhere("s.plan = :plan", { plan: input.plan });
+    }
+
+    const total = await qb.clone().getCount();
+    const rows = await qb
+      .offset((input.page - 1) * input.limit)
+      .limit(input.limit)
+      .getRawMany<{
+        id: string;
+        userId: string;
+        userEmail: string | null;
+        accountType: string | null;
+        plan: string;
+        status: string;
+        interval: string;
+        amount: string | null;
+        currency: string;
+        cancelAtPeriodEnd: boolean;
+        currentPeriodEnd: string | null;
+        trialEndsAt: string | null;
+        cancelledAt: string | null;
+        createdAt: string;
+      }>();
+
+    return {
+      total,
+      items: rows.map(row => ({
+        id: row.id,
+        userId: row.userId,
+        userEmail: row.userEmail ?? null,
+        accountType: row.accountType ?? null,
+        plan: row.plan,
+        status: row.status,
+        interval: row.interval,
+        amount: row.amount != null ? Number(row.amount) : null,
+        currency: row.currency,
+        cancelAtPeriodEnd: !!row.cancelAtPeriodEnd,
+        currentPeriodEnd: row.currentPeriodEnd
+          ? new Date(row.currentPeriodEnd)
+          : null,
+        trialEndsAt: row.trialEndsAt ? new Date(row.trialEndsAt) : null,
+        cancelledAt: row.cancelledAt ? new Date(row.cancelledAt) : null,
+        createdAt: new Date(row.createdAt),
+      })),
+    };
+  }
+
+  async findRenewalsDue(
+    from: Date,
+    to: Date,
+  ): Promise<
+    Array<{ userId: string; email: string; plan: PlanType; dueDate: Date }>
+  > {
     return this.subRepository
       .createQueryBuilder("s")
       .innerJoin("users", "u", "u.id = s.user_id AND u.deleted_at IS NULL")
@@ -28,7 +196,9 @@ export class SubscriptionRepository extends TypeOrmBaseRepository<SubscriptionEn
       .andWhere("s.current_period_end >= :from", { from })
       .andWhere("s.current_period_end <= :to", { to })
       .getRawMany()
-      .then(rows => rows.map(row => ({ ...row, dueDate: new Date(row.dueDate) })));
+      .then(rows =>
+        rows.map(row => ({ ...row, dueDate: new Date(row.dueDate) })),
+      );
   }
 
   async findByUserId(userId: string): Promise<DomainSubscription | null> {

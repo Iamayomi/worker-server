@@ -17,7 +17,7 @@ import { Otp } from "@/domain/otp/entities/otp.entity";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { ApplyReferralUseCase } from "@/domain/referral/use-cases/apply-referral.usecase";
-import { ActivateTrialUseCase } from "@/domain/billing/use-cases/activate-trial.usecase";
+import { ActivateTrialUseCase } from "@/domain/subscription/use-cases/activate-trial.usecase";
 import { RegisterClientDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata, RegisterClientData } from "../interface/auth.interface";

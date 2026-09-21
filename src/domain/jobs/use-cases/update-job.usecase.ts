@@ -6,8 +6,8 @@ import { TalentProfileRepository } from "@/infrastructure/database/talent-profil
 import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { NotificationCategory } from "@/common";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { JobPolicy } from "../policies/job.policy";
 import {
   ResponseBuilder,
@@ -18,8 +18,8 @@ import {
 import { IApiResponse } from "@/common/interface/response.interface";
 import { JobData, JobProps } from "../interface/job.interface";
 import { UpdateJobDto } from "@/presentation/jobs/dto/job.dto";
-import { JobAlertMatcher } from "@/domain/job-alerts/job-alert-matcher.service";
-import { JobRiskEngine } from "@/domain/job-risk/job-risk-engine.service";
+import { JobAlertPolicy } from "@/domain/job-alerts/policies/job-alert-policy";
+import { JobRiskPolicy } from "@/domain/job-risk/policies/job-risk-policy";
 
 /**
  * UpdateJobUseCase
@@ -37,9 +37,9 @@ export class UpdateJobUseCase {
     private readonly applicationRepo: ApplicationRepository,
     private readonly notificationHandler: NotificationHandler,
     private readonly policy: JobPolicy,
-    private readonly jobAlertMatcher: JobAlertMatcher,
-    private readonly jobRiskEngine: JobRiskEngine,
-    private readonly planGuard: PlanGuardService,
+    private readonly jobAlertPolicy: JobAlertPolicy,
+    private readonly jobRiskPolicy: JobRiskPolicy,
+    private readonly planGuard: PlanGuardUseCase,
   ) {}
 
   async execute(
@@ -174,8 +174,8 @@ export class UpdateJobUseCase {
         data.status === JobStatus.PUBLISHED &&
         job.status !== JobStatus.PUBLISHED
       ) {
-        void this.jobAlertMatcher.matchJob(saved);
-        void this.jobRiskEngine.assessJob(saved, profile);
+        void this.jobAlertPolicy.matchJob(saved);
+        void this.jobRiskPolicy.assessJob(saved, profile);
       }
 
       this.logger.info("Job updated", { id: data.id, status: saved.status });

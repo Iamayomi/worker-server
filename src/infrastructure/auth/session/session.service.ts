@@ -71,6 +71,23 @@ export class SessionService {
         },
         ttlSeconds,
       );
+
+      // Track the access and refresh token JTIs so the whole session can be
+      // revoked (access + refresh) when the user logs out or revokes it.
+      if (request.access_jti) {
+        await this.redis.mapJtiToSession(
+          request.access_jti,
+          sessionId,
+          ttlSeconds,
+        );
+      }
+      if (request.refresh_jti) {
+        await this.redis.mapJtiToSession(
+          request.refresh_jti,
+          sessionId,
+          ttlSeconds,
+        );
+      }
     } catch (e) {
       this.logger.warn("Failed to persist session in Redis", e);
     }
@@ -99,8 +116,8 @@ export class SessionService {
   /**
    * Find JTI by session (if mapped during login)
    */
-  async getJtiBySession(sessionId: string): Promise<string | null> {
-    return this.redis.getJtiBySessionId(sessionId);
+  async getJtisBySession(sessionId: string): Promise<string[]> {
+    return this.redis.getJtisBySessionId(sessionId);
   }
 
   /**
@@ -129,10 +146,21 @@ export class SessionService {
    * Invalidate user session
    */
   async invalidateSession(sessionId: string): Promise<void> {
+    // Revoke the JWTs bound to this session before deleting it so in-flight
+    // access tokens are rejected immediately and refresh tokens can't be used.
+    const jtis = await this.redis.getJtisBySessionId(sessionId);
+    for (const jti of jtis) {
+      const ttl = await this.redis.getJtiTtlSeconds(jti);
+      if (ttl && ttl > 0) {
+        await this.redis.blacklistToken(jti, new Date(Date.now() + ttl * 1000));
+      }
+    }
+
     await this.redis.deleteSession(sessionId);
 
     this.logger.debug("Session invalidated", {
       session_id: sessionId,
+      revoked_tokens: jtis.length,
     });
   }
 
@@ -140,10 +168,16 @@ export class SessionService {
    * Invalidate all user sessions (useful for security events)
    */
   async invalidateAllUserSessions(userId: string): Promise<void> {
-    const count = await this.redis.deleteUserSessions(userId);
+    const sessions = await this.getUserSessions(userId);
+    for (const session of sessions) {
+      await this.invalidateSession(session.session_id);
+    }
+    // Clear any stale references the active-session lookup didn't cover
+    await this.redis.deleteUserSessions(userId);
+
     this.logger.info("All user sessions invalidated", {
       user_id: userId,
-      count,
+      count: sessions.length,
     });
   }
 

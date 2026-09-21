@@ -18,6 +18,8 @@ import { GetClientAnalyticsUseCase } from "@/domain/analytics/use-cases/get-clie
 import { CreateHireRatingUseCase } from "@/domain/analytics/use-cases/create-hire-rating.usecase";
 import { GetAnalyticsPreferencesUseCase } from "@/domain/analytics/use-cases/get-analytics-preferences.usecase";
 import { UpdateAnalyticsPreferencesUseCase } from "@/domain/analytics/use-cases/update-analytics-preferences.usecase";
+import { GetSalaryBenchmarkUseCase } from "@/domain/analytics/use-cases/get-salary-benchmark.usecase";
+import { EmploymentType, WorkPreference } from "@/common";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { OptionalBearerTokenGuard } from "@/infrastructure/auth/guards/optional-bearer-token.guard";
 import { HttpUser } from "@/common/decorators/auth.decorator";
@@ -39,6 +41,7 @@ export class AnalyticsController {
     private readonly createHireRatingUseCase: CreateHireRatingUseCase,
     private readonly getAnalyticsPreferencesUseCase: GetAnalyticsPreferencesUseCase,
     private readonly updateAnalyticsPreferencesUseCase: UpdateAnalyticsPreferencesUseCase,
+    private readonly getSalaryBenchmarkUseCase: GetSalaryBenchmarkUseCase,
   ) {}
 
   @Post("events")
@@ -166,6 +169,40 @@ export class AnalyticsController {
     return this.updateAnalyticsPreferencesUseCase.execute({
       userId: user.userId,
       weeklyEmailOptIn: body.weeklyEmailOptIn,
+    });
+  }
+
+  @Get("salary-benchmark")
+  @UseGuards(OptionalBearerTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Get salary benchmark for a skill",
+    description: `
+    Returns market pay percentiles (p25, p50, p75, avg, min, max) for a
+    specific skill, optionally filtered by location, country, employment type,
+    and work preference. Based on published job postings with salary ranges.
+    
+    Useful for:
+    - Talent: Negotiating offers, setting salary expectations
+    - Clients: Pricing job posts competitively
+    `,
+  })
+  async salaryBenchmark(
+    @Query("skill") skill: string,
+    @Query("location") location?: string,
+    @Query("country") country?: string,
+    @Query("employmentType") employmentType?: EmploymentType,
+    @Query("workPreference") workPreference?: WorkPreference,
+  ) {
+    if (!skill?.trim()) {
+      return this.getSalaryBenchmarkUseCase.execute({ skill: "" });
+    }
+    return this.getSalaryBenchmarkUseCase.execute({
+      skill: skill.trim(),
+      location: location?.trim(),
+      country: country?.trim(),
+      employmentType,
+      workPreference,
     });
   }
 }

@@ -8,7 +8,7 @@ import {
 } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { RecordAnalyticsEventUseCase } from "@/domain/analytics/use-cases/record-analytics-event.usecase";
 import { ViewerContext } from "@/domain/analytics/interface/analytics.interface";
@@ -34,7 +34,7 @@ export class GetTalentProfileByIdUseCase {
   constructor(
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly recordEventUseCase: RecordAnalyticsEventUseCase,
-    private readonly planGuard: PlanGuardService,
+    private readonly planGuard: PlanGuardUseCase,
     private readonly userRepo: UserRepository,
   ) {}
 

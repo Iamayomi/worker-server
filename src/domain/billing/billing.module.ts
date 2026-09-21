@@ -1,33 +1,24 @@
 import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
-import { GetSubscriptionUseCase } from "./use-cases/get-subscription.usecase";
+import { UserBadgeModule } from "@/domain/user-badge/user-badge.module";
 import { InitCheckoutUseCase } from "./use-cases/init-checkout.usecase";
-import { CancelSubscriptionUseCase } from "./use-cases/cancel-subscription.usecase";
-import { ListInvoicesUseCase } from "./use-cases/list-invoices.usecase";
-import { HandleWebhookUseCase } from "./use-cases/handle-webhook.usecase";
-import { GetBillingUsageUseCase } from "./use-cases/get-billing-usage.usecase";
-import { ActivateTrialUseCase } from "./use-cases/activate-trial.usecase";
-import { ListPlansUseCase } from "./use-cases/list-plans.usecase";
 import { VerifyCheckoutUseCase } from "./use-cases/verify-checkout.usecase";
-import { ResumeSubscriptionUseCase } from "./use-cases/resume-subscription.usecase";
-import { SendRenewalRemindersUsecase } from "./use-cases/send-renewal-reminders.usecase";
+import { HandleWebhookUseCase } from "./use-cases/handle-webhook.usecase";
+import { ListInvoicesUseCase } from "./use-cases/list-invoices.usecase";
+import { ListAdminInvoicesUseCase } from "./use-cases/list-admin-invoices.usecase";
+import { GetAdminBillingSummaryUseCase } from "./use-cases/get-admin-billing-summary.usecase";
 
 const useCases = [
-  GetSubscriptionUseCase,
   InitCheckoutUseCase,
-  CancelSubscriptionUseCase,
-  ListInvoicesUseCase,
-  HandleWebhookUseCase,
-  GetBillingUsageUseCase,
-  ActivateTrialUseCase,
-  ListPlansUseCase,
   VerifyCheckoutUseCase,
-  ResumeSubscriptionUseCase,
-  SendRenewalRemindersUsecase,
+  HandleWebhookUseCase,
+  ListInvoicesUseCase,
+  ListAdminInvoicesUseCase,
+  GetAdminBillingSummaryUseCase,
 ];
 
 @Module({
-  imports: [InfrastructureModule],
+  imports: [InfrastructureModule, UserBadgeModule],
   providers: [...useCases],
   exports: [...useCases],
 })

@@ -248,16 +248,21 @@ export const configurationFactory = (): EnvironmentConfig => {
   const google: GoogleConfig = {
     client_id: process.env.GOOGLE_CLIENT_ID || "",
     client_secret: process.env.GOOGLE_CLIENT_SECRET || "",
-    callback_url:
-      process.env.GOOGLE_CALLBACK_URL ||
-      "http://localhost:8080/api/v1/auth/google/callback",
+    calendar_callback_url:
+      process.env.GOOGLE_CALENDAR_CALLBACK_URL ||
+      `http://localhost:${app.port}/api/v1/google-calendar/callback`,
+    gmail_callback_url:
+      process.env.GOOGLE_GMAIL_CALLBACK_URL ||
+      `http://localhost:${app.port}/api/v1/google-gmail/callback`,
     calendar_scopes: parseArray(process.env.GOOGLE_CALENDAR_SCOPES, [
       "https://www.googleapis.com/auth/calendar.events",
       "openid",
       "email",
     ]),
     gmail_scopes: parseArray(process.env.GOOGLE_GMAIL_SCOPES, [
-      "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.modify",
+      "openid",
+      "email",
     ]),
     token_encryption_key:
       process.env.GOOGLE_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET || "",
@@ -297,6 +302,8 @@ export const configurationFactory = (): EnvironmentConfig => {
     webhook_url: process.env.FLW_WEBHOOK_URL || "",
     currency: process.env.FLW_CURRENCY || "NGN",
     plans: {
+      starter_monthly: process.env.FLW_PLAN_ID_STARTER_MONTHLY || "",
+      starter_yearly: process.env.FLW_PLAN_ID_STARTER_YEARLY || "",
       pro_monthly: process.env.FLW_PLAN_ID_PRO_MONTHLY || "",
       pro_yearly: process.env.FLW_PLAN_ID_PRO_YEARLY || "",
       enterprise_monthly: process.env.FLW_PLAN_ID_ENTERPRISE_MONTHLY || "",

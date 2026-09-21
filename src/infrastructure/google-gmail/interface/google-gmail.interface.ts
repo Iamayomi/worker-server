@@ -38,11 +38,61 @@ export interface GmailMessageSummary {
   date: string;
   snippet: string;
   labelIds?: string[];
+  hasAttachment?: boolean;
+}
+
+export interface GmailAttachment {
+  filename: string;
+  size: number;
+  mimeType?: string;
+  attachmentId?: string;
 }
 
 export interface GmailMessageDetail extends GmailMessageSummary {
   body: string;
+  htmlBody?: string;
+  cc?: string;
+  attachments?: GmailAttachment[];
   headers?: GmailMessageHeader[];
+}
+
+export interface GetGmailThreadResult {
+  id: string;
+  snippet: string;
+  messages: GmailMessageDetail[];
+}
+
+export interface SendGmailMessageInput {
+  userId: string;
+  to: string;
+  subject: string;
+  body: string;
+  cc?: string;
+  bcc?: string;
+  html?: boolean;
+  threadId?: string;
+  inReplyTo?: string;
+  references?: string;
+}
+
+export interface SendGmailMessageResult {
+  id: string;
+  threadId: string;
+  labelIds?: string[];
+}
+
+export interface ModifyGmailMessageInput {
+  userId: string;
+  messageId: string;
+  addLabelIds?: string[];
+  removeLabelIds?: string[];
+}
+
+export interface GmailAttachmentResult {
+  filename: string;
+  mimeType: string;
+  size: number;
+  data: string;
 }
 
 export interface ListGmailMessagesInput {
@@ -62,10 +112,12 @@ export interface ListGmailMessagesResult {
 interface GmailMessageBody {
   data?: string;
   size?: number;
+  attachmentId?: string;
 }
 
 export interface GmailMessagePart {
   mimeType?: string;
+  filename?: string;
   body?: GmailMessageBody;
   parts?: GmailMessagePart[];
 }
@@ -100,6 +152,14 @@ export interface IGoogleGmailService {
   getAccessToken(userId: string): Promise<string>;
   listMessages(input: ListGmailMessagesInput): Promise<ListGmailMessagesResult>;
   getMessage(userId: string, messageId: string): Promise<GmailMessageDetail>;
+  getThread(userId: string, threadId: string): Promise<GetGmailThreadResult>;
+  sendMessage(input: SendGmailMessageInput): Promise<SendGmailMessageResult>;
+  modifyMessage(input: ModifyGmailMessageInput): Promise<GmailMessageDetail>;
+  getAttachment(
+    userId: string,
+    messageId: string,
+    attachmentId: string,
+  ): Promise<GmailAttachmentResult>;
   listLabels(userId: string): Promise<GmailLabel[]>;
   generateState(userId: string): string;
   verifyState(state: string): string | null;

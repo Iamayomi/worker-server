@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EventName, EmailTemplateName } from "@/common/enums";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { EventBus } from "../event-bus";
 import { NotificationHandler } from "../handlers/notification.handler";
 import { JobAlertBlastEvent } from "../interface/event.interface";

@@ -59,6 +59,8 @@ export class ListConversationsUseCase {
                 createdAt: row.lastMessageAt.toISOString(),
               }
             : null,
+          status: row.status,
+          createdBy: row.createdBy,
           unreadCount: row.unreadCount,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),

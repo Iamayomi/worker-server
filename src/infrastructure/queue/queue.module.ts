@@ -3,17 +3,19 @@ import { BullModule } from "@nestjs/bullmq";
 import { ConfigService } from "@nestjs/config";
 import { EnvironmentConfig } from "@/config";
 import { QueueName } from "@/common";
-import { FileUploadProcessor } from "./file-upload.processor";
-import { InterviewReminderProcessor } from "./interview-reminder.processor";
-import { JobExpiryProcessor } from "./job-expiry.processor";
-import { JobExpiryScheduler } from "./job-expiry.scheduler";
-import { TrialDowngradeProcessor } from "./trial-downgrade.processor";
-import { TrialDowngradeScheduler } from "./trial-downgrade.scheduler";
+import { FileUploadProcessor } from "./processors/file-upload.processor";
+import { InterviewReminderProcessor } from "./processors/interview-reminder.processor";
+import { JobExpiryProcessor } from "./processors/job-expiry.processor";
+import { JobExpiryScheduler } from "./schedulers/job-expiry.scheduler";
 import { QueueService } from "./queue.service";
+import { QueueErrorLoggerService } from "./queue-error-logger.service";
 import { CloudinaryModule } from "../cloudinary/cloudinary.module";
 import { SecurityModule } from "../security/security.module";
-import { SubscriptionReminderProcessor } from "./subscription-reminder.processor";
-import { SubscriptionReminderScheduler } from "./subscription-reminder.scheduler";
+import { EventsModule } from "../events/events.module";
+import { SubscriptionReminderProcessor } from "./processors/subscription-reminder.processor";
+import { SubscriptionReminderScheduler } from "./schedulers/subscription-reminder.scheduler";
+import { TrialDowngradeProcessor } from "./processors/trial-downgrade.processor";
+import { TrialDowngradeScheduler } from "./schedulers/trial-downgrade.scheduler";
 
 @Module({
   imports: [
@@ -26,6 +28,13 @@ import { SubscriptionReminderScheduler } from "./subscription-reminder.scheduler
             url: uri,
             password: cacheConfig?.password,
             db: cacheConfig?.db || 0,
+            ...(uri.startsWith("rediss://")
+              ? {
+                  tls: {
+                    servername: new URL(uri).hostname,
+                  },
+                }
+              : {}),
           },
         };
       },
@@ -59,20 +68,29 @@ import { SubscriptionReminderScheduler } from "./subscription-reminder.scheduler
         backoff: { type: "exponential", delay: 5000 },
       },
     }),
+    BullModule.registerQueue({
+      name: QueueName.ANALYTICS,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+      },
+    }),
     BullModule.registerQueue({ name: QueueName.SUBSCRIPTION_REMINDERS }),
     CloudinaryModule,
     SecurityModule,
+    EventsModule,
   ],
   providers: [
     QueueService,
+    QueueErrorLoggerService,
     FileUploadProcessor,
     InterviewReminderProcessor,
     JobExpiryProcessor,
     JobExpiryScheduler,
-    TrialDowngradeProcessor,
-    TrialDowngradeScheduler,
     SubscriptionReminderProcessor,
     SubscriptionReminderScheduler,
+    TrialDowngradeProcessor,
+    TrialDowngradeScheduler,
   ],
   exports: [QueueService],
 })

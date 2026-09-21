@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { UserRole, AccountType, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { RolesUtil } from "@/common/utils/roles.util";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
@@ -25,7 +25,7 @@ export class InviteTeamMemberUseCase {
     private readonly userRepo: UserRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly rolesUtil: RolesUtil,
-    private readonly planGuard: PlanGuardService,
+    private readonly planGuard: PlanGuardUseCase,
   ) {}
 
   async execute(

@@ -1,8 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { PlanType } from "@/common";
-import { ResponseBuilder } from "@/common/responses";
+import {
+  ResponseBuilder,
+  createPaymentRequiredError,
+} from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { GoogleCalendarAuthUrlData } from "../interface/google-calendar.interface";
 
@@ -10,7 +13,7 @@ import { GoogleCalendarAuthUrlData } from "../interface/google-calendar.interfac
 export class ConnectGoogleCalendarUseCase {
   constructor(
     private readonly googleCalendarService: GoogleCalendarService,
-    private readonly planGuardService: PlanGuardService,
+    private readonly planGuardService: PlanGuardUseCase,
   ) {}
 
   async execute(
@@ -23,11 +26,7 @@ export class ConnectGoogleCalendarUseCase {
         "Google Calendar sync",
       );
       if (gateMessage) {
-        return ResponseBuilder.error({
-          message: gateMessage,
-          code: "PLAN_REQUIRED",
-          statusCode: 402,
-        });
+        return ResponseBuilder.error(createPaymentRequiredError(gateMessage));
       }
 
       const authUrl = this.googleCalendarService.generateAuthUrl(userId);

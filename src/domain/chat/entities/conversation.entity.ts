@@ -1,4 +1,5 @@
 import { ConversationProps } from "../interface/chat.interface";
+import { ConversationStatus } from "@/common";
 
 export class Conversation {
   private constructor(private readonly props: ConversationProps) {}
@@ -16,6 +17,7 @@ export class Conversation {
     const now = new Date();
     return new Conversation({
       ...props,
+      status: props.status ?? ConversationStatus.PENDING,
       last_message_at: null,
       last_message_preview: null,
       created_at: now,
@@ -37,6 +39,15 @@ export class Conversation {
 
   get created_by(): string {
     return this.props.created_by;
+  }
+
+  get status(): ConversationStatus {
+    return this.props.status ?? ConversationStatus.ACCEPTED;
+  }
+
+  setStatus(status: ConversationStatus): void {
+    this.props.status = status;
+    this.props.updated_at = new Date();
   }
 
   get last_message_at(): Date | null | undefined {

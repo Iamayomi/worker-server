@@ -16,9 +16,10 @@
 | Billing use cases (get, checkout, verify, cancel, resume, invoices, usage, webhook, trial, plans) | Done | `domain/billing/use-cases/` (10 use cases, all exported via `BillingModule`) |
 | Flutterwave service + webhook verification | Done | `infrastructure/flutterwave/` (`verif-hash` direct match + HMAC fallback, remote cancel) |
 | Idempotent webhook (receipts ledger, amount/currency guard, lifecycle events) | Done | `domain/billing/use-cases/handle-webhook.usecase.ts`, `webhook_receipts` (`055`) |
-| Trial activation on client register + 6h downgrade scheduler | Done | `activate-trial.usecase.ts`, `infrastructure/queue/trial-downgrade.*` |
+| Trial activation on client register + 6h downgrade scheduler | Done | `activate-trial.usecase.ts`, `infrastructure/queue/processors/trial-downgrade.processor.ts`, `infrastructure/queue/schedulers/trial-downgrade.scheduler.ts` |
 | PlanGuardService (`requirePlan`, `hasPlan`, `getEntitlement`) | Done | `infrastructure/billing/plan-guard.service.ts` |
-| Plan limits (Free / Pro / Enterprise, single source) | Done | `domain/billing/plan-limits.ts` (duplicate `plan-policy.ts` removed) |
+| Plan limits (Free / Starter / Pro / Enterprise, single source) | Done | `domain/billing/plan-limits.ts` (duplicate `plan-policy.ts` removed) |
+| Price book (single NGN price; Flutterwave converts at checkout) | Done | `domain/billing/plan-pricing.ts`, `infrastructure/flutterwave/` |
 | Billing controller (plans, subscription, checkout, verify, cancel, resume, invoices, usage, webhook) | Done | `presentation/billing/billing.controller.ts` |
 
 ### Feature gating (COMPLETE for boolean flags)
@@ -28,25 +29,35 @@
 | Google Meet video interviews | Pro+ | `domain/interview/use-cases/schedule-interview.usecase.ts` |
 | Google Calendar sync | Pro+ | `domain/google-calendar/use-cases/connect-google-calendar.usecase.ts` |
 | Talent search | Pro+ | `domain/talent-profile/use-cases/search-talents.usecase.ts` |
-| Gmail inbox | Enterprise | `plan-limits.ts` flag only — **no integration built** |
+| Gmail inbox | Enterprise | `domain/gmail/use-cases/*` (gated via `requirePlan`) |
 
-### Not enforced at runtime
+### Enforcement notes
 
-- **Job posting count** (`maxActiveJobs`) — flag exists but no middleware blocks creation when at limit.
-- **Recruiter seat count** (`maxRecruiterSeats`) — same: flag defined, no enforcement.
-- **Boost / job alert distribution** — `allowsBoost` / `allowsJobAlertDistribution` flags exist, no credit system.
+- `maxActiveJobs` / `maxRecruiterSeats` are enforced in the job create/update and invite use cases (see Phase 1).
+- `allowsBoost` / `allowsJobAlertDistribution` gate real endpoints (Phase 1/3); there is no credit ledger yet — one-off
+  add-ons are deferred (Phase 4).
 
 ---
 
-## Pricing (Locked — 3 Tiers)
+## Pricing (NGN, 4 Plans)
 
-| Tier | Price | Jobs | Recruiter Seats | Google integrations |
-|------|-------|------|-----------------|---------------------|
+Billing is **NGN-only**. Flutterwave's checkout charges the customer's card in its own currency and converts the NGN
+amount at Flutterwave's rate (settled to you in NGN), so international customers are handled without a separate USD
+price book or rate fetching.
+
+| Tier | NGN | Jobs | Seats | Google integrations |
+|------|-----|------|-------|---------------------|
 | **Free** | ₦0 | 2 | 1 | — |
-| **Pro** | ₦25,000/mo (₦250,000/yr) | 10 | 5 | Meet + Calendar |
-| **Enterprise** | ₦75,000/mo (₦750,000/yr) | Unlimited | Unlimited | Meet + Calendar + Gmail |
+| **Starter** | ₦7,000/mo (₦58,800/yr) | 4 | 2 | — |
+| **Pro** | ₦25,000/mo (₦210,000/yr) | 10 | 5 | Meet + Calendar |
+| **Enterprise** | ₦50,000/mo (₦420,000/yr) | Unlimited | Unlimited | Meet + Calendar + Gmail |
 
-Yearly = 2 months free. See `FLUTTERWAVE_PLANS.md` for Flutterwave dashboard setup.
+Yearly = 30% off. Prices live in `domain/billing/plan-pricing.ts`; limits in `domain/billing/plan-limits.ts`.
+See `FLUTTERWAVE_PLANS.md` for Flutterwave dashboard setup (create one NGN plan set).
+
+> **Why 3 paid plans:** choice paralysis is real — a single-purchaser SMB sees exactly Starter → Pro → Enterprise.
+> A dedicated Growth tier split the difference between Starter and Pro without adding a distinct feature; its closest
+> feature (boost) already lives on Pro. Revisit a Growth tier only if Starter → Pro conversion data shows the jump is blocking.
 
 ---
 
@@ -61,9 +72,9 @@ Quotas are now enforced at the use-case level; the roadmap items below shipped w
 | 1.1 | `maxActiveJobs` checked on publish paths: `CreateJobUseCase` blocks immediate-`PUBLISHED` creates at limit; `UpdateJobUseCase` blocks any transition to `PUBLISHED` (closes the DRAFT→PUBLISHED bypass). Draft creation is always allowed. Refined vs original plan (which blocked all creates). | Done |
 | 1.2 | `maxRecruiterSeats` checked in both `InviteTeamMemberUseCase` and `InviteUserUseCase` (were already enforced — verified, no change needed). | Done (pre-existing) |
 | 1.3 | `allowsBoost` now gates a real feature: `POST /jobs/:id/boost` (Pro+, 30-day pin, boosted jobs sort first in public search) + `DELETE /jobs/:id/boost` (owner unboost, no gate); boost cleared on job close. Migration `059_job_boost.sql` (`is_boosted`, `boosted_until`). `allowsJobAlertDistribution` was already gated in `DistributeJobAlertUseCase` (Pro+). | Done |
-| 1.4 | ~~Add `GET /billing/usage` endpoint~~ — **Done:** `GetBillingUsageUseCase` returns job/seat usage vs limits; frontend still needs progress-bar UI. | Done |
+| 1.4 | ~~Add `GET /billing/usage` endpoint~~ — **Done:** `GetBillingUsageUseCase` returns job/seat usage vs limits (web progress bars shipped in Phase 5). | Done |
 
-**Deliverable:** Free-tier users hit real limits. Pro/Enterprise feel the value of higher quotas. ✅ (Remaining frontend nicety: usage progress bars.)
+**Deliverable:** Free-tier users hit real limits. Pro/Enterprise feel the value of higher quotas. ✅
 
 ---
 
@@ -102,8 +113,8 @@ The backend module already existed but the **web client was calling routes the s
 ### Phase 4 — Credit-based add-ons (DEFERRED)
 
 Planned one-off purchases on top of subscription tiers. This is intentionally
-not implemented yet; the startup launch will focus on the core Free, Pro and
-Enterprise subscriptions first.
+not implemented yet; the startup launch will focus on the core Free, Starter,
+Pro and Enterprise subscriptions first.
 
 | Add-on | Planned price | Status |
 |--------|---------------|--------|

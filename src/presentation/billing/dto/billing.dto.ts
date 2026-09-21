@@ -1,9 +1,9 @@
-import { IsEnum, IsOptional, IsString, IsIn } from "class-validator";
-import { PlanType, BillingInterval, Currency } from "@/common";
+import { IsEnum, IsOptional, IsString } from "class-validator";
+import { PlanType, BillingInterval } from "@/common";
 
 export class InitCheckoutDto {
   @IsEnum(PlanType, {
-    message: "plan must be one of: free, pro, enterprise",
+    message: "plan must be one of: free, starter, pro, enterprise",
   })
   plan!: PlanType;
 
@@ -12,12 +12,6 @@ export class InitCheckoutDto {
     message: "interval must be one of: monthly, yearly",
   })
   interval: BillingInterval = BillingInterval.MONTHLY;
-
-  @IsOptional()
-  @IsIn(Object.values(Currency), {
-    message: "currency is invalid",
-  })
-  currency?: string;
 }
 
 export class ListInvoicesQueryDto {

@@ -19,7 +19,7 @@ import { SeedModule } from "./seed/seed.module";
 import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
 import { GoogleGmailModule } from "./google-gmail/google-gmail.module";
 import { GoogleOauthModule } from "./google-oauth/google-oauth.module";
-import { BillingInfraModule } from "./billing/billing-infra.module";
+import { FlutterwaveModule } from "./flutterwave/flutterwave.module";
 
 @Module({
   imports: [
@@ -41,7 +41,7 @@ import { BillingInfraModule } from "./billing/billing-infra.module";
     GoogleOauthModule,
     GoogleCalendarModule,
     GoogleGmailModule,
-    BillingInfraModule,
+    FlutterwaveModule,
     ResendModule,
     QueueModule,
   ],
@@ -69,7 +69,7 @@ import { BillingInfraModule } from "./billing/billing-infra.module";
     GoogleOauthModule,
     GoogleCalendarModule,
     GoogleGmailModule,
-    BillingInfraModule,
+    FlutterwaveModule,
     ResendModule,
     QueueModule,
     SeedModule,

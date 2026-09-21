@@ -183,7 +183,8 @@ export interface SeedingConfig {
 export interface GoogleConfig {
   client_id: string;
   client_secret: string;
-  callback_url: string;
+  calendar_callback_url: string;
+  gmail_callback_url: string;
   calendar_scopes: string[];
   gmail_scopes: string[];
   token_encryption_key: string;
@@ -218,6 +219,8 @@ export interface FlutterwaveConfig {
   webhook_url: string;
   currency: string;
   plans: {
+    starter_monthly: string;
+    starter_yearly: string;
     pro_monthly: string;
     pro_yearly: string;
     enterprise_monthly: string;

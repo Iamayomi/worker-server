@@ -12,7 +12,6 @@ import { IApiResponse } from "@/common/interface/response.interface";
 import { UpdateTalentProfileDto } from "@/presentation/talent-profile/dto/talent-profile.dto";
 import { TalentProfileData } from "../interface/talent-profile.interface";
 import type { TalentProfileProps } from "../interface/talent-profile.interface";
-import { NotifySavedSearchMatchUsecase } from "./notify-saved-search-match.usecase";
 
 /**
  * UpdateTalentProfileUseCase
@@ -27,7 +26,6 @@ export class UpdateTalentProfileUseCase {
   constructor(
     private readonly userRepo: UserRepository,
     private readonly talentProfileRepo: TalentProfileRepository,
-    private readonly notifySavedSearchMatchUsecase: NotifySavedSearchMatchUsecase,
   ) {}
 
   async execute(
@@ -89,10 +87,6 @@ export class UpdateTalentProfileUseCase {
       const updated = await this.talentProfileRepo.save(profile.update(patch));
 
       this.logger.info("Talent profile updated", { userId });
-
-      // Phase 3 (3.4): alert employers whose saved searches match. Never
-      // blocks the write.
-      void this.notifySavedSearchMatchUsecase.execute(updated);
 
       return ResponseBuilder.success(
         updated.toJSON(),

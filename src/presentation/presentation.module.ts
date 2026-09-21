@@ -27,9 +27,13 @@ import { InterviewController } from "./interview/interview.controller";
 import { GoogleCalendarController } from "./google-calendar/google-calendar.controller";
 import { GmailController } from "./gmail/gmail.controller";
 import { BillingController } from "./billing/billing.controller";
+import { AdminBillingController } from "./billing/admin-billing.controller";
 import { JobAlertsController } from "./job-alerts/job-alerts.controller";
 import { JobRiskController } from "./job-risk/job-risk.controller";
 import { EmailTemplateController } from "./email-template/email-template.controller";
+import { DocumentVerificationController } from "./user-document/document-verification.controller";
+import { AdminDocumentVerificationController } from "./user-document/admin-document-verification.controller";
+import { UserBadgeController } from "./user-badge/user-badge.controller";
 
 @Module({
   imports: [InfrastructureModule, DomainModule, ChatGatewayModule],
@@ -59,9 +63,14 @@ import { EmailTemplateController } from "./email-template/email-template.control
     GoogleCalendarController,
     GmailController,
     BillingController,
+    AdminBillingController,
     JobAlertsController,
     JobRiskController,
     EmailTemplateController,
+    UploadController,
+    DocumentVerificationController,
+    AdminDocumentVerificationController,
+    UserBadgeController,
   ],
 })
 export class PresentationModule {}

@@ -5,29 +5,13 @@ import { TalentProfile } from "./talent-profile.entity";
 import { TalentProfile as DomainTalentProfile } from "@/domain/talent-profile/entities/talent-profile.entity";
 import { Job as DomainJob } from "@/domain/jobs/entities/job.entity";
 import { TypeOrmBaseRepository } from "../base";
-import { ProfileVisibility, EmploymentType, WorkPreference } from "@/common";
+import { ProfileVisibility } from "@/common";
+import { Collections, BadgeStatus, BadgeTier } from "@/common";
+import { UserBadge } from "../user-badge/user-badge.entity";
 
 export interface JobAlertTarget {
   userId: string;
   email: string;
-}
-
-export interface TalentSearchOptions {
-  query?: string;
-  skills?: string[];
-  country?: string;
-  employmentType?: EmploymentType;
-  workPreference?: WorkPreference;
-  minYearsExperience?: number;
-  maxYearsExperience?: number;
-  minSalary?: number;
-  maxSalary?: number;
-  availableBefore?: string;
-  openToWorkOnly?: boolean;
-  verifiedOnly?: boolean;
-  sort?: "newest" | "experience" | "recently_active";
-  page: number;
-  limit: number;
 }
 
 @Injectable()
@@ -76,6 +60,13 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     return entity ? this.toDomain(entity) : null;
   }
 
+  async findByIdDomain(id: string): Promise<DomainTalentProfile | null> {
+    const entity = await this.talentProfileRepository.findOne({
+      where: { id },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
   async findByUserIds(userIds: string[]): Promise<DomainTalentProfile[]> {
     if (userIds.length === 0) return [];
     const entities = await this.talentProfileRepository.find({
@@ -95,124 +86,38 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     query: string,
     limit: number,
   ): Promise<DomainTalentProfile[]> {
-    const entities = await this.talentProfileRepository
+    const { entities, raw } = await this.talentProfileRepository
       .createQueryBuilder("tp")
+      .leftJoin(
+        Collections.USER_BADGES,
+        "ub",
+        "ub.user_id = tp.user_id AND ub.status = :badgeStatus AND ub.expires_at > NOW()",
+        { badgeStatus: BadgeStatus.ACTIVE },
+      )
+      .addSelect('ub.tier AS "badgeTier"')
+      .addSelect('ub.expires_at AS "badgeExpiresAt"')
       .where("tp.first_name ILIKE :q", { q: `%${query}%` })
       .orWhere("tp.last_name ILIKE :q", { q: `%${query}%` })
       .andWhere("tp.visibility = :visibility", {
         visibility: ProfileVisibility.PUBLIC,
       })
-      .orderBy("tp.created_at", "DESC")
-      .limit(limit)
-      .getMany();
-    return entities.map(entity => this.toDomain(entity));
-  }
-
-  async searchTalents(options: TalentSearchOptions): Promise<{
-    items: DomainTalentProfile[];
-    total: number;
-  }> {
-    const qb = this.talentProfileRepository
-      .createQueryBuilder("tp")
-      .where("tp.visibility = :visibility", {
-        visibility: ProfileVisibility.PUBLIC,
-      });
-
-    if (options.query) {
-      const search = `%${options.query}%`;
-      qb.andWhere(
-        `(
-          tp.first_name ILIKE :search OR
-          tp.last_name ILIKE :search OR
-          tp.professional_title ILIKE :search OR
-          tp.bio ILIKE :search
-        )`,
-        { search },
-      );
-    }
-
-    if (options.skills?.length) {
-      qb.andWhere("tp.skills && :skills", { skills: options.skills });
-    }
-
-    if (options.country) {
-      qb.andWhere("tp.country ILIKE :country", {
-        country: `%${options.country}%`,
-      });
-    }
-
-    if (options.employmentType) {
-      qb.andWhere("tp.employment_type = :employmentType", {
-        employmentType: options.employmentType,
-      });
-    }
-
-    if (options.workPreference) {
-      qb.andWhere("tp.work_preference = :workPreference", {
-        workPreference: options.workPreference,
-      });
-    }
-
-    if (options.minYearsExperience != null) {
-      qb.andWhere("tp.years_of_experience >= :minYears", {
-        minYears: options.minYearsExperience,
-      });
-    }
-
-    if (options.maxYearsExperience != null) {
-      qb.andWhere("tp.years_of_experience <= :maxYears", {
-        maxYears: options.maxYearsExperience,
-      });
-    }
-
-    // Salary overlap: keep profiles whose expectations intersect the
-    // employer's budget. Profiles without expectations always match.
-    if (options.minSalary != null) {
-      qb.andWhere("(tp.salary_max IS NULL OR tp.salary_max >= :minSalary)", {
-        minSalary: options.minSalary,
-      });
-    }
-
-    if (options.maxSalary != null) {
-      qb.andWhere("(tp.salary_min IS NULL OR tp.salary_min <= :maxSalary)", {
-        maxSalary: options.maxSalary,
-      });
-    }
-
-    if (options.availableBefore) {
-      qb.andWhere(
-        "(tp.availability_date IS NULL OR tp.availability_date <= :availableBefore)",
-        { availableBefore: options.availableBefore },
-      );
-    }
-
-    if (options.openToWorkOnly) {
-      qb.andWhere("tp.open_to_work = TRUE");
-    }
-
-    if (options.verifiedOnly) {
-      qb.innerJoin(
-        "users",
-        "verified_user",
-        "verified_user.id = tp.user_id AND verified_user.email_verified = TRUE AND verified_user.deleted_at IS NULL",
-      );
-    }
-
-    const sort = options.sort ?? "newest";
-    const orderQb =
-      sort === "experience"
-        ? qb.orderBy("tp.years_of_experience", "DESC", "NULLS LAST")
-        : sort === "recently_active"
-          ? qb.orderBy("tp.last_active_at", "DESC", "NULLS LAST")
-          : qb.orderBy("tp.created_at", "DESC");
-
-    const [entities, total] = await orderQb
+      .orderBy("CASE WHEN ub.tier IS NOT NULL THEN 0 ELSE 1 END", "ASC")
       .addOrderBy("tp.created_at", "DESC")
-      .skip((options.page - 1) * options.limit)
-      .take(options.limit)
-      .getManyAndCount();
+      .limit(limit)
+      .getRawAndEntities();
 
-    return { items: entities.map(entity => this.toDomain(entity)), total };
+    return entities.map((entity, index) => {
+      let profile = this.toDomain(entity);
+      const badgeTier = raw[index]?.badgeTier as BadgeTier | undefined;
+      const badgeExpiresAt = raw[index]?.badgeExpiresAt as Date | null;
+      if (badgeTier) {
+        profile = profile.withBadge(
+          badgeTier,
+          badgeExpiresAt ? new Date(badgeExpiresAt) : null,
+        );
+      }
+      return profile;
+    });
   }
 
   /**
@@ -257,6 +162,97 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
       userId: row.userId ?? row.user_id,
       email: row.email,
     }));
+  }
+
+  /**
+   * Rule-based SQL shortlist of public talent profiles that broadly match a
+   * job: open to work, verified email, public visibility, plus optional skill,
+   * work-preference, employment-type and salary-overlap predicates.
+   *
+   * Includes badge boost: active verified badges (Blue/Gold) get ranking priority.
+   */
+  async findMatchCandidates(
+    job: DomainJob,
+    options?: {
+      excludeProfileIds?: string[];
+      limit?: number;
+    },
+  ): Promise<DomainTalentProfile[]> {
+    const props = job.snapshot();
+
+    const qb = this.talentProfileRepository
+      .createQueryBuilder("tp")
+      .innerJoin("users", "u", "u.id = tp.user_id")
+      .leftJoin(
+        Collections.USER_BADGES,
+        "ub",
+        "ub.user_id = u.id AND ub.status = :badgeStatus AND ub.expires_at > NOW()",
+        { badgeStatus: BadgeStatus.ACTIVE },
+      )
+      .where("tp.visibility = :visibility", {
+        visibility: ProfileVisibility.PUBLIC,
+      })
+      .andWhere("tp.open_to_work = TRUE")
+      .andWhere("u.deleted_at IS NULL")
+      .andWhere("u.email_verified = TRUE");
+
+    if (props.skills_required?.length) {
+      qb.andWhere("tp.skills && :skills", { skills: props.skills_required });
+    }
+
+    if (props.work_preference) {
+      qb.andWhere("tp.work_preference = :workPreference", {
+        workPreference: props.work_preference,
+      });
+    }
+
+    if (props.employment_type) {
+      qb.andWhere("tp.employment_type = :employmentType", {
+        employmentType: props.employment_type,
+      });
+    }
+
+    if (props.salary_min != null) {
+      qb.andWhere("(tp.salary_max IS NULL OR tp.salary_max >= :minSalary)", {
+        minSalary: props.salary_min,
+      });
+    }
+
+    if (props.salary_max != null) {
+      qb.andWhere("(tp.salary_min IS NULL OR tp.salary_min <= :maxSalary)", {
+        maxSalary: props.salary_max,
+      });
+    }
+
+    const exclude = options?.excludeProfileIds?.filter(Boolean) ?? [];
+    if (exclude.length > 0) {
+      qb.andWhere("tp.id NOT IN (:...exclude)", { exclude });
+    }
+
+    const { entities, raw } = await qb
+      .addSelect('ub.tier AS "badgeTier"')
+      .addSelect('ub.expires_at AS "badgeExpiresAt"')
+      .orderBy(
+        "CASE WHEN ub.tier IS NOT NULL THEN 0 ELSE 1 END",
+        "ASC",
+      )
+      .addOrderBy("tp.created_at", "DESC")
+      .addOrderBy("tp.last_active_at", "DESC")
+      .limit(options?.limit ?? 20)
+      .getRawAndEntities();
+
+    return entities.map((entity, index) => {
+      let profile = this.toDomain(entity);
+      const badgeTier = raw[index]?.badgeTier as BadgeTier | undefined;
+      const badgeExpiresAt = raw[index]?.badgeExpiresAt as Date | null;
+      if (badgeTier) {
+        profile = profile.withBadge(
+          badgeTier,
+          badgeExpiresAt ? new Date(badgeExpiresAt) : null,
+        );
+      }
+      return profile;
+    });
   }
 
   async save(profile: DomainTalentProfile): Promise<DomainTalentProfile> {

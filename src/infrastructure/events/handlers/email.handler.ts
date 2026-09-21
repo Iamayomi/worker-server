@@ -337,4 +337,32 @@ export class EmailHandler {
       },
     });
   }
+
+  async sendSubscriptionRenewalReminderEmail(
+    email: string,
+    opts: {
+      name?: string;
+      plan?: string;
+      renewalDate?: string;
+      manageUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending subscription renewal reminder email", {
+      email,
+      plan: opts.plan,
+    });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "subscription-renewal-reminder",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        plan: opts.plan,
+        renewalDate: opts.renewalDate,
+        manageUrl: opts.manageUrl,
+        appName: "Worker Server",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
 }

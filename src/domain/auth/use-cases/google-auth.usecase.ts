@@ -88,13 +88,9 @@ export class GoogleAuthUseCase {
         device_info: device_info || "google-oauth",
         ip_address: ip_address || "unknown",
         refresh_token: tokens.refresh_token,
+        access_jti: tokens.access_jti,
+        refresh_jti: tokens.refresh_jti,
       });
-
-      await this.sessionService.mapTokenToSession(
-        session.session_id,
-        tokens.access_jti,
-        tokens.expires_in,
-      );
 
       // Detect new device
       const currentDeviceInfo = device_info || "google-oauth";

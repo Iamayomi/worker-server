@@ -6,7 +6,7 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { InterviewViewService } from "../policies/interview.policy";
 import {
   ResponseBuilder,

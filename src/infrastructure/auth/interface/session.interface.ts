@@ -15,5 +15,7 @@ export interface CreateSessionRequest {
   device_info: string;
   ip_address: string;
   refresh_token?: string;
+  access_jti?: string;
+  refresh_jti?: string;
   ttl_seconds?: number;
 }

@@ -4,11 +4,19 @@ import { InvoiceRepository } from "@/infrastructure/database/billing/invoice.rep
 import { WebhookReceiptRepository } from "@/infrastructure/database/billing/webhook-receipt.repository";
 import { FlutterwaveService } from "@/infrastructure/flutterwave/flutterwave.service";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { BillingInterval, InvoiceStatus, SubscriptionStatus } from "@/common";
-import { Subscription } from "../entities/subscription.entity";
+import {
+  BillingInterval,
+  InvoiceStatus,
+  PlanType,
+  SubscriptionStatus,
+} from "@/common";
+import { Subscription } from "@/domain/subscription/entities/subscription.entity";
 import { Invoice } from "../entities/invoice.entity";
 import { ReferralRepository } from "@/infrastructure/database/referral/referral.repository";
 import { ReferralStatus } from "@/common";
+import { FinalizeBadgePaymentUseCase } from "@/domain/user-badge/use-cases/finalize-badge-payment.usecase";
+import { FailBadgePaymentUseCase } from "@/domain/user-badge/use-cases/fail-badge-payment.usecase";
+import { BADGE_PREFIX } from "@/domain/user-badge/policies/badge.policy";
 import {
   HandleWebhookInput,
   HandleWebhookResult,
@@ -46,6 +54,8 @@ export class HandleWebhookUseCase {
     private readonly receiptRepo: WebhookReceiptRepository,
     private readonly flutterwaveService: FlutterwaveService,
     private readonly referralRepo: ReferralRepository,
+    private readonly finalizeBadgePayment: FinalizeBadgePaymentUseCase,
+    private readonly failBadgePayment: FailBadgePaymentUseCase,
   ) {}
 
   async execute(input: HandleWebhookInput): Promise<HandleWebhookResult> {
@@ -149,7 +159,18 @@ export class HandleWebhookUseCase {
         return;
       }
 
+      // Badge checkouts are one-time payments; route them to the badge
+      // finalizer instead of the subscription activator.
+      if (txRef.startsWith(BADGE_PREFIX)) {
+        await this.finalizeBadgePayment.execute({
+          txRef,
+          payment: verification,
+        });
+        return;
+      }
+
       const sub = await this.subscriptionRepo.findByTxRef(txRef);
+      const invoice = txRef ? await this.invoiceRepo.findByTxRef(txRef) : null;
       if (sub && sub.id) {
         // Amount/currency guard: never activate an underpaid charge.
         if (
@@ -179,12 +200,20 @@ export class HandleWebhookUseCase {
           return;
         }
 
+        const invoicePlan = invoice?.snapshot().plan;
+        const targetPlan =
+          invoicePlan &&
+          (Object.values(PlanType) as string[]).includes(invoicePlan)
+            ? (invoicePlan as PlanType)
+            : sub.plan;
+
         const now = new Date();
         const periodDays = sub.interval === BillingInterval.YEARLY ? 365 : 30;
         await this.subscriptionRepo.updateFromPersistence(
           sub.id,
           Subscription.create({
             ...sub.snapshot(),
+            plan: targetPlan,
             status: SubscriptionStatus.ACTIVE,
             cancel_at_period_end: false,
             cancelled_at: null,
@@ -203,7 +232,6 @@ export class HandleWebhookUseCase {
         );
       }
 
-      const invoice = txRef ? await this.invoiceRepo.findByTxRef(txRef) : null;
       if (invoice && invoice.id) {
         await this.invoiceRepo.updateStatus(
           invoice.id,
@@ -216,11 +244,20 @@ export class HandleWebhookUseCase {
 
     if (eventStatus === "failed" || eventStatus === "cancelled") {
       if (txRef) {
+        if (txRef.startsWith(BADGE_PREFIX)) {
+          await this.failBadgePayment.execute(txRef);
+          return;
+        }
         await this.markInvoiceFailed(txRef);
         // A failed checkout must not leave a phantom TRIALING subscription
         // that grants paid entitlements.
         const sub = await this.subscriptionRepo.findByTxRef(txRef);
-        if (sub && sub.id && sub.status === SubscriptionStatus.TRIALING) {
+        if (
+          sub &&
+          sub.id &&
+          (sub.status === SubscriptionStatus.TRIALING ||
+            sub.status === SubscriptionStatus.PENDING)
+        ) {
           await this.subscriptionRepo.updateFromPersistence(
             sub.id,
             Subscription.create({
@@ -239,7 +276,8 @@ export class HandleWebhookUseCase {
     paidAmount: number | undefined,
   ): Promise<void> {
     if (!referredUserId || !paidAmount || paidAmount <= 0) return;
-    const referral = await this.referralRepo.findByReferredUserId(referredUserId);
+    const referral =
+      await this.referralRepo.findByReferredUserId(referredUserId);
     if (!referral || referral.status === ReferralStatus.COMPLETED) return;
     await this.referralRepo.updateById(referral.id, {
       status: ReferralStatus.COMPLETED,

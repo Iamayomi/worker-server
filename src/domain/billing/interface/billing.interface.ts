@@ -1,47 +1,4 @@
-import { PlanType, SubscriptionStatus, BillingInterval } from "@/common";
-
-/**
- * Feature limits available to a given plan. This is the contract both the
- * frontend and plan-guards depend on.
- */
-export interface PlanLimits {
-  maxActiveJobs: number;
-  maxRecruiterSeats: number;
-  allowsBoost: boolean;
-  allowsJobAlertDistribution: boolean;
-  allowsGoogleMeet: boolean;
-  allowsGoogleCalendar: boolean;
-  allowsGmailInbox: boolean;
-  allowsTalentOutreach: boolean;
-  maxMonthlyOutreach: number;
-  pricePerMonthNgn: number;
-}
-
-/**
- * A user's active subscription (or null when on the free plan).
- */
-export interface SubscriptionData {
-  id: string;
-  plan: PlanType;
-  status: SubscriptionStatus;
-  amount: number | null;
-  currency: string;
-  nextDueDate: Date | null;
-  trialEndsAt: Date | null;
-  cancelAtPeriodEnd: boolean;
-  cancelledAt: Date | null;
-  createdAt?: Date;
-  updatedAt?: Date;
-}
-
-/**
- * Aggregated billing status returned by GET /billing.
- */
-export interface SubscriptionResponse {
-  subscription: SubscriptionData | null;
-  effectivePlan: PlanType;
-  limits: PlanLimits;
-}
+import { PlanType, BillingInterval } from "@/common";
 
 /**
  * Result of initializing a Flutterwave payment plan subscription.
@@ -106,7 +63,6 @@ export interface InitCheckoutInput {
   userId: string;
   plan: PlanType;
   interval: BillingInterval;
-  currency?: string;
 }
 
 export interface PlanDefinition {
@@ -114,33 +70,6 @@ export interface PlanDefinition {
   interval: BillingInterval;
   planId: string | undefined;
   amount: number;
-  description: string;
-}
-
-export interface QuotaUsage {
-  current: number;
-  max: number;
-  unlimited: boolean;
-}
-
-export interface BillingUsageData {
-  effectivePlan: PlanType;
-  jobPostings: QuotaUsage;
-  recruiterSeats: QuotaUsage;
-}
-
-export interface PlanPrice {
-  amount: number;
   currency: string;
-}
-
-export interface PlanInfo {
-  plan: PlanType;
-  limits: PlanLimits;
-  monthly: PlanPrice;
-  yearly: PlanPrice;
-}
-
-export interface ListPlansData {
-  plans: PlanInfo[];
+  description: string;
 }

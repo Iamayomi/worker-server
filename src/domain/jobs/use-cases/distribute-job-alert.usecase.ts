@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { PlanType, JobStatus } from "@/common";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { UsageLimitService } from "@/infrastructure/cache/usage-limit.service";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
@@ -37,7 +37,7 @@ export class DistributeJobAlertUseCase {
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly jobRepo: JobRepository,
     private readonly talentProfileRepo: TalentProfileRepository,
-    private readonly planGuard: PlanGuardService,
+    private readonly planGuard: PlanGuardUseCase,
     private readonly usageLimitService: UsageLimitService,
     private readonly jobAlertPublisher: JobAlertPublisher,
   ) {}

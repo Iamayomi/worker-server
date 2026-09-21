@@ -109,6 +109,7 @@ export class MessageRepository extends TypeOrmBaseRepository<Message> {
         'm.attachment_type AS "attachmentType"',
         'm.created_at AS "createdAt"',
         "COALESCE(NULLIF(sc.company_name, ''), NULLIF(st.first_name || ' ' || st.last_name, ' '), su.email) AS \"senderName\"",
+        "su.email AS \"senderEmail\"",
       ])
       .getRawOne<MessageData>();
 

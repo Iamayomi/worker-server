@@ -2,34 +2,11 @@ import { Entity, Column, Index, ManyToOne, JoinColumn } from "typeorm";
 import { Collections } from "@/common";
 import { BaseEntity } from "../base";
 import { User } from "../user/user.entity";
-
-export enum NotificationType {
-  EMAIL = "email",
-  IN_APP = "in_app",
-  PUSH = "push",
-}
-
-export enum NotificationStatus {
-  PENDING = "pending",
-  SENT = "sent",
-  DELIVERED = "delivered",
-  FAILED = "failed",
-  READ = "read",
-}
-
-export enum NotificationCategory {
-  AUTH = "auth",
-  SYSTEM = "system",
-  JOB = "job",
-  APPLICATION = "application",
-  OFFER = "offer",
-  CHAT = "chat",
-  FOLLOW = "follow",
-  INTERVIEW = "interview",
-  BILLING = "billing",
-  OUTREACH = "outreach",
-  TALENT = "talent",
-}
+import {
+  NotificationType,
+  NotificationStatus,
+  NotificationCategory,
+} from "@/common";
 
 @Entity(Collections.NOTIFICATIONS)
 @Index(["user_id", "status"])
@@ -43,6 +20,10 @@ export class Notification extends BaseEntity {
   @ManyToOne(() => User, { onDelete: "CASCADE" })
   @JoinColumn({ name: "user_id" })
   user: User;
+
+  @Column({ type: "uuid", nullable: true })
+  @Index()
+  sender_id: string | null;
 
   @Column({ type: "enum", enum: NotificationType })
   type: NotificationType;

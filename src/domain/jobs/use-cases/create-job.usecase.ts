@@ -11,7 +11,7 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { Job } from "../entities/job.entity";
 import {
   ResponseBuilder,
@@ -28,8 +28,8 @@ import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { JobStatus } from "@/common";
-import { JobAlertMatcher } from "@/domain/job-alerts/job-alert-matcher.service";
-import { JobRiskEngine } from "@/domain/job-risk/job-risk-engine.service";
+import { JobAlertPolicy } from "@/domain/job-alerts/policies/job-alert-policy";
+import { JobRiskPolicy } from "@/domain/job-risk/policies/job-risk-policy";
 
 export interface CreateJobInput extends CreateJobDto {
   userId?: string;
@@ -54,9 +54,9 @@ export class CreateJobUseCase {
     private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
-    private readonly planGuard: PlanGuardService,
-    private readonly jobAlertMatcher: JobAlertMatcher,
-    private readonly jobRiskEngine: JobRiskEngine,
+    private readonly planGuard: PlanGuardUseCase,
+    private readonly jobAlertPolicy: JobAlertPolicy,
+    private readonly jobRiskPolicy: JobRiskPolicy,
   ) {}
 
   async execute(data: CreateJobInput): Promise<IApiResponse<CreateJobData>> {
@@ -262,11 +262,11 @@ export class CreateJobUseCase {
 
       if (props.status === JobStatus.PUBLISHED) {
         const domainJob = this.jobRepo.toDomain(saved);
-        void this.jobAlertMatcher.matchJob(domainJob);
+        void this.jobAlertPolicy.matchJob(domainJob);
         const clientProfile =
           await this.clientProfileRepo.findByIdDomain(clientProfileId);
         if (clientProfile) {
-          void this.jobRiskEngine.assessJob(domainJob, clientProfile);
+          void this.jobRiskPolicy.assessJob(domainJob, clientProfile);
         }
       }
 

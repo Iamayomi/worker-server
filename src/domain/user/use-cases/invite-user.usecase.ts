@@ -3,7 +3,7 @@ import { OtpType, AccountType, UserRole, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { RolesUtil } from "@/common/utils/roles.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
@@ -33,7 +33,7 @@ export class InviteUserUseCase {
     private readonly authPublisher: AuthEventPublisher,
     private readonly userPolicy: UserPolicy,
     private readonly rolesUtil: RolesUtil,
-    private readonly planGuard: PlanGuardService,
+    private readonly planGuard: PlanGuardUseCase,
   ) {}
 
   async execute(

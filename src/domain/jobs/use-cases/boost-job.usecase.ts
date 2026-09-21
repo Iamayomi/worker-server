@@ -3,7 +3,7 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { JobStatus } from "@/common";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
-import { PlanGuardService } from "@/infrastructure/billing/plan-guard.service";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -28,7 +28,7 @@ export class BoostJobUseCase {
   constructor(
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly jobRepo: JobRepository,
-    private readonly planGuard: PlanGuardService,
+    private readonly planGuard: PlanGuardUseCase,
   ) {}
 
   async execute(data: {

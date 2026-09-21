@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { GoogleGmailService } from "@/infrastructure/google-gmail/google-gmail.service";
-import { ResponseBuilder } from "@/common/responses";
+import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import {
   GmailCallbackInput,
@@ -22,11 +22,9 @@ export class CallbackGoogleGmailUseCase {
     try {
       const userId = this.googleGmailService.verifyState(data.state);
       if (!userId) {
-        return ResponseBuilder.error({
-          message: "Invalid Gmail OAuth state",
-          code: "INVALID_STATE",
-          statusCode: 400,
-        });
+        return ResponseBuilder.error(
+          createBadRequestError("Invalid Gmail OAuth state"),
+        );
       }
 
       const tokens = await this.googleGmailService.exchangeCode(data.code);

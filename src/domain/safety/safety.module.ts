@@ -1,28 +1,5 @@
 import { Module } from "@nestjs/common";
-import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
-import {
-  UserReport,
-  UserBlock,
-  UserReportRepository,
-  UserBlockRepository,
-} from "@/infrastructure/database/safety";
-import { AuditLog, AuditLogRepository } from "@/infrastructure/database/audit";
-import {
-  ContentReport,
-  ContentReportRepository,
-} from "@/infrastructure/database/content-report";
-import {
-  AccountLink,
-  AccountLinkRepository,
-} from "@/infrastructure/database/account-link";
-import {
-  FraudSignal,
-  FraudSignalRepository,
-} from "@/infrastructure/database/fraud-signal";
-import { ArticleRepository } from "@/infrastructure/database/content/article.repository";
-import { PageRepository } from "@/infrastructure/database/content/page.repository";
-import { MessageRepository } from "@/infrastructure/database/chat/message.repository";
 import { CreateReportUseCase } from "./use-cases/create-report.usecase";
 import { ListReportsUseCase } from "./use-cases/list-reports.usecase";
 import { ReviewReportUseCase } from "./use-cases/review-report.usecase";
@@ -43,6 +20,7 @@ import { RecordFraudSignalUseCase } from "./use-cases/record-fraud-signal.usecas
 import { ListFraudSignalsUseCase } from "./use-cases/list-fraud-signals.usecase";
 import { ReviewFraudSignalUseCase } from "./use-cases/review-fraud-signal.usecase";
 import { GetFraudRiskScoreUseCase } from "./use-cases/get-fraud-risk-score.usecase";
+import { ScanMessageUseCase } from "./use-cases/scan-message.usecase";
 
 const useCases = [
   CreateReportUseCase,
@@ -65,43 +43,12 @@ const useCases = [
   ListFraudSignalsUseCase,
   ReviewFraudSignalUseCase,
   GetFraudRiskScoreUseCase,
+  ScanMessageUseCase,
 ];
 
 @Module({
-  imports: [
-    InfrastructureModule,
-    TypeOrmModule.forFeature([
-      UserReport,
-      UserBlock,
-      AuditLog,
-      ContentReport,
-      AccountLink,
-      FraudSignal,
-    ]),
-  ],
-  providers: [
-    ...useCases,
-    UserReportRepository,
-    UserBlockRepository,
-    AuditLogRepository,
-    ContentReportRepository,
-    AccountLinkRepository,
-    FraudSignalRepository,
-    ArticleRepository,
-    PageRepository,
-    MessageRepository,
-  ],
-  exports: [
-    ...useCases,
-    UserReportRepository,
-    UserBlockRepository,
-    AuditLogRepository,
-    ContentReportRepository,
-    AccountLinkRepository,
-    FraudSignalRepository,
-    ArticleRepository,
-    PageRepository,
-    MessageRepository,
-  ],
+  imports: [InfrastructureModule],
+  providers: [...useCases],
+  exports: [...useCases],
 })
 export class SafetyModule {}

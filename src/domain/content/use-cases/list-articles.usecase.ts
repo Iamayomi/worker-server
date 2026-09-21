@@ -49,7 +49,7 @@ export class ListArticlesUseCase {
 
       return ResponseBuilder.success(
         {
-          articles: items.map(row => this.articleRepo.toData(row)),
+          posts: items.map(row => this.articleRepo.toData(row)),
           pagination: buildPaginationMeta(total, page, limit),
         },
         "Articles retrieved successfully",

@@ -5,6 +5,7 @@ import { Invoice as InvoiceEntity } from "./invoice.entity";
 import { Invoice as DomainInvoice } from "@/domain/billing/entities/invoice.entity";
 import { TypeOrmBaseRepository } from "../base";
 import { InvoiceStatus } from "@/common";
+import type { AdminInvoiceListItemData } from "@/domain/billing/interface/admin-billing.interface";
 
 @Injectable()
 export class InvoiceRepository extends TypeOrmBaseRepository<InvoiceEntity> {
@@ -13,6 +14,123 @@ export class InvoiceRepository extends TypeOrmBaseRepository<InvoiceEntity> {
     private readonly invoiceRepository: Repository<InvoiceEntity>,
   ) {
     super(invoiceRepository);
+  }
+
+  async findAdminSummary(days: number): Promise<{
+    total: number;
+    paid: number;
+    pending: number;
+    failed: number;
+    totalRevenue: number;
+    revenueByMonth: Array<{ month: string; value: number }>;
+  }> {
+    const row = await this.invoiceRepository
+      .createQueryBuilder("i")
+      .select("COUNT(i.id)", "total")
+      .addSelect("SUM(CASE WHEN i.status = :paid THEN 1 ELSE 0 END)", "paid")
+      .addSelect(
+        "SUM(CASE WHEN i.status = :pending THEN 1 ELSE 0 END)",
+        "pending",
+      )
+      .addSelect(
+        "SUM(CASE WHEN i.status = :failed THEN 1 ELSE 0 END)",
+        "failed",
+      )
+      .addSelect(
+        "COALESCE(SUM(CASE WHEN i.status = :paid THEN i.amount ELSE 0 END), 0)",
+        "totalRevenue",
+      )
+      .setParameters({
+        paid: InvoiceStatus.PAID,
+        pending: InvoiceStatus.PENDING,
+        failed: InvoiceStatus.FAILED,
+      })
+      .getRawOne();
+
+    const startDate = new Date();
+    startDate.setDate(1);
+    startDate.setMonth(startDate.getMonth() - (days - 1));
+
+    const byMonth = await this.invoiceRepository
+      .createQueryBuilder("i")
+      .select("TO_CHAR(DATE_TRUNC('month', i.paid_at), 'YYYY-MM')", "month")
+      .addSelect("COALESCE(SUM(i.amount), 0)", "value")
+      .where("i.status = :paid", { paid: InvoiceStatus.PAID })
+      .andWhere("i.paid_at IS NOT NULL")
+      .andWhere("i.paid_at >= :startDate", { startDate })
+      .groupBy("1")
+      .orderBy("1", "ASC")
+      .getRawMany();
+
+    return {
+      total: Number(row?.total ?? 0),
+      paid: Number(row?.paid ?? 0),
+      pending: Number(row?.pending ?? 0),
+      failed: Number(row?.failed ?? 0),
+      totalRevenue: Number(row?.totalRevenue ?? 0),
+      revenueByMonth: byMonth.map(m => ({
+        month: m.month,
+        value: Number(m.value),
+      })),
+    };
+  }
+
+  async findAdminPaginated(input: {
+    page: number;
+    limit: number;
+    status?: string;
+  }): Promise<{ items: AdminInvoiceListItemData[]; total: number }> {
+    const qb = this.invoiceRepository
+      .createQueryBuilder("i")
+      .leftJoin("users", "u", "u.id = i.user_id")
+      .select("i.id", "id")
+      .addSelect("i.user_id", "userId")
+      .addSelect("u.email", "userEmail")
+      .addSelect("i.plan", "plan")
+      .addSelect("i.amount", "amount")
+      .addSelect("i.currency", "currency")
+      .addSelect("i.status", "status")
+      .addSelect("i.paid_at", "paidAt")
+      .addSelect("i.tx_ref", "txRef")
+      .addSelect("i.created_at", "createdAt")
+      .orderBy("i.created_at", "DESC");
+
+    if (input.status) {
+      qb.andWhere("i.status = :status", { status: input.status });
+    }
+
+    const total = await qb.clone().getCount();
+    const rows = await qb
+      .offset((input.page - 1) * input.limit)
+      .limit(input.limit)
+      .getRawMany<{
+        id: string;
+        userId: string;
+        userEmail: string | null;
+        plan: string;
+        amount: string | null;
+        currency: string;
+        status: string;
+        paidAt: string | null;
+        txRef: string | null;
+        createdAt: string;
+      }>();
+
+    return {
+      total,
+      items: rows.map(row => ({
+        id: row.id,
+        userId: row.userId,
+        userEmail: row.userEmail ?? null,
+        plan: row.plan,
+        amount: row.amount != null ? Number(row.amount) : null,
+        currency: row.currency,
+        status: row.status,
+        paidAt: row.paidAt ? new Date(row.paidAt) : null,
+        txRef: row.txRef ?? null,
+        createdAt: new Date(row.createdAt),
+      })),
+    };
   }
 
   async findByUserIdPaginated(

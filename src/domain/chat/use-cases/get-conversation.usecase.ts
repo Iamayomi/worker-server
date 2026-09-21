@@ -9,7 +9,7 @@ import {
 } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ConversationData } from "../interface/chat.interface";
-import { ChatViewService } from "../chat-view.service";
+import { ChatPolicy } from "../policies/chat-policy";
 
 @Injectable()
 export class GetConversationUseCase {
@@ -18,7 +18,7 @@ export class GetConversationUseCase {
   constructor(
     private readonly conversationRepo: ConversationRepository,
     private readonly participantRepo: ConversationParticipantRepository,
-    private readonly viewService: ChatViewService,
+    private readonly policy: ChatPolicy,
   ) {}
 
   async execute(data: {
@@ -47,7 +47,7 @@ export class GetConversationUseCase {
       );
 
       return ResponseBuilder.success(
-        await this.viewService.conversationData(
+        await this.policy.conversationData(
           conversation,
           participants.map(p => p.user_id),
         ),

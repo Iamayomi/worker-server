@@ -122,14 +122,10 @@ export class LoginUseCase {
         device_info: device_info || "unknown",
         ip_address: ip_address || "unknown",
         refresh_token: tokens.refresh_token,
+        access_jti: tokens.access_jti,
+        refresh_jti: tokens.refresh_jti,
         ttl_seconds: sessionTtlSeconds,
       });
-
-      await this.sessionService.mapTokenToSession(
-        session.session_id,
-        tokens.access_jti,
-        tokens.expires_in,
-      );
 
       // Detect new device
       const currentDeviceInfo = device_info || "unknown";

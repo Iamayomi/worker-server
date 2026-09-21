@@ -5,8 +5,8 @@ import { TalentProfileRepository } from "@/infrastructure/database/talent-profil
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
-import { ApplicationViewService } from "../policies/application.policy";
+import { NotificationCategory } from "@/common";
+import { ApplicationPolicy } from "../policies/application.policy";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -24,7 +24,7 @@ export class GetApplicationUseCase {
     private readonly talentProfileRepo: TalentProfileRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
     private readonly jobRepo: JobRepository,
-    private readonly viewService: ApplicationViewService,
+    private readonly policy: ApplicationPolicy,
     private readonly notificationHandler: NotificationHandler,
   ) {}
 
@@ -49,7 +49,7 @@ export class GetApplicationUseCase {
 
       if (talentProfile && talentProfile.id === application.talent_profile_id) {
         return ResponseBuilder.success(
-          await this.viewService.forTalent(application, events),
+          await this.policy.forTalent(application, events),
         );
       }
 
@@ -58,7 +58,7 @@ export class GetApplicationUseCase {
         if (job && job.clientId === clientProfile.id) {
           await this.notifyApplicationViewed(application);
           return ResponseBuilder.success(
-            await this.viewService.forClient(application, events),
+            await this.policy.forClient(application, events),
           );
         }
       }

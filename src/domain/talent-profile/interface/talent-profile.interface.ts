@@ -1,4 +1,4 @@
-import { EmploymentType, WorkPreference, ProfileVisibility } from "@/common";
+import { EmploymentType, WorkPreference, ProfileVisibility, BadgeTier } from "@/common";
 
 export interface TalentProfileProps {
   id?: string;
@@ -26,6 +26,8 @@ export interface TalentProfileProps {
   availability_date?: string | null;
   open_to_work?: boolean;
   last_active_at?: Date | null;
+  badgeTier?: BadgeTier;
+  badgeExpiresAt?: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -56,34 +58,8 @@ export interface TalentProfileData {
   availabilityDate?: string | null;
   openToWork?: boolean;
   lastActiveAt?: Date | null;
+  badgeTier?: BadgeTier;
+  badgeExpiresAt?: string | null;
   createdAt: Date;
   updatedAt: Date;
-}
-
-export type TalentSearchSort = "newest" | "experience" | "recently_active";
-
-export interface TalentSearchPayload {
-  query?: string;
-  skills?: string[];
-  country?: string;
-  employmentType?: EmploymentType;
-  workPreference?: WorkPreference;
-  minYearsExperience?: number;
-  maxYearsExperience?: number;
-  minSalary?: number;
-  maxSalary?: number;
-  availableBefore?: string;
-  openToWorkOnly?: boolean;
-  verifiedOnly?: boolean;
-  sort?: TalentSearchSort;
-  page?: number;
-  limit?: number;
-}
-
-export interface TalentSearchData {
-  items: TalentProfileData[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
 }

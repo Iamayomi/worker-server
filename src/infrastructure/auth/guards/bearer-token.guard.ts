@@ -9,6 +9,7 @@ import { Reflector } from "@nestjs/core";
 import { JwtValidationService } from "../jwt/jwt-validation.service";
 import { IS_PUBLIC_KEY } from "@/common/decorators/auth.decorator";
 import { UserContext } from "../interface/user-context.interface";
+import { JwtPayload } from "../interface/jwt-payload.interface";
 
 export { UserContext } from "../interface/user-context.interface";
 
@@ -26,6 +27,16 @@ export class BearerTokenGuard implements CanActivate {
     ]);
 
     if (isPublic) {
+      const request = ctx.switchToHttp().getRequest<Request>();
+      const auth = request.headers["authorization"];
+      if (auth?.startsWith("Bearer ")) {
+        try {
+          const payload = await this.jwtValidation.validateToken(auth.slice(7));
+          request.user = this.buildUserContext(payload);
+        } catch {
+          // Public route: ignore missing/invalid tokens, stay anonymous.
+        }
+      }
       return true;
     }
 
@@ -36,21 +47,25 @@ export class BearerTokenGuard implements CanActivate {
       throw new UnauthorizedException("Bearer token required");
     }
 
-    const token = auth.slice(7);
-    const payload = await this.jwtValidation.validateToken(token);
+    const payload = await this.jwtValidation.validateToken(auth.slice(7));
 
-    request.user = {
+    request.user = this.buildUserContext(payload);
+    return true;
+  }
+
+  private buildUserContext(payload: JwtPayload): UserContext {
+    return {
       userId: payload.sub,
       email: payload.email,
       accountType: payload.accountType,
-      roles: payload.roles,
+      roles: payload.roles ?? [],
       sub: payload.sub,
       iss: payload.iss,
       aud: payload.aud as string,
       exp: payload.exp,
       iat: payload.iat,
+      jti: payload.jti,
     };
-    return true;
   }
 }
 

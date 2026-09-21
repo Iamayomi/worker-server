@@ -1,12 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { RequestMetricsService } from "../request-metrics.service";
+import { RequestMetricsPolicy } from "../policies/request-metrics-policy";
 import { SystemMetricsData } from "../interface/metrics.interface";
 
 @Injectable()
 export class GetSystemMetricsUseCase {
-  constructor(private readonly requestMetricsStore: RequestMetricsService) {}
+  constructor(private readonly requestMetricsStore: RequestMetricsPolicy) {}
 
   execute(): IApiResponse<SystemMetricsData> {
     return ResponseBuilder.success(

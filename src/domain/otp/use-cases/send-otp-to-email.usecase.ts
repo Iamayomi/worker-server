@@ -7,8 +7,10 @@ import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
 import { ResendService } from "@/infrastructure/resend/resend.service";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { SendOtpToEmailDto } from "@/presentation/otp/dto/otp.dto";
-import { SendOtpToEmailData } from "../interface/otp.interface";
+import {
+  SendOtpToEmailData,
+  SendOtpToEmailInput,
+} from "../interface/otp.interface";
 
 /**
  * SendOtpToEmailUseCase
@@ -32,7 +34,7 @@ export class SendOtpToEmailUseCase {
   ) {}
 
   async execute(
-    data: SendOtpToEmailDto,
+    data: SendOtpToEmailInput,
   ): Promise<IApiResponse<SendOtpToEmailData>> {
     try {
       const { userId, email, type } = data;
@@ -42,7 +44,7 @@ export class SendOtpToEmailUseCase {
       const code = this.otpUtil.generate6DigitOtp();
       const reference = this.otpUtil.generateOtpReference(
         email,
-        type.toUpperCase() as any,
+        type.toUpperCase() as OtpType,
       );
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 

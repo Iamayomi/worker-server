@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Post,
@@ -27,6 +28,15 @@ import { DisconnectGoogleGmailUseCase } from "@/domain/gmail/use-cases/disconnec
 import { ListGmailMessagesUseCase } from "@/domain/gmail/use-cases/list-gmail-messages.usecase";
 import { GetGmailMessageUseCase } from "@/domain/gmail/use-cases/get-gmail-message.usecase";
 import { ListGmailLabelsUseCase } from "@/domain/gmail/use-cases/list-gmail-labels.usecase";
+import { GetGmailThreadUseCase } from "@/domain/gmail/use-cases/get-gmail-thread.usecase";
+import { SendGmailMessageUseCase } from "@/domain/gmail/use-cases/send-gmail-message.usecase";
+import { ModifyGmailMessageUseCase } from "@/domain/gmail/use-cases/modify-gmail-message.usecase";
+import { GetGmailAttachmentUseCase } from "@/domain/gmail/use-cases/get-gmail-attachment.usecase";
+import {
+  ListGmailMessagesQueryDto,
+  ModifyGmailMessageDto,
+  SendGmailMessageDto,
+} from "./dto/gmail.dto";
 
 @ApiTags("Gmail")
 @Controller("google-gmail")
@@ -41,6 +51,10 @@ export class GmailController {
     private readonly listMessagesUseCase: ListGmailMessagesUseCase,
     private readonly getMessageUseCase: GetGmailMessageUseCase,
     private readonly listLabelsUseCase: ListGmailLabelsUseCase,
+    private readonly getThreadUseCase: GetGmailThreadUseCase,
+    private readonly sendMessageUseCase: SendGmailMessageUseCase,
+    private readonly modifyMessageUseCase: ModifyGmailMessageUseCase,
+    private readonly getAttachmentUseCase: GetGmailAttachmentUseCase,
     private readonly configService: ConfigService,
   ) {
     this.frontendUrl =
@@ -97,32 +111,15 @@ export class GmailController {
   @UseGuards(BearerTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "List Gmail messages" })
-  @ApiQuery({ name: "q", required: false, description: "Gmail search query" })
-  @ApiQuery({
-    name: "query",
-    required: false,
-    description: "Alias for q (web client sends query)",
-  })
-  @ApiQuery({
-    name: "maxResults",
-    required: false,
-    description: "Max results (default 20)",
-  })
-  @ApiQuery({ name: "pageToken", required: false })
-  @ApiQuery({ name: "labelIds", required: false, isArray: true })
   async listMessages(
     @HttpUserId() userId: string,
-    @Query("q") q: string,
-    @Query("query") queryAlias: string,
-    @Query("maxResults") maxResults: string,
-    @Query("pageToken") pageToken: string,
-    @Query("labelIds") labelIds: string[],
+    @Query() dto: ListGmailMessagesQueryDto,
   ) {
     return this.listMessagesUseCase.execute(userId, {
-      q: q ?? queryAlias,
-      maxResults: maxResults ? Number(maxResults) : undefined,
-      pageToken,
-      labelIds,
+      q: dto.q ?? dto.query,
+      maxResults: dto.maxResults,
+      pageToken: dto.pageToken,
+      labelIds: dto.labelIds,
     });
   }
 
@@ -141,5 +138,56 @@ export class GmailController {
   @ApiOperation({ summary: "List Gmail labels" })
   async listLabels(@HttpUserId() userId: string) {
     return this.listLabelsUseCase.execute(userId);
+  }
+
+  @Get("threads/:id")
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @ApiParam({ name: "id", required: true })
+  @ApiOperation({ summary: "Get a Gmail thread with all its messages" })
+  async getThread(@HttpUserId() userId: string, @Param("id") id: string) {
+    return this.getThreadUseCase.execute(userId, id);
+  }
+
+  @Post("messages/send")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Send a Gmail message or reply" })
+  async sendMessage(
+    @HttpUserId() userId: string,
+    @Body() dto: SendGmailMessageDto,
+  ) {
+    return this.sendMessageUseCase.execute(userId, dto);
+  }
+
+  @Post("messages/:id/modify")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @ApiParam({ name: "id", required: true })
+  @ApiOperation({
+    summary: "Modify a Gmail message labels (archive, star, read, trash)",
+  })
+  async modifyMessage(
+    @HttpUserId() userId: string,
+    @Param("id") id: string,
+    @Body() dto: ModifyGmailMessageDto,
+  ) {
+    return this.modifyMessageUseCase.execute(userId, id, dto);
+  }
+
+  @Get("messages/:id/attachments/:attachmentId")
+  @UseGuards(BearerTokenGuard)
+  @ApiBearerAuth()
+  @ApiParam({ name: "id", required: true })
+  @ApiParam({ name: "attachmentId", required: true })
+  @ApiOperation({ summary: "Download a Gmail attachment" })
+  async getAttachment(
+    @HttpUserId() userId: string,
+    @Param("id") id: string,
+    @Param("attachmentId") attachmentId: string,
+  ) {
+    return this.getAttachmentUseCase.execute(userId, id, attachmentId);
   }
 }

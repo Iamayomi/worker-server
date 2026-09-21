@@ -4,7 +4,7 @@ import { ApplicationRepository } from "@/infrastructure/database/applications/ap
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { ApplicationPolicy } from "../policies/application.policy";
 import {
   ResponseBuilder,

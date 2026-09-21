@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { RequestMetricsService } from "../request-metrics.service";
+import { RequestMetricsPolicy } from "../policies/request-metrics-policy";
 import { RecordRequestMetricInput } from "../interface/metrics.interface";
 
 @Injectable()
 export class RecordRequestMetricUseCase {
-  constructor(private readonly requestMetricsStore: RequestMetricsService) {}
+  constructor(private readonly requestMetricsStore: RequestMetricsPolicy) {}
 
   execute(data: RecordRequestMetricInput): void {
     this.requestMetricsStore.record(
