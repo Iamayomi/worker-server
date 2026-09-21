@@ -5,6 +5,10 @@ import { DomainEvent } from "@/common/events/domain-event";
 import { IEventBus } from "@/common/interface/event-bus.interface";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { QueueName, JobName } from "@/common";
+import {
+  isTransientRedisError,
+  redisErrorCode,
+} from "@/common/utils/redis-error.util";
 import { SerializedEvent } from "./interface/serialized-event.interface";
 
 export { SerializedEvent } from "./interface/serialized-event.interface";
@@ -21,7 +25,19 @@ export class EventBus implements IEventBus {
   constructor(
     @InjectQueue(QueueName.EVENTS)
     private readonly eventsQueue: Queue<SerializedEvent>,
-  ) {}
+  ) {
+    this.eventsQueue.on("error", error => {
+      const err = error instanceof Error ? error : new Error(String(error));
+      if (isTransientRedisError(err)) {
+        this.logger.debug("Events queue transient connection error", {
+          code: redisErrorCode(err),
+          message: err.message,
+        });
+        return;
+      }
+      this.logger.error("Events queue connection error", err);
+    });
+  }
 
   async publish<T extends DomainEvent>(event: T): Promise<void> {
     this.logger.debug("Publishing event", {

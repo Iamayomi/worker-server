@@ -1,4 +1,8 @@
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import {
+  isTransientRedisError,
+  redisErrorCode,
+} from "@/common/utils/redis-error.util";
 import { Injectable, OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import Redis from "ioredis";
@@ -25,12 +29,30 @@ export class RedisCacheService implements OnModuleDestroy {
     });
 
     // Create Redis instance using configuration
+    const isTls = uri.startsWith("rediss://");
+    const tlsOptions = isTls
+      ? {
+          tls: {
+            servername: new URL(uri).hostname,
+          },
+        }
+      : {};
+
     this.redis = new Redis(uri, {
       password: cacheConfig.password,
       db: cacheConfig.db,
       connectTimeout: cacheConfig.connect_timeout,
       lazyConnect: cacheConfig.lazy_connect,
       maxRetriesPerRequest: cacheConfig.max_retries_per_request,
+      retryStrategy: (times: number) => {
+        const delay = Math.min(times * 1000, 5000);
+        this.logger.debug("Redis connection retry scheduled", {
+          attempt: times,
+          retry_in_ms: delay,
+        });
+        return delay;
+      },
+      ...tlsOptions,
     });
 
     this.redis.on("connect", () => {
@@ -44,14 +66,22 @@ export class RedisCacheService implements OnModuleDestroy {
     });
 
     this.redis.on("error", error => {
-      this.logger.error(
-        "Redis connection error",
-        error instanceof Error ? error : new Error(String(error)),
-      );
+      const err = error instanceof Error ? error : new Error(String(error));
+      if (isTransientRedisError(err)) {
+        // Expected while ioredis is retrying an unreachable upstream; the
+        // eventual "Redis connected"/"Redis ready" lines are the signal that
+        // everything is fine. Only surfaced again if retries exhaust.
+        this.logger.debug("Redis connection transient error (retrying)", {
+          code: redisErrorCode(err),
+          message: err.message,
+        });
+        return;
+      }
+      this.logger.error("Redis connection error", err);
     });
 
     this.redis.on("reconnecting", (delay: number) => {
-      this.logger.warn("Redis reconnecting", { delay_ms: delay });
+      this.logger.debug("Redis reconnecting", { delay_ms: delay });
     });
 
     this.redis.on("close", () => {
@@ -125,6 +155,13 @@ export class RedisCacheService implements OnModuleDestroy {
           sessionId,
         );
       }
+
+      // Clean up JTI mappings for this session
+      const jtis = await this.getJtisBySessionId(sessionId);
+      if (jtis.length > 0) {
+        await this.redis.del(...jtis.map(jti => `jti:${jti}`));
+      }
+      await this.redis.del(`session_jtis:${sessionId}`);
 
       this.logger.debug(`Session deleted: ${sessionId}`);
       return result > 0;
@@ -225,7 +262,9 @@ export class RedisCacheService implements OnModuleDestroy {
   ): Promise<void> {
     try {
       await this.redis.setex(`jti:${jti}`, ttlSeconds, sessionId);
-      await this.redis.setex(`session_jti:${sessionId}`, ttlSeconds, jti);
+      const setKey = `session_jtis:${sessionId}`;
+      await this.redis.sadd(setKey, jti);
+      await this.redis.expire(setKey, ttlSeconds);
       this.logger.debug(`Mapped jti to session: ${jti} -> ${sessionId}`);
     } catch (error) {
       this.logger.error("Failed to map jti to session", {
@@ -246,13 +285,16 @@ export class RedisCacheService implements OnModuleDestroy {
     }
   }
 
-  async getJtiBySessionId(sessionId: string): Promise<string | null> {
+  async getJtisBySessionId(sessionId: string): Promise<string[]> {
     try {
-      const val = await this.redis.get(`session_jti:${sessionId}`);
-      return val || null;
+      const values = await this.redis.smembers(`session_jtis:${sessionId}`);
+      return values || [];
     } catch (error) {
-      this.logger.error("Failed to get jti by session", { sessionId, error });
-      return null;
+      this.logger.error("Failed to get jtis by session", {
+        sessionId,
+        error,
+      });
+      return [];
     }
   }
 
