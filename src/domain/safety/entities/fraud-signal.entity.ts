@@ -10,7 +10,12 @@ export class FraudSignal {
   static create(
     props: Pick<
       FraudSignalProps,
-      "user_id" | "signal_type" | "severity" | "description"
+      | "user_id"
+      | "user_email"
+      | "signal_type"
+      | "severity"
+      | "description"
+      | "status"
     > &
       Partial<
         Pick<FraudSignalProps, "metadata" | "ip_address" | "device_info">

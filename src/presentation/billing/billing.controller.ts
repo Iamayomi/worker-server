@@ -1,23 +1,38 @@
 import {
-  Body,
   Controller,
   Get,
-  Headers,
-  HttpCode,
   Post,
   Query,
+  Body,
+  Req,
   UseGuards,
+  HttpCode,
+  HttpStatus,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { ConfigService } from "@nestjs/config";
-import { Public, HttpUserId } from "@/common/decorators/auth.decorator";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiHeader,
+} from "@nestjs/swagger";
+import { Request } from "express";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
-import { GetSubscriptionUseCase } from "@/domain/billing/use-cases/get-subscription.usecase";
+import { ClientOnlyGuard } from "@/infrastructure/auth/guards/client-only.guard";
+import { Public } from "@/common/decorators/auth.decorator";
+import { GetSubscriptionUseCase } from "@/domain/subscription/use-cases/get-subscription.usecase";
+import { CancelSubscriptionUseCase } from "@/domain/subscription/use-cases/cancel-subscription.usecase";
+import { ResumeSubscriptionUseCase } from "@/domain/subscription/use-cases/resume-subscription.usecase";
+import { GetSubscriptionUsageUseCase } from "@/domain/subscription/use-cases/get-subscription-usage.usecase";
+import { ListPlansUseCase } from "@/domain/subscription/use-cases/list-plans.usecase";
 import { InitCheckoutUseCase } from "@/domain/billing/use-cases/init-checkout.usecase";
-import { CancelSubscriptionUseCase } from "@/domain/billing/use-cases/cancel-subscription.usecase";
-import { HandleSubscriptionWebhookUseCase } from "@/domain/billing/use-cases/handle-subscription-webhook.usecase";
 import { ListInvoicesUseCase } from "@/domain/billing/use-cases/list-invoices.usecase";
-import { InitCheckoutDto, WebhookEventDto } from "./dto";
+import { HandleWebhookUseCase } from "@/domain/billing/use-cases/handle-webhook.usecase";
+import { VerifyCheckoutUseCase } from "@/domain/billing/use-cases/verify-checkout.usecase";
+import {
+  InitCheckoutDto,
+  ListInvoicesQueryDto,
+  VerifyCheckoutQueryDto,
+} from "./dto/billing.dto";
 
 @ApiTags("Billing")
 @Controller("billing")
@@ -26,75 +41,100 @@ export class BillingController {
     private readonly getSubscriptionUseCase: GetSubscriptionUseCase,
     private readonly initCheckoutUseCase: InitCheckoutUseCase,
     private readonly cancelSubscriptionUseCase: CancelSubscriptionUseCase,
-    private readonly handleSubscriptionWebhookUseCase: HandleSubscriptionWebhookUseCase,
     private readonly listInvoicesUseCase: ListInvoicesUseCase,
-    private readonly configService: ConfigService,
+    private readonly handleWebhookUseCase: HandleWebhookUseCase,
+    private readonly getSubscriptionUsageUseCase: GetSubscriptionUsageUseCase,
+    private readonly listPlansUseCase: ListPlansUseCase,
+    private readonly verifyCheckoutUseCase: VerifyCheckoutUseCase,
+    private readonly resumeSubscriptionUseCase: ResumeSubscriptionUseCase,
   ) {}
 
+  @Get("plans")
+  @Public()
+  @ApiOperation({ summary: "List available plans with limits and prices" })
+  listPlans() {
+    return this.listPlansUseCase.execute();
+  }
+
   @Get()
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Get current subscription" })
-  async getSubscription(@HttpUserId() userId: string | undefined) {
-    return this.getSubscriptionUseCase.execute(userId || "");
+  @ApiOperation({ summary: "Get current user subscription + plan limits" })
+  getSubscription(@Req() req: Request) {
+    return this.getSubscriptionUseCase.execute(req.user.userId);
   }
 
   @Post("checkout")
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
-  @HttpCode(200)
-  @ApiOperation({ summary: "Initialize a checkout for a plan" })
-  async initCheckout(
-    @HttpUserId() userId: string | undefined,
-    @Body() body: InitCheckoutDto,
-  ) {
+  @ApiOperation({ summary: "Initialize a Flutterwave plan checkout" })
+  initCheckout(@Req() req: Request, @Body() dto: InitCheckoutDto) {
     return this.initCheckoutUseCase.execute({
-      userId: userId || "",
-      plan: body.plan,
-      currency: body.currency,
+      userId: req.user.userId,
+      plan: dto.plan,
+      interval: dto.interval,
     });
+  }
+
+  @Get("verify")
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Verify a checkout tx_ref after Flutterwave redirect",
+  })
+  verifyCheckout(@Req() req: Request, @Query() query: VerifyCheckoutQueryDto) {
+    return this.verifyCheckoutUseCase.execute(req.user.userId, query.tx_ref);
   }
 
   @Post("cancel")
-  @UseGuards(BearerTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
-  @HttpCode(200)
-  @ApiOperation({ summary: "Cancel the current subscription" })
-  async cancelSubscription(@HttpUserId() userId: string | undefined) {
-    return this.cancelSubscriptionUseCase.execute(userId || "");
+  @ApiOperation({ summary: "Cancel subscription at end of period" })
+  cancel(@Req() req: Request) {
+    return this.cancelSubscriptionUseCase.execute(req.user.userId);
+  }
+
+  @Post("resume")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Resume a subscription pending cancellation" })
+  resume(@Req() req: Request) {
+    return this.resumeSubscriptionUseCase.execute(req.user.userId);
   }
 
   @Get("invoices")
-  @UseGuards(BearerTokenGuard)
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "List subscription invoices" })
-  async listInvoices(
-    @HttpUserId() userId: string | undefined,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-  ) {
-    return this.listInvoicesUseCase.execute(userId || "", {
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
-    });
+  @ApiOperation({ summary: "List user subscription invoices" })
+  listInvoices(@Req() req: Request, @Query() query: ListInvoicesQueryDto) {
+    const page = parseInt(query.page || "1", 10) || 1;
+    const limit = parseInt(query.limit || "20", 10) || 20;
+    return this.listInvoicesUseCase.execute(req.user.userId, page, limit);
+  }
+
+  @Get("usage")
+  @UseGuards(BearerTokenGuard, ClientOnlyGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Get current usage against plan quotas" })
+  getUsage(@Req() req: Request) {
+    return this.getSubscriptionUsageUseCase.execute(req.user.userId);
   }
 
   @Post("webhook")
   @Public()
-  @HttpCode(200)
-  @ApiOperation({ summary: "Flutterwave webhook receiver" })
-  async webhook(
-    @Body() body: WebhookEventDto,
-    @Headers("verif-hash") verifHash: string | undefined,
-  ) {
-    const expected = this.configService.get<string>("flutterwave.secret_hash", {
-      infer: true,
+  @HttpCode(HttpStatus.OK)
+  @ApiHeader({ name: "verify-hash", required: false })
+  @ApiOperation({ summary: "Flutterwave payment webhook" })
+  async webhook(@Req() req: Request, @Body() body: Record<string, unknown>) {
+    const signature = String(
+      req.headers["verify-hash"] ?? req.headers["verif-hash"] ?? "",
+    );
+    const result = await this.handleWebhookUseCase.execute({
+      payload: body,
+      signature,
     });
-
-    if (expected && verifHash && verifHash !== expected) {
-      return { status: "error", message: "Invalid webhook hash" };
-    }
-
-    return this.handleSubscriptionWebhookUseCase.execute(body);
+    return { status: result.accepted ? "success" : "ignored" };
   }
 }

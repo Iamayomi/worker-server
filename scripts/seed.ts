@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
 import { Module } from "@nestjs/common";
-import { InfrastructureModule } from "../src/infrastructure/infrastructure.module";
+import { DatabaseModule } from "../src/infrastructure/database/database.module";
 import { SeedModule } from "../src/infrastructure/seed/seed.module";
 import { SeedService } from "../src/infrastructure/seed/seed.service";
 import { configurationFactory } from "../src/config";
@@ -18,7 +18,8 @@ import { configurationFactory } from "../src/config";
         abortEarly: false,
       },
     }),
-    InfrastructureModule,
+    DatabaseModule,
+    SeedModule,
   ],
 })
 class SeedRunnerModule {}

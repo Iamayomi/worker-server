@@ -71,6 +71,13 @@ export class UpdateTalentProfileUseCase {
       if (dto.workPreference !== undefined)
         patch.work_preference = dto.workPreference;
       if (dto.skills !== undefined) patch.skills = dto.skills;
+      if (dto.salaryMin !== undefined) patch.salary_min = dto.salaryMin;
+      if (dto.salaryMax !== undefined) patch.salary_max = dto.salaryMax;
+      if (dto.salaryCurrency !== undefined)
+        patch.salary_currency = dto.salaryCurrency;
+      if (dto.availabilityDate !== undefined)
+        patch.availability_date = dto.availabilityDate;
+      if (dto.openToWork !== undefined) patch.open_to_work = dto.openToWork;
       if (dto.resumeUrl !== undefined) patch.resume_url = dto.resumeUrl;
       if (dto.portfolioUrl !== undefined)
         patch.portfolio_url = dto.portfolioUrl;

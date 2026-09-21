@@ -1,12 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import { ConversationStatus } from "@/common";
 import { ConversationRepository } from "@/infrastructure/database/chat/conversation.repository";
 import { ConversationParticipantRepository } from "@/infrastructure/database/chat/conversation-participant.repository";
 import { MessageRepository } from "@/infrastructure/database/chat/message.repository";
 import { UserBlockRepository } from "@/infrastructure/database/safety/user-block.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { ChatGateway } from "@/infrastructure/chat/chat.gateway";
+import { ScanMessageUseCase } from "@/domain/safety/use-cases/scan-message.usecase";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -28,6 +30,7 @@ export class SendMessageUseCase {
     private readonly blockRepo: UserBlockRepository,
     private readonly notificationHandler: NotificationHandler,
     private readonly chatGateway: ChatGateway,
+    private readonly scanMessageUseCase: ScanMessageUseCase,
   ) {}
 
   async execute(data: {
@@ -70,6 +73,16 @@ export class SendMessageUseCase {
         );
       }
 
+      if (conversation.status !== ConversationStatus.ACCEPTED) {
+        return ResponseBuilder.error(
+          createPermissionDeniedError(
+            conversation.status === ConversationStatus.PENDING
+              ? "This conversation request has not been accepted yet"
+              : "This conversation request was declined",
+          ),
+        );
+      }
+
       const participants = await this.participantRepo.findByConversation(
         data.conversationId,
       );
@@ -102,6 +115,14 @@ export class SendMessageUseCase {
       if (!messageData) {
         return ResponseBuilder.internalError("Failed to send message");
       }
+
+      await this.scanMessageUseCase.execute({
+        messageId: message.id,
+        senderId: data.userId,
+        senderEmail: messageData.senderEmail ?? "",
+        body,
+        conversationId: data.conversationId,
+      });
 
       const preview = attachmentUrl
         ? `📎 ${attachmentName || "Attachment"}`

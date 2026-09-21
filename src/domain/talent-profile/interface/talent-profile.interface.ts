@@ -1,4 +1,4 @@
-import { EmploymentType, WorkPreference, ProfileVisibility } from "@/common";
+import { EmploymentType, WorkPreference, ProfileVisibility, BadgeTier } from "@/common";
 
 export interface TalentProfileProps {
   id?: string;
@@ -20,6 +20,14 @@ export interface TalentProfileProps {
   linkedin_url?: string;
   avatar_url?: string;
   visibility?: ProfileVisibility;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  salary_currency?: string;
+  availability_date?: string | null;
+  open_to_work?: boolean;
+  last_active_at?: Date | null;
+  badgeTier?: BadgeTier;
+  badgeExpiresAt?: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -44,6 +52,14 @@ export interface TalentProfileData {
   linkedinUrl?: string;
   avatarUrl?: string;
   visibility?: ProfileVisibility;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string;
+  availabilityDate?: string | null;
+  openToWork?: boolean;
+  lastActiveAt?: Date | null;
+  badgeTier?: BadgeTier;
+  badgeExpiresAt?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

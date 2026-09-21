@@ -69,6 +69,20 @@ export class FraudSignalRepository extends TypeOrmBaseRepository<FraudSignal> {
     });
   }
 
+  async findOpenByUserAndType(
+    userId: string,
+    signalType: FraudSignalType,
+  ): Promise<DomainFraudSignal | null> {
+    const entity = await this.signalRepository.findOne({
+      where: {
+        user_id: userId,
+        signal_type: signalType,
+        status: FraudSignalStatus.OPEN,
+      },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
   async severityCountsByUser(userId: string): Promise<Record<string, number>> {
     const rows = await this.signalRepository
       .createQueryBuilder("s")

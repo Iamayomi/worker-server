@@ -28,18 +28,20 @@ export class GetFollowStatusUseCase {
       if (!data.userId || data.userId === data.targetUserId) {
         return ResponseBuilder.success({
           isFollowing: false,
+          isFollowedBy: false,
           followerCount,
           followingCount,
         });
       }
 
-      const isFollowing = await this.followRepo.existsFollow(
-        data.userId,
-        data.targetUserId,
-      );
+      const [isFollowing, isFollowedBy] = await Promise.all([
+        this.followRepo.existsFollow(data.userId, data.targetUserId),
+        this.followRepo.existsFollow(data.targetUserId, data.userId),
+      ]);
 
       return ResponseBuilder.success({
         isFollowing,
+        isFollowedBy,
         followerCount,
         followingCount,
       });

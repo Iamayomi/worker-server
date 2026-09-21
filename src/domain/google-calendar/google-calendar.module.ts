@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
+import { SubscriptionModule } from "@/domain/subscription/subscription.module";
 import { GetGoogleCalendarStatusUseCase } from "./use-cases/get-google-calendar-status.usecase";
 import { ConnectGoogleCalendarUseCase } from "./use-cases/connect-google-calendar.usecase";
 import { DisconnectGoogleCalendarUseCase } from "./use-cases/disconnect-google-calendar.usecase";
@@ -13,7 +14,7 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule],
+  imports: [InfrastructureModule, SubscriptionModule],
   providers: [...useCases],
   exports: [...useCases],
 })

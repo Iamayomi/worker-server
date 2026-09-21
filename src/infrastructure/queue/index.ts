@@ -1,3 +1,3 @@
 export * from "./queue.module";
 export * from "./queue.service";
-export * from "./file-upload.processor";
+export * from "./processors/file-upload.processor";

@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
-import { GoogleGmailService } from "./google-gmail.service";
-import { DatabaseModule } from "../database";
 import { ConfigModule } from "@nestjs/config";
+import { DatabaseModule } from "@/infrastructure/database";
+import { GoogleGmailService } from "./google-gmail.service";
 
 @Module({
   imports: [ConfigModule, DatabaseModule],

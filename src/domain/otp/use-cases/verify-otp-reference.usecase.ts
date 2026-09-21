@@ -9,8 +9,7 @@ import {
 } from "@/common/responses";
 import { OtpStatus } from "@/common";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { VerifyOtpReferenceDto } from "@/presentation/otp/dto/otp.dto";
-import { VerifyOtpReferenceData } from "../interface/otp.interface";
+import { VerifyOtpReferenceInput, VerifyOtpReferenceData } from "../interface/otp.interface";
 
 /**
  * VerifyOtpReferenceUseCase
@@ -28,7 +27,7 @@ export class VerifyOtpReferenceUseCase {
   ) {}
 
   async execute(
-    data: VerifyOtpReferenceDto,
+    data: VerifyOtpReferenceInput,
   ): Promise<IApiResponse<VerifyOtpReferenceData>> {
     try {
       const { reference, code } = data;

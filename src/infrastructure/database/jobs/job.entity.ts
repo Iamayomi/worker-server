@@ -17,6 +17,7 @@ import { ClientProfile } from "../client-profile/client-profile.entity";
 @Index(["employment_type"])
 @Index(["work_preference"])
 @Index(["created_at"])
+@Index(["is_boosted"])
 export class Job extends BaseEntity {
   @Column({ type: "uuid" })
   client_profile_id: string;
@@ -82,4 +83,10 @@ export class Job extends BaseEntity {
 
   @Column({ type: "timestamptz" })
   expires_at: Date;
+
+  @Column({ name: "is_boosted", type: "boolean", default: false })
+  is_boosted: boolean;
+
+  @Column({ name: "boosted_until", type: "timestamptz", nullable: true })
+  boosted_until: Date | null;
 }

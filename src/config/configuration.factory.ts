@@ -7,6 +7,7 @@ import {
   EnvironmentConfig,
   FirebaseConfig,
   GoogleConfig,
+  FlutterwaveConfig,
   HealthConfig,
   JwtConfig,
   LoggingConfig,
@@ -17,7 +18,6 @@ import {
   SeedingConfig,
   SwaggerConfig,
   ResendConfig,
-  FlutterwaveConfig,
 } from "./config.types";
 
 /**
@@ -67,7 +67,7 @@ export const configurationFactory = (): EnvironmentConfig => {
 
   // Application Configuration
   const app: AppConfig = {
-    port: parseNumber(process.env.PORT, 3000),
+    port: parseNumber(process.env.PORT, 8080),
     node_env: process.env.NODE_ENV || "development",
     app_name: process.env.APP_NAME || "worker_server",
     app_version: process.env.APP_VERSION || "1.0.0",
@@ -89,8 +89,8 @@ export const configurationFactory = (): EnvironmentConfig => {
     uri:
       process.env.DATABASE_URL ||
       "postgresql://postgres:myserver@localhost:5432/worker_db",
-    max_pool_size: parseNumber(process.env.DB_MAX_POOL_SIZE, 20),
-    min_pool_size: parseNumber(process.env.DB_MIN_POOL_SIZE, 2),
+    max_pool_size: parseNumber(process.env.DB_MAX_POOL_SIZE, 10),
+    min_pool_size: parseNumber(process.env.DB_MIN_POOL_SIZE, 5),
     connect_timeout_ms: parseNumber(process.env.DB_CONNECT_TIMEOUT_MS, 10000),
     idle_timeout_ms: parseNumber(process.env.DB_IDLE_TIMEOUT_MS, 30000),
     ssl: process.env.DB_SSL === "true" || process.env.DB_SSL === "1",
@@ -248,16 +248,21 @@ export const configurationFactory = (): EnvironmentConfig => {
   const google: GoogleConfig = {
     client_id: process.env.GOOGLE_CLIENT_ID || "",
     client_secret: process.env.GOOGLE_CLIENT_SECRET || "",
-    callback_url:
-      process.env.GOOGLE_CALLBACK_URL ||
-      "http://localhost:3000/api/v1/auth/google/callback",
+    calendar_callback_url:
+      process.env.GOOGLE_CALENDAR_CALLBACK_URL ||
+      `http://localhost:${app.port}/api/v1/google-calendar/callback`,
+    gmail_callback_url:
+      process.env.GOOGLE_GMAIL_CALLBACK_URL ||
+      `http://localhost:${app.port}/api/v1/google-gmail/callback`,
     calendar_scopes: parseArray(process.env.GOOGLE_CALENDAR_SCOPES, [
       "https://www.googleapis.com/auth/calendar.events",
       "openid",
       "email",
     ]),
     gmail_scopes: parseArray(process.env.GOOGLE_GMAIL_SCOPES, [
-      "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.modify",
+      "openid",
+      "email",
     ]),
     token_encryption_key:
       process.env.GOOGLE_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET || "",
@@ -288,17 +293,21 @@ export const configurationFactory = (): EnvironmentConfig => {
     from_name: process.env.RESEND_FROM_NAME || "Worker Server",
   };
 
-  // Flutterwave Payment Configuration
+  // Flutterwave Billing Configuration
   const flutterwave: FlutterwaveConfig = {
     secret_key: process.env.FLW_SECRET_KEY || "",
     public_key: process.env.FLW_PUBLIC_KEY || "",
+    base_url: process.env.FLW_BASE_URL || "https://api.flutterwave.com/v3",
     secret_hash: process.env.FLW_SECRET_HASH || "",
     webhook_url: process.env.FLW_WEBHOOK_URL || "",
-    base_url: process.env.FLW_BASE_URL || "https://api.flutterwave.com/v3",
     currency: process.env.FLW_CURRENCY || "NGN",
-    plan_ids: {
-      pro: parseNumber(process.env.FLW_PLAN_ID_PRO, 0),
-      enterprise: parseNumber(process.env.FLW_PLAN_ID_ENTERPRISE, 0),
+    plans: {
+      starter_monthly: process.env.FLW_PLAN_ID_STARTER_MONTHLY || "",
+      starter_yearly: process.env.FLW_PLAN_ID_STARTER_YEARLY || "",
+      pro_monthly: process.env.FLW_PLAN_ID_PRO_MONTHLY || "",
+      pro_yearly: process.env.FLW_PLAN_ID_PRO_YEARLY || "",
+      enterprise_monthly: process.env.FLW_PLAN_ID_ENTERPRISE_MONTHLY || "",
+      enterprise_yearly: process.env.FLW_PLAN_ID_ENTERPRISE_YEARLY || "",
     },
   };
 
@@ -319,8 +328,8 @@ export const configurationFactory = (): EnvironmentConfig => {
     seeding,
     google,
     resend,
-    firebase,
     flutterwave,
+    firebase,
   };
 
   return config;

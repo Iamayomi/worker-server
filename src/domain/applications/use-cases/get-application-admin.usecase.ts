@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
-import { ApplicationViewService } from "../policies/application.policy";
+import { ApplicationPolicy } from "../policies/application.policy";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { ApplicationData } from "../interface/application.interface";
@@ -14,7 +14,7 @@ export class GetApplicationAdminUseCase {
 
   constructor(
     private readonly applicationRepo: ApplicationRepository,
-    private readonly viewService: ApplicationViewService,
+    private readonly policy: ApplicationPolicy,
   ) {}
 
   async execute(data: { id: string }): Promise<IApiResponse<ApplicationData>> {
@@ -28,8 +28,8 @@ export class GetApplicationAdminUseCase {
         application.id,
       );
       const [jobSide, talentSide] = await Promise.all([
-        this.viewService.forTalent(application, events),
-        this.viewService.forClient(application, events),
+        this.policy.forTalent(application, events),
+        this.policy.forClient(application, events),
       ]);
 
       return ResponseBuilder.success({

@@ -6,7 +6,8 @@ import { TalentProfileRepository } from "@/infrastructure/database/talent-profil
 import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { JobPolicy } from "../policies/job.policy";
 import {
   ResponseBuilder,
@@ -17,8 +18,8 @@ import {
 import { IApiResponse } from "@/common/interface/response.interface";
 import { JobData, JobProps } from "../interface/job.interface";
 import { UpdateJobDto } from "@/presentation/jobs/dto/job.dto";
-import { JobAlertMatcher } from "@/domain/job-alerts/job-alert-matcher.service";
-import { JobRiskEngine } from "@/domain/job-risk/job-risk-engine.service";
+import { JobAlertPolicy } from "@/domain/job-alerts/policies/job-alert-policy";
+import { JobRiskPolicy } from "@/domain/job-risk/policies/job-risk-policy";
 
 /**
  * UpdateJobUseCase
@@ -36,8 +37,9 @@ export class UpdateJobUseCase {
     private readonly applicationRepo: ApplicationRepository,
     private readonly notificationHandler: NotificationHandler,
     private readonly policy: JobPolicy,
-    private readonly jobAlertMatcher: JobAlertMatcher,
-    private readonly jobRiskEngine: JobRiskEngine,
+    private readonly jobAlertPolicy: JobAlertPolicy,
+    private readonly jobRiskPolicy: JobRiskPolicy,
+    private readonly planGuard: PlanGuardUseCase,
   ) {}
 
   async execute(
@@ -74,6 +76,27 @@ export class UpdateJobUseCase {
         );
       }
 
+      // Phase 1 (1.1): publishing (including DRAFT -> PUBLISHED) counts
+      // against the plan's maxActiveJobs. The job itself is not published
+      // yet, so it is not part of the count.
+      if (
+        data.status === JobStatus.PUBLISHED &&
+        job.status !== JobStatus.PUBLISHED
+      ) {
+        const entitlement = await this.planGuard.getEntitlement(data.userId);
+        const activeJobs = await this.jobRepo.countByClientIdAndStatus(
+          profile.id,
+          JobStatus.PUBLISHED,
+        );
+        if (activeJobs >= entitlement.limits.maxActiveJobs) {
+          return ResponseBuilder.error(
+            createBadRequestError(
+              `You have reached the maximum of ${entitlement.limits.maxActiveJobs} active job posting(s) on the ${entitlement.effectivePlan} plan. Please upgrade to publish more jobs.`,
+            ),
+          );
+        }
+      }
+
       const patch: Partial<JobProps> = {};
       if (data.title !== undefined && data.title !== job.title) {
         patch.title = data.title;
@@ -97,6 +120,11 @@ export class UpdateJobUseCase {
       if (data.experienceRequired !== undefined)
         patch.experience_required = data.experienceRequired;
       if (data.status !== undefined) patch.status = data.status;
+      if (data.status === JobStatus.CLOSED) {
+        // A closed job must not keep its search pin.
+        patch.is_boosted = false;
+        patch.boosted_until = null;
+      }
       if (data.applicationType !== undefined)
         patch.application_type = data.applicationType;
       if (data.applicationEmail !== undefined)
@@ -146,8 +174,8 @@ export class UpdateJobUseCase {
         data.status === JobStatus.PUBLISHED &&
         job.status !== JobStatus.PUBLISHED
       ) {
-        void this.jobAlertMatcher.matchJob(saved);
-        void this.jobRiskEngine.assessJob(saved, profile);
+        void this.jobAlertPolicy.matchJob(saved);
+        void this.jobRiskPolicy.assessJob(saved, profile);
       }
 
       this.logger.info("Job updated", { id: data.id, status: saved.status });

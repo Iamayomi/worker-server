@@ -1,25 +1,25 @@
 import { Module } from "@nestjs/common";
-import { FlutterwaveModule } from "@/infrastructure/flutterwave/flutterwave.module";
-import { GetSubscriptionUseCase } from "./use-cases/get-subscription.usecase";
+import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
+import { UserBadgeModule } from "@/domain/user-badge/user-badge.module";
 import { InitCheckoutUseCase } from "./use-cases/init-checkout.usecase";
-import { CancelSubscriptionUseCase } from "./use-cases/cancel-subscription.usecase";
-import { HandleSubscriptionWebhookUseCase } from "./use-cases/handle-subscription-webhook.usecase";
-import { ActivateTrialUseCase } from "./use-cases/activate-trial.usecase";
+import { VerifyCheckoutUseCase } from "./use-cases/verify-checkout.usecase";
+import { HandleWebhookUseCase } from "./use-cases/handle-webhook.usecase";
 import { ListInvoicesUseCase } from "./use-cases/list-invoices.usecase";
-import { PlanPolicy } from "./plan-policy";
+import { ListAdminInvoicesUseCase } from "./use-cases/list-admin-invoices.usecase";
+import { GetAdminBillingSummaryUseCase } from "./use-cases/get-admin-billing-summary.usecase";
 
 const useCases = [
-  GetSubscriptionUseCase,
   InitCheckoutUseCase,
-  CancelSubscriptionUseCase,
-  HandleSubscriptionWebhookUseCase,
-  ActivateTrialUseCase,
+  VerifyCheckoutUseCase,
+  HandleWebhookUseCase,
   ListInvoicesUseCase,
+  ListAdminInvoicesUseCase,
+  GetAdminBillingSummaryUseCase,
 ];
 
 @Module({
-  imports: [FlutterwaveModule],
-  providers: [...useCases, PlanPolicy],
+  imports: [InfrastructureModule, UserBadgeModule],
+  providers: [...useCases],
   exports: [...useCases],
 })
 export class BillingModule {}

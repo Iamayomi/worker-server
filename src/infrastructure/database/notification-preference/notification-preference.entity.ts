@@ -1,7 +1,7 @@
 import { Column, Entity, Index, Unique, ManyToOne, JoinColumn } from "typeorm";
 import { Collections } from "@/common";
 import { BaseEntity } from "../base";
-import { NotificationPreferences } from "@/domain/notifications/interface/notification-preference.interface";
+import { NotificationPreferences } from "@/common/interface/notification-preference.interface";
 import { User } from "../user/user.entity";
 
 @Entity(Collections.NOTIFICATION_PREFERENCES)

@@ -33,12 +33,11 @@ import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
 import { ChatGateway } from "@/infrastructure/chat/chat.gateway";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
-import { UserRole, UserStatus } from "@/common";
-import { NotificationType } from "@/infrastructure/database/notification/notification.entity";
+import { UserRole, UserStatus, NotificationType } from "@/common";
 import {
   resolvePreferences,
   mergePreferences,
-} from "@/domain/notifications/interface/notification-preference.interface";
+} from "@/common/interface/notification-preference.interface";
 import {
   RegisterDeviceTokenDto,
   ListNotificationsQueryDto,
@@ -225,6 +224,56 @@ export class NotificationsController {
     });
   }
 
+  @Get("admin/sent")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({
+    summary: "List notifications sent by the current admin (admin)",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Notifications retrieved successfully",
+  })
+  async listSentNotifications(
+    @Query() query: AdminListNotificationsQueryDto,
+    @HttpUser() user: UserContext,
+  ) {
+    return this.notificationRepo.findAllAdmin({
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+      category: query.category,
+      status: query.status,
+      type: query.type,
+      q: query.q,
+      senderId: user.userId,
+    });
+  }
+
+  @Get("admin/received")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiOperation({
+    summary: "List notifications received by the current admin (admin)",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Notifications retrieved successfully",
+  })
+  async listReceivedNotifications(
+    @Query() query: AdminListNotificationsQueryDto,
+    @HttpUser() user: UserContext,
+  ) {
+    return this.notificationRepo.findAllAdmin({
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+      category: query.category,
+      status: query.status,
+      type: query.type,
+      q: query.q,
+      userId: user.userId,
+    });
+  }
+
   @Get("admin/stats")
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
@@ -267,6 +316,7 @@ export class NotificationsController {
           title: dto.title,
           message: dto.message,
           metadata,
+          senderId: user.userId,
         });
       } else {
         await this.notificationHandler.createInAppNotification({
@@ -275,6 +325,7 @@ export class NotificationsController {
           title: dto.title,
           message: dto.message,
           metadata,
+          senderId: user.userId,
         });
       }
 

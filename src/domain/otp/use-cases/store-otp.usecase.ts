@@ -5,8 +5,7 @@ import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { Otp } from "../entities/otp.entity";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { StoreOtpDto } from "@/presentation/otp/dto/otp.dto";
-import { StoreOtpData } from "../interface/otp.interface";
+import { StoreOtpInput, StoreOtpData } from "../interface/otp.interface";
 
 /**
  * StoreOtpUseCase
@@ -21,7 +20,7 @@ export class StoreOtpUseCase {
     private readonly otpUtil: OtpUtil,
   ) {}
 
-  async execute(data: StoreOtpDto): Promise<IApiResponse<StoreOtpData>> {
+  async execute(data: StoreOtpInput): Promise<IApiResponse<StoreOtpData>> {
     try {
       const { userId, email, type } = data;
 

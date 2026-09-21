@@ -79,15 +79,28 @@ export class RefreshTokenUseCase {
         refreshExpiresIn,
       );
 
-      // Update session
+      // A refresh token with no live session means the session was revoked
+      // (logout, "revoke all sessions", password reset, etc.).
       const session = await this.sessionService.getSessionByJti(payload.jti);
-      if (session) {
-        await this.sessionService.mapTokenToSession(
-          session.session_id,
-          tokens.access_jti,
-          tokens.expires_in,
+      if (!session) {
+        return ResponseBuilder.error(
+          createUnauthenticatedError(
+            "Session has been revoked. Please sign in again.",
+          ),
         );
       }
+
+      // Bind the newly issued tokens to the session so they can be revoked.
+      await this.sessionService.mapTokenToSession(
+        session.session_id,
+        tokens.access_jti,
+        tokens.expires_in,
+      );
+      await this.sessionService.mapTokenToSession(
+        session.session_id,
+        tokens.refresh_jti,
+        remainingSeconds > 0 ? remainingSeconds : tokens.expires_in,
+      );
 
       this.logger.info("Token refreshed successfully", { userId: user.id });
 

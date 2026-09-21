@@ -3,11 +3,14 @@ import { hash } from "bcryptjs";
 import { DataSource } from "typeorm";
 import { dataSourceOptions } from "../src/infrastructure/database/database.config";
 import { User } from "../src/infrastructure/database/user/user.entity";
-import { UserRole, AccountType, UserStatus, buildDefaultRoles } from "../src/common";
+import { UserRole, AccountType, UserStatus } from "../src/common";
+import { RolesUtil } from "../src/common/utils/roles.util";
 
 async function seedSuperAdmin() {
   const email = process.env.SUPER_ADMIN_EMAIL;
   const password = process.env.SUPER_ADMIN_PASSWORD;
+
+  const rolesUtil = new RolesUtil();
 
   if (!email || !password) {
     console.error("SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD must be set");
@@ -22,7 +25,7 @@ async function seedSuperAdmin() {
 
     const existing = await userRepo.findOne({ where: { email } });
     if (existing) {
-      const targetRoles = buildDefaultRoles([UserRole.SUPER_ADMIN]);
+      const targetRoles = rolesUtil.buildDefaultRoles([UserRole.SUPER_ADMIN]);
       if (
         existing.account_type !== AccountType.ADMIN ||
         JSON.stringify(existing.roles) !== JSON.stringify(targetRoles)
@@ -43,7 +46,7 @@ async function seedSuperAdmin() {
       email,
       password_hash: passwordHash,
       account_type: AccountType.ADMIN,
-      roles: buildDefaultRoles([UserRole.SUPER_ADMIN]),
+      roles: rolesUtil.buildDefaultRoles([UserRole.SUPER_ADMIN]),
       email_verified: true,
       status: UserStatus.ACTIVE,
     });

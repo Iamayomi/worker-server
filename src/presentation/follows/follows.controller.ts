@@ -16,6 +16,7 @@ import { GetFollowStatusUseCase } from "@/domain/follows/use-cases/get-follow-st
 import { ListFollowingUseCase } from "@/domain/follows/use-cases/list-following.usecase";
 import { ListFollowersUseCase } from "@/domain/follows/use-cases/list-followers.usecase";
 import { AdminRemoveFollowerUseCase } from "@/domain/follows/use-cases/admin-remove-follower.usecase";
+import { SuggestFollowsUseCase } from "@/domain/follows/use-cases/suggest-follows.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
@@ -40,6 +41,7 @@ export class FollowsController {
     private readonly listFollowingUseCase: ListFollowingUseCase,
     private readonly listFollowersUseCase: ListFollowersUseCase,
     private readonly adminRemoveFollowerUseCase: AdminRemoveFollowerUseCase,
+    private readonly suggestFollowsUseCase: SuggestFollowsUseCase,
   ) {}
 
   @Post(":followedUserId")
@@ -91,6 +93,33 @@ export class FollowsController {
     return this.unfollowUserUseCase.execute({
       followerId: req.user.userId,
       followedId: params.followedUserId,
+    });
+  }
+
+  @Get("suggestions")
+  @ApiOperation({
+    summary: "Get connection suggestions",
+    description: `
+    **People You May Know**
+
+    Returns users the authenticated user may want to connect with, ranked by a
+    match score: mutual connections, shared work experience, location, skills
+    and industry. Self, already-followed and blocked users are excluded.
+
+    **Error Handling:**
+    - \`401\`: Missing or invalid bearer token
+    - \`500\`: Internal server error
+    `,
+  })
+  async suggestFollows(
+    @Req() req: Request,
+    @Query() query: ListFollowsQueryDto,
+  ) {
+    return this.suggestFollowsUseCase.execute({
+      userId: req.user.userId,
+      search: query.search,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
     });
   }
 

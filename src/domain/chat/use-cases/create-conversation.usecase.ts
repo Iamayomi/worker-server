@@ -1,14 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { AccountType, UserRole } from "@/common";
+import { AccountType, ConversationStatus, PlanType } from "@/common";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
+import { FollowRepository } from "@/infrastructure/database/follows/follow.repository";
 import { ConversationRepository } from "@/infrastructure/database/chat/conversation.repository";
 import { ConversationParticipantRepository } from "@/infrastructure/database/chat/conversation-participant.repository";
 import { UserBlockRepository } from "@/infrastructure/database/safety/user-block.repository";
-import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
-import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
-import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
+import { UsageLimitService } from "@/infrastructure/cache/usage-limit.service";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -18,7 +18,7 @@ import {
 import { IApiResponse } from "@/common/interface/response.interface";
 import { Conversation } from "../entities/conversation.entity";
 import { ConversationData } from "../interface/chat.interface";
-import { ChatViewService } from "../chat-view.service";
+import { ChatPolicy } from "../policies/chat-policy";
 
 @Injectable()
 export class CreateConversationUseCase {
@@ -29,13 +29,13 @@ export class CreateConversationUseCase {
   constructor(
     private readonly userRepo: UserRepository,
     private readonly jobRepo: JobRepository,
+    private readonly followRepo: FollowRepository,
     private readonly conversationRepo: ConversationRepository,
     private readonly participantRepo: ConversationParticipantRepository,
     private readonly blockRepo: UserBlockRepository,
-    private readonly clientProfileRepo: ClientProfileRepository,
-    private readonly talentProfileRepo: TalentProfileRepository,
-    private readonly applicationRepo: ApplicationRepository,
-    private readonly viewService: ChatViewService,
+    private readonly planGuard: PlanGuardUseCase,
+    private readonly usageLimitService: UsageLimitService,
+    private readonly policy: ChatPolicy,
   ) {}
 
   async execute(data: {
@@ -83,87 +83,63 @@ export class CreateConversationUseCase {
 
       const targetId = [...targetIds][0];
 
-      const initiator = await this.userRepo.findByIdDomain(data.userId);
-      if (!initiator) {
-        return ResponseBuilder.error(createNotFoundError("User", "id"));
-      }
-
-      const targetUser = await this.userRepo.findByIdDomain(targetId);
-      if (!targetUser) {
-        return ResponseBuilder.error(createNotFoundError("User", "id"));
-      }
-
-      const initiatorIsAdmin =
-        initiator.account_type === AccountType.ADMIN ||
-        initiator.roles.includes(UserRole.SUPER_ADMIN) ||
-        initiator.roles.includes(UserRole.ADMIN);
-      const initiatorIsClient = initiator.account_type === AccountType.CLIENT;
-      const initiatorIsTalent = initiator.account_type === AccountType.TALENT;
-      const targetIsClient = targetUser.account_type === AccountType.CLIENT;
-      const targetIsTalent = targetUser.account_type === AccountType.TALENT;
-
-      // Conversations are private and 1:1. Admins may message anyone;
-      // clients may only message talents; talents may only message clients.
-      if (initiatorIsAdmin) {
-        // admins can message any account type
-      } else if (initiatorIsClient) {
-        if (!targetIsTalent) {
-          return ResponseBuilder.error(
-            createPermissionDeniedError(
-              "You can only start a conversation with a talent",
-            ),
-          );
-        }
-      } else if (initiatorIsTalent) {
-        if (!targetIsClient) {
-          return ResponseBuilder.error(
-            createPermissionDeniedError(
-              "You can only start a conversation with a client",
-            ),
-          );
-        }
-      } else {
+      if (targetId === data.userId) {
         return ResponseBuilder.error(
-          createPermissionDeniedError("You cannot start conversations"),
+          createBadRequestError(
+            "You cannot start a conversation with yourself",
+          ),
         );
-      }
-
-      // A client may only message a talent who has applied to one of their
-      // jobs. Talents may message any client without an application. Admins
-      // skip this requirement (their account_type may be "client").
-      if (initiatorIsClient && !initiatorIsAdmin) {
-        const clientProfile = await this.clientProfileRepo.findByUserId(
-          data.userId,
-        );
-        if (!clientProfile?.id) {
-          return ResponseBuilder.error(
-            createPermissionDeniedError("You cannot start this conversation"),
-          );
-        }
-        const talentProfile =
-          await this.talentProfileRepo.findByUserId(targetId);
-        if (!talentProfile?.id) {
-          return ResponseBuilder.error(
-            createPermissionDeniedError("You cannot start this conversation"),
-          );
-        }
-        const hasApplication =
-          await this.applicationRepo.existsApplicationBetweenClientAndTalent(
-            clientProfile.id,
-            talentProfile.id,
-          );
-        if (!hasApplication) {
-          return ResponseBuilder.error(
-            createPermissionDeniedError(
-              "You can only message a talent after they have applied to your job",
-            ),
-          );
-        }
       }
 
       if (await this.blockRepo.existsBlockBetween(data.userId, targetId)) {
         return ResponseBuilder.error(
           createPermissionDeniedError("You cannot message this user"),
+        );
+      }
+
+      const [caller, target, iFollowThem, theyFollowMe] = await Promise.all([
+        this.userRepo.findByIdDomain(data.userId),
+        this.userRepo.findByIdDomain(targetId),
+        this.followRepo.existsFollow(data.userId, targetId),
+        this.followRepo.existsFollow(targetId, data.userId),
+      ]);
+      const isMutualFollow = iFollowThem && theyFollowMe;
+      const status = isMutualFollow
+        ? ConversationStatus.ACCEPTED
+        : ConversationStatus.PENDING;
+
+      // Reuse an existing conversation; a declined request can be re-sent.
+      const existing = await this.conversationRepo.findBetweenUsers(
+        data.userId,
+        targetId,
+        data.jobId,
+      );
+      if (existing) {
+        if (existing.status === ConversationStatus.DECLINED && existing.id) {
+          const denial = await this.checkColdContactAllowance(
+            caller?.account_type,
+            target?.account_type,
+            isMutualFollow,
+            data.userId,
+          );
+          if (denial) return denial;
+          await this.conversationRepo.updateStatus(existing.id, status);
+          const refreshed = await this.conversationRepo.findByIdDomain(
+            existing.id,
+          );
+          return ResponseBuilder.success(
+            await this.policy.conversationData(refreshed ?? existing, [
+              data.userId,
+              targetId,
+            ]),
+            status === ConversationStatus.ACCEPTED
+              ? "Conversation started"
+              : "Conversation request sent",
+          );
+        }
+        return ResponseBuilder.success(
+          await this.policy.conversationData(existing, [data.userId, targetId]),
+          "Conversation already exists",
         );
       }
 
@@ -174,25 +150,19 @@ export class CreateConversationUseCase {
         }
       }
 
-      const existing = await this.conversationRepo.findBetweenUsers(
+      const denial = await this.checkColdContactAllowance(
+        caller?.account_type,
+        target?.account_type,
+        isMutualFollow,
         data.userId,
-        targetId,
-        data.jobId,
       );
-      if (existing) {
-        return ResponseBuilder.success(
-          await this.viewService.conversationData(existing, [
-            data.userId,
-            targetId,
-          ]),
-          "Conversation already exists",
-        );
-      }
+      if (denial) return denial;
 
       const conversation = await this.conversationRepo.createFromDomain(
         Conversation.create({
           created_by: data.userId,
           job_id: data.jobId,
+          status,
         }),
       );
 
@@ -202,16 +172,55 @@ export class CreateConversationUseCase {
       ]);
 
       return ResponseBuilder.success(
-        await this.viewService.conversationData(conversation, [
+        await this.policy.conversationData(conversation, [
           data.userId,
           targetId,
         ]),
-        "Conversation created",
+        status === ConversationStatus.ACCEPTED
+          ? "Conversation started"
+          : "Conversation request sent",
       );
     } catch (error) {
       this.logger.error("Create conversation failed", error);
       return ResponseBuilder.internalError("Failed to create conversation");
     }
+  }
+
+  private async checkColdContactAllowance(
+    callerAccountType: AccountType | undefined,
+    targetAccountType: AccountType | undefined,
+    isMutualFollow: boolean,
+    userId: string,
+  ): Promise<IApiResponse<ConversationData> | null> {
+    if (isMutualFollow) return null;
+    if (callerAccountType !== AccountType.CLIENT) return null;
+    if (targetAccountType !== AccountType.TALENT) return null;
+
+    const requiredMessage = await this.planGuard.requirePlan(
+      userId,
+      PlanType.PRO,
+      "Messaging talent directly",
+    );
+    if (requiredMessage) {
+      return ResponseBuilder.error(
+        createPermissionDeniedError(requiredMessage),
+      );
+    }
+
+    const entitlement = await this.planGuard.getEntitlement(userId);
+    const usage = await this.usageLimitService.checkMonthlyLimit(
+      userId,
+      "talent-outreach",
+      entitlement.limits.maxMonthlyOutreach,
+    );
+    if (!usage.allowed) {
+      return ResponseBuilder.error(
+        createBadRequestError(
+          `You have reached the monthly limit of ${entitlement.limits.maxMonthlyOutreach} outreach messages on the ${entitlement.effectivePlan} plan.`,
+        ),
+      );
+    }
+    return null;
   }
 
   private async currentUserEmail(userId: string): Promise<string> {

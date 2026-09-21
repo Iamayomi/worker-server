@@ -1,11 +1,14 @@
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsNumber,
   IsOptional,
   IsString,
   MaxLength,
+  Min,
 } from "class-validator";
+import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { EmploymentType, ProfileVisibility, WorkPreference } from "@/common";
 
@@ -91,6 +94,53 @@ export class UpdateTalentProfileDto {
   @IsArray()
   @IsString({ each: true })
   skills?: string[];
+
+  @ApiPropertyOptional({
+    description: "Minimum salary expectation",
+    example: 200000,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  salaryMin?: number;
+
+  @ApiPropertyOptional({
+    description: "Maximum salary expectation",
+    example: 500000,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  salaryMax?: number;
+
+  @ApiPropertyOptional({
+    description: "Currency for salary expectations",
+    example: "NGN",
+    maxLength: 5,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  salaryCurrency?: string;
+
+  @ApiPropertyOptional({
+    description: "Date available from (YYYY-MM-DD)",
+    example: "2026-10-01",
+  })
+  @IsOptional()
+  @IsString()
+  availabilityDate?: string;
+
+  @ApiPropertyOptional({
+    description: "Whether the talent is open to work",
+    default: true,
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  openToWork?: boolean;
 
   @ApiPropertyOptional({ example: "https://resume.example.com" })
   @IsOptional()

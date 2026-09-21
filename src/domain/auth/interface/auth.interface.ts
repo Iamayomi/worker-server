@@ -38,7 +38,6 @@ export interface GoogleAuthData {
   user: UserData;
   tokens: AuthTokensData;
   session_id: string;
-  is_new_user: boolean;
   profile_complete: boolean;
 }
 

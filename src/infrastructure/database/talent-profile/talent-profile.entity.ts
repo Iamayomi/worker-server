@@ -16,6 +16,8 @@ import { User } from "../user/user.entity";
 @Index(["country"])
 @Index(["years_of_experience"])
 @Index(["visibility"])
+@Index(["open_to_work"])
+@Index(["last_active_at"])
 export class TalentProfile extends BaseEntity {
   @Column({ type: "uuid" })
   user_id: string;
@@ -71,6 +73,24 @@ export class TalentProfile extends BaseEntity {
 
   @Column({ type: "text", nullable: true })
   avatar_url?: string;
+
+  @Column({ type: "numeric", nullable: true })
+  salary_min?: number | null;
+
+  @Column({ type: "numeric", nullable: true })
+  salary_max?: number | null;
+
+  @Column({ type: "varchar", length: 5, default: "NGN" })
+  salary_currency?: string;
+
+  @Column({ type: "date", nullable: true })
+  availability_date?: string | null;
+
+  @Column({ name: "open_to_work", type: "boolean", default: true })
+  open_to_work?: boolean;
+
+  @Column({ name: "last_active_at", type: "timestamptz", nullable: true })
+  last_active_at?: Date | null;
 
   @Column({ type: "varchar", length: 20, default: ProfileVisibility.PUBLIC })
   visibility: ProfileVisibility;

@@ -1,8 +1,5 @@
 import { Module } from "@nestjs/common";
-import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
-import { Certification } from "@/infrastructure/database/talent-cert/certification.entity";
-import { CertificationRepository } from "@/infrastructure/database/talent-cert/certification.repository";
 import { AddCertificationUseCase } from "./use-cases/add-certification.usecase";
 import { ListCertificationsUseCase } from "./use-cases/list-certifications.usecase";
 import { ListMyCertificationsUseCase } from "./use-cases/list-my-certifications.usecase";
@@ -24,8 +21,8 @@ const useCases = [
 ];
 
 @Module({
-  imports: [InfrastructureModule, TypeOrmModule.forFeature([Certification])],
-  providers: [CertificationRepository, ...useCases],
-  exports: [CertificationRepository, ...useCases],
+  imports: [InfrastructureModule],
+  providers: [...useCases],
+  exports: [...useCases],
 })
 export class TalentCertModule {}

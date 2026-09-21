@@ -1,21 +1,8 @@
-import { Module } from "@nestjs/common";
-import { TypeOrmModule } from "@nestjs/typeorm";
+import { Module, forwardRef } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
+import { QueueModule } from "@/infrastructure/queue/queue.module";
 import { QueueName } from "@/common";
-import {
-  AnalyticsEvent,
-  AnalyticsEventRepository,
-} from "@/infrastructure/database/analytics";
-import {
-  HireRating,
-  HireRatingRepository,
-} from "@/infrastructure/database/hire-rating";
-import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
-import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
-import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
-import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
-import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { RecordAnalyticsEventUseCase } from "./use-cases/record-analytics-event.usecase";
 import { GetTalentAnalyticsUseCase } from "./use-cases/get-talent-analytics.usecase";
 import { GetClientAnalyticsUseCase } from "./use-cases/get-client-analytics.usecase";
@@ -23,8 +10,9 @@ import { CreateHireRatingUseCase } from "./use-cases/create-hire-rating.usecase"
 import { UpdateAnalyticsPreferencesUseCase } from "./use-cases/update-analytics-preferences.usecase";
 import { GetAnalyticsPreferencesUseCase } from "./use-cases/get-analytics-preferences.usecase";
 import { SendWeeklyAnalyticsSummaryUseCase } from "./use-cases/send-weekly-analytics-summary.usecase";
-import { AnalyticsSummaryProcessor } from "./analytics-summary.processor";
-import { WeeklyAnalyticsScheduler } from "./weekly-analytics.scheduler";
+import { GetSalaryBenchmarkUseCase } from "./use-cases/get-salary-benchmark.usecase";
+import { AnalyticsSummaryProcessor } from "@/infrastructure/queue/processors/analytics-summary.processor";
+import { WeeklyAnalyticsScheduler } from "@/infrastructure/queue/schedulers/weekly-analytics.scheduler";
 
 const useCases = [
   RecordAnalyticsEventUseCase,
@@ -34,43 +22,22 @@ const useCases = [
   UpdateAnalyticsPreferencesUseCase,
   GetAnalyticsPreferencesUseCase,
   SendWeeklyAnalyticsSummaryUseCase,
+  GetSalaryBenchmarkUseCase,
 ];
 
 @Module({
   imports: [
     InfrastructureModule,
-    TypeOrmModule.forFeature([AnalyticsEvent, HireRating]),
+    forwardRef(() => QueueModule),
     BullModule.registerQueue({
       name: QueueName.ANALYTICS,
       defaultJobOptions: {
         attempts: 3,
-        backoff: { type: "exponential", delay: 1000 },
-        removeOnComplete: 100,
-        removeOnFail: 1000,
+        backoff: { type: "exponential", delay: 5000 },
       },
     }),
   ],
-  providers: [
-    ...useCases,
-    AnalyticsSummaryProcessor,
-    WeeklyAnalyticsScheduler,
-    AnalyticsEventRepository,
-    HireRatingRepository,
-    TalentProfileRepository,
-    ClientProfileRepository,
-    JobRepository,
-    ApplicationRepository,
-    UserRepository,
-  ],
-  exports: [
-    ...useCases,
-    AnalyticsEventRepository,
-    HireRatingRepository,
-    TalentProfileRepository,
-    ClientProfileRepository,
-    JobRepository,
-    ApplicationRepository,
-    UserRepository,
-  ],
+  providers: [...useCases, AnalyticsSummaryProcessor, WeeklyAnalyticsScheduler],
+  exports: [...useCases],
 })
 export class AnalyticsModule {}

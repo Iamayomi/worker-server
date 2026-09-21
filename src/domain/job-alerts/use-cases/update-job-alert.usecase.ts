@@ -8,7 +8,7 @@ import {
 } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import {
   UpdateJobAlertInput,
   JobAlertMutationData,

@@ -122,9 +122,13 @@ export class SessionController {
     description: "All other sessions revoked",
   })
   async revokeAllSessions(@Req() req: Request) {
-    const currentSessionId = req.user?.sessionId;
+    // Resolve the current session from the access token JTI so it is preserved
+    // while every other session (and its tokens) is revoked.
+    const currentSession = req.user?.jti
+      ? await this.sessionService.getSessionByJti(req.user.jti)
+      : null;
+    const currentSessionId = currentSession?.session_id;
 
-    // Get all sessions, invalidate all except current
     const sessions = await this.sessionService.getUserSessions(req.user.userId);
     for (const session of sessions) {
       if (session.session_id !== currentSessionId) {

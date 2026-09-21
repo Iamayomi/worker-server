@@ -1,11 +1,12 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { BaseEntity } from "../base";
-import { Collections } from "@/common";
+import { Collections, ConversationStatus } from "@/common";
 import { User } from "../user/user.entity";
 import { Job } from "../jobs/job.entity";
 
 @Entity(Collections.CONVERSATIONS)
 @Index(["last_message_at"])
+@Index(["status"])
 export class Conversation extends BaseEntity {
   @Column({ name: "job_id", type: "uuid", nullable: true })
   job_id?: string;
@@ -20,6 +21,14 @@ export class Conversation extends BaseEntity {
   @ManyToOne(() => User, { onDelete: "CASCADE" })
   @JoinColumn({ name: "created_by" })
   createdBy: User;
+
+  @Column({
+    name: "status",
+    type: "varchar",
+    length: 20,
+    default: ConversationStatus.ACCEPTED,
+  })
+  status!: ConversationStatus;
 
   @Column({ name: "last_message_at", type: "timestamptz", nullable: true })
   last_message_at?: Date | null;

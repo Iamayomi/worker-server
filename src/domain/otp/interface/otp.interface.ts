@@ -1,5 +1,27 @@
 import { OtpType, OtpStatus } from "@/common";
 
+export interface StoreOtpInput {
+  userId: string;
+  email: string;
+  type: OtpType;
+}
+
+export interface VerifyOtpInput {
+  email: string;
+  code: string;
+}
+
+export interface VerifyOtpReferenceInput {
+  reference: string;
+  code: string;
+}
+
+export interface SendOtpToEmailInput {
+  userId: string;
+  email: string;
+  type: OtpType;
+}
+
 export interface OtpProps {
   id?: string;
   reference: string;

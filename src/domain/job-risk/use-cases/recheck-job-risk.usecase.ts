@@ -6,7 +6,7 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { JobRiskAssessmentData } from "../interface/job-risk.interface";
-import { JobRiskEngine } from "../job-risk-engine.service";
+import { JobRiskPolicy } from "../policies/job-risk-policy";
 
 @Injectable()
 export class RecheckJobRiskUseCase {
@@ -16,7 +16,7 @@ export class RecheckJobRiskUseCase {
     private readonly jobRiskRepo: JobRiskAssessmentRepository,
     private readonly jobRepo: JobRepository,
     private readonly clientProfileRepo: ClientProfileRepository,
-    private readonly jobRiskEngine: JobRiskEngine,
+    private readonly jobRiskPolicy: JobRiskPolicy,
   ) {}
 
   async execute(jobId: string): Promise<IApiResponse<JobRiskAssessmentData>> {
@@ -36,7 +36,7 @@ export class RecheckJobRiskUseCase {
         );
       }
 
-      const assessment = await this.jobRiskEngine.assessJob(job, profile);
+      const assessment = await this.jobRiskPolicy.assessJob(job, profile);
 
       this.logger.info("Job risk rechecked", { jobId });
 

@@ -24,12 +24,12 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
+import { Notification } from "./notification.entity";
 import {
-  Notification,
   NotificationStatus,
   NotificationCategory,
   NotificationType,
-} from "./notification.entity";
+} from "@/common";
 import { TypeOrmBaseRepository } from "../base";
 import { Collections } from "@/common";
 
@@ -52,6 +52,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
     status?: NotificationStatus | "unread";
     type?: NotificationType;
     userId?: string;
+    senderId?: string;
     q?: string;
   }): Promise<{
     items: Array<
@@ -67,6 +68,7 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
       .leftJoin(Collections.USERS, "u", "u.id = n.user_id")
       .addSelect("n.id", "id")
       .addSelect("n.user_id", "userId")
+      .addSelect("n.sender_id", "senderId")
       .addSelect("n.type", "type")
       .addSelect("n.category", "category")
       .addSelect("n.title", "title")
@@ -97,6 +99,9 @@ export class NotificationRepository extends TypeOrmBaseRepository<Notification> 
     }
     if (options?.userId) {
       qb.andWhere("n.user_id = :userId", { userId: options.userId });
+    }
+    if (options?.senderId) {
+      qb.andWhere("n.sender_id = :senderId", { senderId: options.senderId });
     }
     if (options?.q) {
       qb.andWhere(

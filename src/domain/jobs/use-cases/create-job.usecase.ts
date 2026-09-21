@@ -11,15 +11,13 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { OtpRepository } from "@/infrastructure/database/otp/otp.repository";
 import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
-import { SubscriptionRepository } from "@/infrastructure/database/billing/subscription.repository";
-import { PlanPolicy } from "@/domain/billing/plan-policy";
+import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { Job } from "../entities/job.entity";
 import {
   ResponseBuilder,
   createNotFoundError,
   createAlreadyExistsError,
   createBadRequestError,
-  createPermissionDeniedError,
 } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { CreateJobData } from "../interface/job.interface";
@@ -30,8 +28,8 @@ import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { JobStatus } from "@/common";
-import { JobAlertMatcher } from "@/domain/job-alerts/job-alert-matcher.service";
-import { JobRiskEngine } from "@/domain/job-risk/job-risk-engine.service";
+import { JobAlertPolicy } from "@/domain/job-alerts/policies/job-alert-policy";
+import { JobRiskPolicy } from "@/domain/job-risk/policies/job-risk-policy";
 
 export interface CreateJobInput extends CreateJobDto {
   userId?: string;
@@ -56,9 +54,9 @@ export class CreateJobUseCase {
     private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
     private readonly authPublisher: AuthEventPublisher,
-    private readonly jobAlertMatcher: JobAlertMatcher,
-    private readonly jobRiskEngine: JobRiskEngine,
-    private readonly subscriptionRepo: SubscriptionRepository,
+    private readonly planGuard: PlanGuardUseCase,
+    private readonly jobAlertPolicy: JobAlertPolicy,
+    private readonly jobRiskPolicy: JobRiskPolicy,
   ) {}
 
   async execute(data: CreateJobInput): Promise<IApiResponse<CreateJobData>> {
@@ -172,19 +170,22 @@ export class CreateJobUseCase {
         }
         clientProfileId = profile.id!;
 
-        const subscription = await this.subscriptionRepo.findByUserId(
-          data.userId || "",
-        );
-        const activeJobCount = await this.jobRepo.countByClientIdAndStatus(
-          clientProfileId,
-          JobStatus.PUBLISHED,
-        );
-        if (!PlanPolicy.canPostJob(subscription, activeJobCount)) {
-          return ResponseBuilder.error(
-            createPermissionDeniedError(
-              "You have reached the maximum number of active jobs for your plan. Upgrade to post more jobs.",
-            ),
+        // Phase 1 (1.1): only jobs that go live immediately count against the
+        // plan's maxActiveJobs. Drafts are always allowed; publishing a draft
+        // later is gated in UpdateJobUseCase.
+        if ((data.status ?? JobStatus.DRAFT) === JobStatus.PUBLISHED) {
+          const entitlement = await this.planGuard.getEntitlement(data.userId);
+          const activeJobs = await this.jobRepo.countByClientIdAndStatus(
+            clientProfileId,
+            JobStatus.PUBLISHED,
           );
+          if (activeJobs >= entitlement.limits.maxActiveJobs) {
+            return ResponseBuilder.error(
+              createBadRequestError(
+                `You have reached the maximum of ${entitlement.limits.maxActiveJobs} active job posting(s) on the ${entitlement.effectivePlan} plan. Please upgrade to post more jobs.`,
+              ),
+            );
+          }
         }
       }
 
@@ -261,11 +262,11 @@ export class CreateJobUseCase {
 
       if (props.status === JobStatus.PUBLISHED) {
         const domainJob = this.jobRepo.toDomain(saved);
-        void this.jobAlertMatcher.matchJob(domainJob);
+        void this.jobAlertPolicy.matchJob(domainJob);
         const clientProfile =
           await this.clientProfileRepo.findByIdDomain(clientProfileId);
         if (clientProfile) {
-          void this.jobRiskEngine.assessJob(domainJob, clientProfile);
+          void this.jobRiskPolicy.assessJob(domainJob, clientProfile);
         }
       }
 

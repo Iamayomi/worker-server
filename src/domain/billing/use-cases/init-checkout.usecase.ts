@@ -1,156 +1,139 @@
 import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { StructuredLogger } from "@/common/logging/structured-logger";
-import { randomUUID } from "crypto";
-import { SubscriptionRepository } from "@/infrastructure/database/billing/subscription.repository";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { SubscriptionRepository } from "@/infrastructure/database/billing/subscription.repository";
+import { InvoiceRepository } from "@/infrastructure/database/billing/invoice.repository";
 import { FlutterwaveService } from "@/infrastructure/flutterwave/flutterwave.service";
-import {
-  ResponseBuilder,
-  createBadRequestError,
-  createNotFoundError,
-} from "@/common/responses";
+import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { PlanType, Currency } from "@/common";
-import { PLAN_LIMITS } from "../plan-policy";
+import {
+  PlanType,
+  BillingInterval,
+  SubscriptionStatus,
+  InvoiceStatus,
+} from "@/common";
+import { Subscription } from "@/domain/subscription/entities/subscription.entity";
+import {
+  InitCheckoutInput,
+  InitCheckoutData,
+} from "../interface/billing.interface";
 
-const SUPPORTED_CHECKOUT_CURRENCIES: Currency[] = [Currency.NGN, Currency.USD];
-
-export interface InitCheckoutData {
-  userId: string;
-  plan: PlanType;
-  currency?: Currency;
-}
-
-export interface InitCheckoutResult {
-  checkoutUrl: string;
-  txRef: string;
-}
-
-/**
- * InitCheckoutUseCase
- * Returns a hosted Flutterwave payment link for the requested plan.
- */
 @Injectable()
 export class InitCheckoutUseCase {
-  private readonly logger = new StructuredLogger(InitCheckoutUseCase.name);
-
   constructor(
-    private readonly subscriptionRepo: SubscriptionRepository,
     private readonly userRepo: UserRepository,
-    private readonly flutterwave: FlutterwaveService,
-    private readonly configService: ConfigService,
+    private readonly subscriptionRepo: SubscriptionRepository,
+    private readonly invoiceRepo: InvoiceRepository,
+    private readonly flutterwaveService: FlutterwaveService,
   ) {}
 
   async execute(
-    data: InitCheckoutData,
-  ): Promise<IApiResponse<InitCheckoutResult>> {
+    input: InitCheckoutInput,
+  ): Promise<IApiResponse<InitCheckoutData>> {
     try {
-      if (data.plan === PlanType.FREE) {
-        return ResponseBuilder.error(
-          createBadRequestError("Free plan does not require checkout"),
-        );
-      }
+      const { userId, plan, interval } = input;
 
-      const planIds = this.configService.get<{
-        pro: number;
-        enterprise: number;
-      }>("flutterwave.plan_ids", { infer: true }) as {
-        pro: number;
-        enterprise: number;
-      };
-
-      const planId =
-        data.plan === PlanType.ENTERPRISE ? planIds.enterprise : planIds.pro;
-
-      if (!planId) {
-        return ResponseBuilder.error(
-          createBadRequestError("Selected plan is not configured for checkout"),
-        );
-      }
-
-      const user = await this.userRepo.findByIdDomain(data.userId);
-      if (!user) {
-        return ResponseBuilder.error(createNotFoundError("User", "id"));
-      }
-
-      const currency =
-        data.currency ||
-        (this.configService.get<string>("flutterwave.currency", {
-          infer: true,
-        }) as Currency);
-
-      if (!SUPPORTED_CHECKOUT_CURRENCIES.includes(currency)) {
+      if (plan === PlanType.FREE) {
         return ResponseBuilder.error(
           createBadRequestError(
-            `Currency ${currency} is not supported for checkout`,
+            "The free plan cannot be upgraded to. Choose Starter, Pro or Enterprise.",
           ),
         );
       }
 
-      const baseAmount = PLAN_LIMITS[data.plan].pricePerMonthNgn;
-      const converted =
-        currency === Currency.NGN
-          ? { amount: baseAmount, rate: 1 }
-          : await this.convertTo(currency, baseAmount);
-      const amount = converted.amount;
-      const frontendUrl = this.configService.get<string>("app.frontend_url", {
-        infer: true,
-      });
+      const user = await this.userRepo.findByIdDomain(userId);
+      if (!user) {
+        return ResponseBuilder.notFound("User not found");
+      }
 
-      const txRef = `wrk_${data.userId.slice(0, 8)}_${randomUUID().slice(0, 8)}`;
-      const result = await this.flutterwave.initiatePayment({
-        tx_ref: txRef,
-        amount,
-        currency,
-        payment_plan: planId,
-        redirect_url: `${frontendUrl}/dashboard/billing?tx_ref=${txRef}`,
-        customer: { email: user.email, name: user.email },
-        meta: {
-          user_id: data.userId,
-          plan: data.plan,
-          currency,
-          rate: converted.rate,
-          base_amount: baseAmount,
-        },
-      });
+      const def = this.flutterwaveService.resolvePlan(plan, interval);
+      const { checkoutUrl, txRef } =
+        await this.flutterwaveService.initiatePlanSubscription({
+          userId,
+          email: user.email,
+          name: user.email,
+          plan,
+          interval,
+        });
 
-      this.logger.info("Checkout initialized", {
-        userId: data.userId,
-        plan: data.plan,
-        currency,
-        txRef,
-      });
-
-      return ResponseBuilder.success({
-        checkoutUrl: result.link,
-        txRef: result.tx_ref,
-      });
-    } catch (error) {
-      this.logger.error("Init checkout failed", error);
-      return ResponseBuilder.internalError("Failed to initialize checkout");
-    }
-  }
-
-  /**
-   * Converts a base NGN amount into a target currency using the live
-   * Flutterwave rate. Falls back to the base NGN amount when the rate is
-   * unavailable so checkout still succeeds, logging the failure.
-   */
-  private async convertTo(
-    target: Currency,
-    baseAmount: number,
-  ): Promise<{ amount: number; rate: number }> {
-    try {
-      const rate = await this.flutterwave.getConversionRateTo(target);
-      const amount = Math.round(baseAmount * rate * 100) / 100;
-      return { amount, rate };
-    } catch (error) {
-      this.logger.error(
-        `Live conversion to ${target} failed; falling back to NGN base`,
-        error,
+      // Stage the pending purchase WITHOUT granting the plan: the plan only
+      // changes once payment is confirmed (verify-checkout / webhook). If the
+      // user already has an entitled plan, keep it untouched so an abandoned
+      // or downgrade checkout never changes what they can access.
+      const existing = await this.subscriptionRepo.findByUserId(userId);
+      const startedAt = new Date();
+      const periodEnd = new Date(
+        startedAt.getTime() +
+          (interval === BillingInterval.YEARLY ? 365 : 30) *
+            24 *
+            60 *
+            60 *
+            1000,
       );
-      return { amount: baseAmount, rate: 1 };
+      const currencyCode = def.currency.toLowerCase();
+      const isAlreadyEntitled =
+        existing?.status === SubscriptionStatus.ACTIVE ||
+        existing?.status === SubscriptionStatus.TRIALING;
+
+      if (existing && existing.id) {
+        const snapshot = existing.snapshot();
+        await this.subscriptionRepo.updateFromPersistence(
+          existing.id,
+          Subscription.create({
+            ...snapshot,
+            plan: isAlreadyEntitled ? snapshot.plan : plan,
+            status: isAlreadyEntitled
+              ? snapshot.status
+              : SubscriptionStatus.PENDING,
+            interval,
+            amount: def.amount,
+            currency: currencyCode,
+            tx_ref: txRef,
+            flw_plan_id: def.planId,
+            current_period_start: isAlreadyEntitled
+              ? (snapshot.current_period_start ?? startedAt)
+              : null,
+            current_period_end: isAlreadyEntitled
+              ? (snapshot.current_period_end ?? periodEnd)
+              : null,
+            cancel_at_period_end: isAlreadyEntitled
+              ? snapshot.cancel_at_period_end
+              : false,
+            cancelled_at: isAlreadyEntitled
+              ? (snapshot.cancelled_at ?? null)
+              : null,
+          }),
+        );
+      } else {
+        await this.subscriptionRepo.create({
+          user_id: userId,
+          plan,
+          status: SubscriptionStatus.PENDING,
+          interval,
+          amount: def.amount,
+          currency: currencyCode,
+          tx_ref: txRef,
+          flw_plan_id: def.planId,
+          current_period_start: null,
+          current_period_end: null,
+          cancel_at_period_end: false,
+        });
+      }
+
+      await this.invoiceRepo.createForUser({
+        user_id: userId,
+        tx_ref: txRef,
+        plan,
+        amount: def.amount,
+        currency: currencyCode,
+        status: InvoiceStatus.PENDING,
+      });
+
+      return ResponseBuilder.success(
+        { checkoutUrl, txRef },
+        "Checkout initialized",
+      );
+    } catch {
+      return ResponseBuilder.internalError("Failed to initialize checkout");
     }
   }
 }

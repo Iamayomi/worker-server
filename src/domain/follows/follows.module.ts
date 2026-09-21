@@ -1,10 +1,5 @@
 import { Module } from "@nestjs/common";
-import { TypeOrmModule } from "@nestjs/typeorm";
 import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
-import {
-  UserFollow,
-  FollowRepository,
-} from "@/infrastructure/database/follows";
 import {
   FollowUserUseCase,
   UnfollowUserUseCase,
@@ -12,6 +7,7 @@ import {
   ListFollowingUseCase,
   ListFollowersUseCase,
   AdminRemoveFollowerUseCase,
+  SuggestFollowsUseCase,
 } from "./use-cases";
 
 const useCases = [
@@ -21,11 +17,12 @@ const useCases = [
   ListFollowingUseCase,
   ListFollowersUseCase,
   AdminRemoveFollowerUseCase,
+  SuggestFollowsUseCase,
 ];
 
 @Module({
-  imports: [InfrastructureModule, TypeOrmModule.forFeature([UserFollow])],
-  providers: [...useCases, FollowRepository],
-  exports: [...useCases, FollowRepository],
+  imports: [InfrastructureModule],
+  providers: [...useCases],
+  exports: [...useCases],
 })
 export class FollowsModule {}

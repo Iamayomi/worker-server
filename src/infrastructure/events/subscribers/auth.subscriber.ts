@@ -1,12 +1,12 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EventName } from "@/common/enums/event.enum";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { NotificationPreferenceRepository } from "@/infrastructure/database/notification-preference/notification-preference.repository";
 import {
   resolvePreferences,
   isChannelEnabled,
-} from "@/domain/notifications/interface/notification-preference.interface";
+} from "@/common/interface/notification-preference.interface";
 import { EventBus } from "../event-bus";
 import { EmailHandler } from "../handlers/email.handler";
 import { NotificationHandler } from "../handlers/notification.handler";

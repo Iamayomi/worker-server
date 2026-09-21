@@ -73,6 +73,8 @@ export class Job {
       applicationEmail: this.props.application_email,
       applicationExternalUrl: this.props.application_external_url,
       expiresAt: this.props.expires_at,
+      isBoosted: this.props.is_boosted,
+      boostedUntil: this.props.boosted_until,
       createdAt: this.props.created_at,
       updatedAt: this.props.updated_at,
     };

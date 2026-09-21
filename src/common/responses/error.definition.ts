@@ -156,6 +156,21 @@ export const createBadRequestError = (
     : undefined,
 });
 
+export const createPaymentRequiredError = (
+  message: string,
+  field: string = "plan",
+): ErrorDefinition => ({
+  message,
+  code: "PAYMENT_REQUIRED",
+  statusCode: 402,
+  validationError: [
+    {
+      field,
+      message,
+    },
+  ],
+});
+
 export const createForbiddenError = (
   message: string,
   field: string = "access",

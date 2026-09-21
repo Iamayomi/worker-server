@@ -9,8 +9,7 @@ import {
 } from "@/common/responses";
 import { OtpStatus } from "@/common";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { VerifyOtpDto } from "@/presentation/otp/dto/otp.dto";
-import { VerifyOtpData } from "../interface/otp.interface";
+import { VerifyOtpInput, VerifyOtpData } from "../interface/otp.interface";
 
 /**
  * VerifyOtpUseCase
@@ -25,7 +24,7 @@ export class VerifyOtpUseCase {
     private readonly otpUtil: OtpUtil,
   ) {}
 
-  async execute(data: VerifyOtpDto): Promise<IApiResponse<VerifyOtpData>> {
+  async execute(data: VerifyOtpInput): Promise<IApiResponse<VerifyOtpData>> {
     try {
       const { email, code } = data;
 

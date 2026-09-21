@@ -5,6 +5,7 @@ import {
   SubscriptionCancelledEvent,
   SubscriptionExpiredEvent,
   SubscriptionReceiptEvent,
+  SubscriptionRenewalReminderEvent,
   TrialStartedEvent,
 } from "../interface/event.interface";
 
@@ -103,6 +104,24 @@ export class BillingEventPublisher {
         data.email,
         data.plan,
         data.expiredDate,
+        data.correlationId,
+      ),
+    );
+  }
+
+  async subscriptionRenewalReminder(data: {
+    userId: string;
+    email: string;
+    plan?: string;
+    renewalDate?: string;
+    correlationId?: string;
+  }) {
+    await this.eventBus.publish(
+      new SubscriptionRenewalReminderEvent(
+        data.userId,
+        data.email,
+        data.plan,
+        data.renewalDate,
         data.correlationId,
       ),
     );

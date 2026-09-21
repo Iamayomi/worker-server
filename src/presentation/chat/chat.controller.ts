@@ -20,6 +20,8 @@ import {
 import { CreateConversationUseCase } from "@/domain/chat/use-cases/create-conversation.usecase";
 import { ListConversationsUseCase } from "@/domain/chat/use-cases/list-conversations.usecase";
 import { GetConversationUseCase } from "@/domain/chat/use-cases/get-conversation.usecase";
+import { AcceptConversationUseCase } from "@/domain/chat/use-cases/accept-conversation.usecase";
+import { DeclineConversationUseCase } from "@/domain/chat/use-cases/decline-conversation.usecase";
 import { ListMessagesUseCase } from "@/domain/chat/use-cases/list-messages.usecase";
 import { SendMessageUseCase } from "@/domain/chat/use-cases/send-message.usecase";
 import { MarkConversationReadUseCase } from "@/domain/chat/use-cases/mark-conversation-read.usecase";
@@ -46,6 +48,8 @@ export class ChatController {
     private readonly createConversationUseCase: CreateConversationUseCase,
     private readonly listConversationsUseCase: ListConversationsUseCase,
     private readonly getConversationUseCase: GetConversationUseCase,
+    private readonly acceptConversationUseCase: AcceptConversationUseCase,
+    private readonly declineConversationUseCase: DeclineConversationUseCase,
     private readonly listMessagesUseCase: ListMessagesUseCase,
     private readonly sendMessageUseCase: SendMessageUseCase,
     private readonly markConversationReadUseCase: MarkConversationReadUseCase,
@@ -215,6 +219,56 @@ export class ChatController {
     @HttpUser() user: UserContext,
   ) {
     return this.markConversationReadUseCase.execute({
+      conversationId: params.id,
+      userId: user.userId,
+    });
+  }
+
+  @Post("conversations/:id/accept")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Accept a conversation request",
+    description:
+      "Allows the recipient of a pending conversation request to accept it, unlocking messaging.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Conversation request accepted",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Request is not pending",
+  })
+  async accept(
+    @Param() params: ConversationIdParamsDto,
+    @HttpUser() user: UserContext,
+  ) {
+    return this.acceptConversationUseCase.execute({
+      conversationId: params.id,
+      userId: user.userId,
+    });
+  }
+
+  @Post("conversations/:id/decline")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Decline a conversation request",
+    description:
+      "Allows the recipient of a pending conversation request to decline it, keeping messaging locked.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Conversation request declined",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Request is not pending",
+  })
+  async decline(
+    @Param() params: ConversationIdParamsDto,
+    @HttpUser() user: UserContext,
+  ) {
+    return this.declineConversationUseCase.execute({
       conversationId: params.id,
       userId: user.userId,
     });

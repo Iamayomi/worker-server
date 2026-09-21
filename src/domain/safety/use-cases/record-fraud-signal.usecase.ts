@@ -4,7 +4,7 @@ import { FraudSignalRepository } from "@/infrastructure/database/fraud-signal/fr
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ResponseBuilder, createNotFoundError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { FraudSeverity, FraudSignalType } from "@/common";
+import { FraudSeverity, FraudSignalType, FraudSignalStatus } from "@/common";
 import { FraudSignal } from "../entities/fraud-signal.entity";
 import { RecordFraudSignalData } from "../interface/fraud.interface";
 import { computeRiskScore, riskLevelForScore } from "./fraud-risk.util";
@@ -40,9 +40,11 @@ export class RecordFraudSignalUseCase {
       const signal = await this.signalRepo.createFromDomain(
         FraudSignal.create({
           user_id: data.userId,
+          user_email: user.email,
           signal_type: data.signalType,
           severity: data.severity ?? FraudSeverity.LOW,
           description: data.description,
+          status: FraudSignalStatus.OPEN,
           metadata: data.metadata ?? null,
           ip_address: data.ipAddress ?? null,
           device_info: data.deviceInfo ?? null,

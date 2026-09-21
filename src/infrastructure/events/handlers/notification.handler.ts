@@ -2,18 +2,14 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable } from "@nestjs/common";
 import { NotificationRepository } from "@/infrastructure/database/notification/notification.repository";
 import { NotificationPreferenceRepository } from "@/infrastructure/database/notification-preference/notification-preference.repository";
-import {
-  NotificationType,
-  NotificationStatus,
-  NotificationCategory,
-} from "@/infrastructure/database/notification/notification.entity";
+import { NotificationType, NotificationStatus, NotificationCategory } from "@/common";
 import {
   resolvePreferences,
   isChannelEnabled,
   NotificationChannel,
-} from "@/domain/notifications/interface/notification-preference.interface";
+} from "@/common/interface/notification-preference.interface";
 import { ResendService } from "@/infrastructure/resend/resend.service";
-import { PushNotificationService } from "@/infrastructure/notification/push-notification.service";
+import { FirebaseService } from "@/infrastructure/firebase/firebase.service";
 
 @Injectable()
 export class NotificationHandler {
@@ -23,7 +19,7 @@ export class NotificationHandler {
     private readonly notificationRepo: NotificationRepository,
     private readonly preferenceRepo: NotificationPreferenceRepository,
     private readonly resendService: ResendService,
-    private readonly pushNotificationService: PushNotificationService,
+    private readonly firebaseService: FirebaseService,
   ) {}
 
   private async isChannelEnabledForUser(
@@ -45,6 +41,7 @@ export class NotificationHandler {
     title: string;
     message: string;
     metadata?: Record<string, any>;
+    senderId?: string;
   }) {
     if (
       !(await this.isChannelEnabledForUser(data.userId, data.category, "inApp"))
@@ -68,6 +65,7 @@ export class NotificationHandler {
       title: data.title,
       message: data.message,
       metadata: data.metadata,
+      sender_id: data.senderId ?? null,
     });
 
     this.logger.info("In-app notification created", {
@@ -82,6 +80,7 @@ export class NotificationHandler {
     title: string;
     message: string;
     metadata?: Record<string, any>;
+    senderId?: string;
   }) {
     if (
       !(await this.isChannelEnabledForUser(data.userId, data.category, "push"))
@@ -105,9 +104,10 @@ export class NotificationHandler {
       title: data.title,
       message: data.message,
       metadata: data.metadata,
+      sender_id: data.senderId ?? null,
     });
 
-    const sent = await this.pushNotificationService.send({
+    const sent = await this.firebaseService.send({
       userId: data.userId,
       title: data.title,
       body: data.message,

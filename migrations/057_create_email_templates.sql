@@ -1,8 +1,15 @@
-CREATE TYPE email_template_category AS ENUM (
-  'transactional', 'marketing', 'notification', 'lifecycle', 'business', 'system'
-);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'email_template_category') THEN
+    CREATE TYPE email_template_category AS ENUM (
+      'transactional', 'marketing', 'notification', 'lifecycle', 'business', 'system'
+    );
+  END IF;
 
-CREATE TYPE email_template_status AS ENUM ('draft', 'active', 'archived');
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'email_template_status') THEN
+    CREATE TYPE email_template_status AS ENUM ('draft', 'active', 'archived');
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS "email_templates" (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

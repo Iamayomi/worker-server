@@ -1,2 +1,2 @@
-export * from "./subscription.interface";
-export * from "./subscription-invoice.interface";
+export * from "./billing.interface";
+export * from "./admin-billing.interface";

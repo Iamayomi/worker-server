@@ -1,32 +1,30 @@
-import { IsEnum, IsNotEmpty, IsOptional } from "class-validator";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { PlanType, Currency } from "@/common";
+import { IsEnum, IsOptional, IsString } from "class-validator";
+import { PlanType, BillingInterval } from "@/common";
 
 export class InitCheckoutDto {
-  @ApiProperty({ enum: PlanType, description: "The plan to subscribe to" })
-  @IsEnum(PlanType)
-  @IsNotEmpty()
-  plan: PlanType;
-
-  @ApiPropertyOptional({
-    enum: Currency,
-    default: Currency.NGN,
-    description: "Currency for the checkout. Defaults to NGN.",
+  @IsEnum(PlanType, {
+    message: "plan must be one of: free, starter, pro, enterprise",
   })
+  plan!: PlanType;
+
   @IsOptional()
-  @IsEnum(Currency)
-  currency?: Currency;
+  @IsEnum(BillingInterval, {
+    message: "interval must be one of: monthly, yearly",
+  })
+  interval: BillingInterval = BillingInterval.MONTHLY;
 }
 
-export class WebhookEventDto {
-  @ApiPropertyOptional({ description: "Flutterwave webhook event name" })
+export class ListInvoicesQueryDto {
   @IsOptional()
-  event?: string;
+  @IsString()
+  page?: string;
 
-  @ApiPropertyOptional({
-    type: Object,
-    description: "Flutterwave event payload",
-  })
   @IsOptional()
-  data?: Record<string, any>;
+  @IsString()
+  limit?: string;
+}
+
+export class VerifyCheckoutQueryDto {
+  @IsString()
+  tx_ref!: string;
 }

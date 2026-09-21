@@ -1,2 +1,1 @@
-export * from "./subscription.entity";
-export * from "./subscription-invoice.entity";
+export * from "./invoice.entity";

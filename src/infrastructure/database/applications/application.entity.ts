@@ -1,10 +1,11 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from "typeorm";
+import { Collections } from "@/common";
 import { BaseEntity } from "../base";
 import { ApplicationStatus } from "@/common";
 import { Job } from "../jobs/job.entity";
 import { TalentProfile } from "../talent-profile/talent-profile.entity";
 
-@Entity("applications")
+@Entity(Collections.APPLICATIONS)
 @Unique(["job_id", "talent_profile_id"])
 @Index(["job_id", "talent_profile_id"])
 @Index(["status"])

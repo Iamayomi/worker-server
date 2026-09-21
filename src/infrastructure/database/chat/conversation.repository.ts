@@ -4,12 +4,14 @@ import { Repository } from "typeorm";
 import { Conversation } from "./conversation.entity";
 import { TypeOrmBaseRepository } from "../base";
 import { Conversation as DomainConversation } from "@/domain/chat/entities/conversation.entity";
-import { Collections } from "@/common";
+import { Collections, ConversationStatus } from "@/common";
 
 export interface ConversationListRow {
   conversationId: string;
   jobId: string | null;
   jobTitle: string | null;
+  status: ConversationStatus;
+  createdBy: string;
   createdAt: Date;
   updatedAt: Date;
   lastMessageAt: Date | null;
@@ -55,6 +57,10 @@ export class ConversationRepository extends TypeOrmBaseRepository<Conversation> 
         last_message_preview: preview,
       },
     );
+  }
+
+  async updateStatus(id: string, status: ConversationStatus): Promise<void> {
+    await this.convRepo.update({ id }, { status });
   }
 
   async findBetweenUsers(
@@ -124,6 +130,8 @@ export class ConversationRepository extends TypeOrmBaseRepository<Conversation> 
       .select([
         'c.id AS "conversationId"',
         'c.job_id AS "jobId"',
+        'c.status AS "status"',
+        'c.created_by AS "createdBy"',
         'c.created_at AS "createdAt"',
         'c.updated_at AS "updatedAt"',
         'c.last_message_at AS "lastMessageAt"',
@@ -189,6 +197,7 @@ export class ConversationRepository extends TypeOrmBaseRepository<Conversation> 
     return {
       job_id: props.job_id,
       created_by: props.created_by,
+      status: props.status,
       last_message_at: props.last_message_at,
       last_message_preview: props.last_message_preview,
     };
@@ -199,6 +208,7 @@ export class ConversationRepository extends TypeOrmBaseRepository<Conversation> 
       id: entity.id,
       job_id: entity.job_id,
       created_by: entity.created_by,
+      status: entity.status,
       last_message_at: entity.last_message_at,
       last_message_preview: entity.last_message_preview,
       created_at: entity.created_at,

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
-import { ResponseBuilder } from "@/common/responses";
+import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import {
   GoogleCalendarCallbackInput,
@@ -22,11 +22,9 @@ export class CallbackGoogleCalendarUseCase {
     try {
       const userId = this.googleCalendarService.verifyState(data.state);
       if (!userId) {
-        return ResponseBuilder.error({
-          message: "Invalid Google Calendar OAuth state",
-          code: "INVALID_STATE",
-          statusCode: 400,
-        });
+        return ResponseBuilder.error(
+          createBadRequestError("Invalid Google Calendar OAuth state"),
+        );
       }
 
       const tokens = await this.googleCalendarService.exchangeCode(data.code);

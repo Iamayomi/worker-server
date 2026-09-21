@@ -16,13 +16,13 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { ApplicationRepository } from "@/infrastructure/database/applications/application.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
 import { EmailHandler } from "@/infrastructure/events/handlers/email.handler";
-import { NotificationCategory } from "@/infrastructure/database/notification/notification.entity";
+import { NotificationCategory } from "@/common";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { OtpUtil } from "@/common/utils/otp.util";
 import { Otp } from "@/domain/otp/entities/otp.entity";
 import { Application } from "../entities/application.entity";
-import { ApplicationViewService } from "../policies/application.policy";
+import { ApplicationPolicy } from "../policies/application.policy";
 import {
   ResponseBuilder,
   createNotFoundError,
@@ -66,7 +66,7 @@ export class ApplyJobUseCase {
     private readonly authPublisher: AuthEventPublisher,
     private readonly notificationHandler: NotificationHandler,
     private readonly emailHandler: EmailHandler,
-    private readonly viewService: ApplicationViewService,
+    private readonly policy: ApplicationPolicy,
   ) {}
 
   async execute(data: ApplyJobInput): Promise<IApiResponse<ApplyJobData>> {
@@ -258,7 +258,7 @@ export class ApplyJobUseCase {
       const events = await this.applicationRepo.findEventsByApplicationId(
         saved.id,
       );
-      const view = await this.viewService.forTalent(saved, events);
+      const view = await this.policy.forTalent(saved, events);
 
       this.logger.info("Job application submitted", {
         jobId: data.jobId,

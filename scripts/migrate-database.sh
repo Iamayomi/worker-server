@@ -32,28 +32,50 @@ DB_USER=${DB_USERNAME:-postgres}
 DB_NAME=${DB_NAME:-worker_db}
 DB_PASSWORD=${DB_PASSWORD:-${PGPASSWORD:-myserver}}
 DB_URL=${DATABASE_URL:-"postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}"}
+
+# Derive DB_HOST/DB_PORT/DB_USER/DB_NAME/DB_PASSWORD from DATABASE_URL when present
+if [ -n "${DATABASE_URL}" ]; then
+    eval "$(node -e '
+const { URL } = require("url");
+const u = new URL(process.argv[1]);
+const emit = (key, val) => console.log(`DB_${key}=${JSON.stringify(String(val))}`);
+emit("HOST", u.hostname);
+emit("PORT", u.port || "5432");
+emit("USERNAME", decodeURIComponent(u.username));
+emit("PASSWORD", decodeURIComponent(u.password || ""));
+emit("NAME", u.pathname.replace(/^\//, ""));
+' "${DATABASE_URL}")"
+fi
+
 FORCE_RESEED=${FORCE_RESEED:-false}
 ADMIN_DB=${ADMIN_DB:-postgres}
 
 # Export password for libpq tools (psql)
 export PGPASSWORD="${DB_PASSWORD}"
 
+# Ensure verify-full SSL resolves the CA from the system trust store.
+DB_URL_PSQL=${DB_URL}
+case "${DB_URL_PSQL}" in
+  *sslmode=verify-full*)
+    if [ -z "${PGSSLROOTCERT:-}" ] && [ ! -f "${HOME}/.postgresql/root.crt" ]; then
+      DB_URL_PSQL="${DB_URL_PSQL}&sslrootcert=system"
+    fi
+    ;;
+esac
+
+# Admin URL: same credentials/host, but pointed at the admin database (default: postgres)
+ADMIN_URL=$(node -e '
+const u = new URL(process.argv[1]);
+u.pathname = `/${process.argv[2] || "postgres"}`;
+process.stdout.write(u.toString());
+' "${DB_URL_PSQL}" "${ADMIN_DB}")
+
 psql_cmd() {
-    psql \
-    --host="${DB_HOST}" \
-    --port="${DB_PORT}" \
-    --username="${DB_USER}" \
-    --dbname="${DB_NAME}" \
-    "$@"
+    psql "${DB_URL_PSQL}" "$@"
 }
 
 psql_admin_cmd() {
-    psql \
-    --host="${DB_HOST}" \
-    --port="${DB_PORT}" \
-    --username="${DB_USER}" \
-    --dbname="${ADMIN_DB}" \
-    "$@"
+    psql "${ADMIN_URL}" "$@"
 }
 
 echo -e "${GREEN}Worker Server Database Migration${NC}"
@@ -80,7 +102,9 @@ run_migration() {
     echo -e "${YELLOW}Running: ${description}${NC}"
     
     if [ -f "$file" ]; then
-        if psql_cmd -f "$file" -v ON_ERROR_STOP=1; then
+        # Pooled endpoints (Layerbase/Neon) may leave search_path unset,
+        # causing bare CREATE TABLE to fail with "no schema has been selected".
+        if psql "${DB_URL_PSQL}" -c "SET search_path TO public;" -f "$file" -v ON_ERROR_STOP=1; then
             echo -e "${GREEN}${description} completed successfully${NC}"
         else
             echo -e "${RED}${description} failed${NC}"
@@ -94,7 +118,7 @@ run_migration() {
 
 # Check database connectivity
 echo -e "${YELLOW}Checking database connectivity...${NC}"
-if psql_cmd -c "SELECT 1;" > /dev/null 2>&1; then
+if psql "${DB_URL_PSQL}" -c "SELECT 1;" > /dev/null 2>&1; then
     echo -e "${GREEN}Database connection successful${NC}"
 else
     echo -e "${RED}Cannot connect to database${NC}"

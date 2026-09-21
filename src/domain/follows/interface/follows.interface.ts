@@ -20,6 +20,7 @@ export interface FollowData {
 export interface FollowUserData {
   id: string;
   userId: string;
+  profileId?: string | null;
   email: string;
   name: string;
   avatarUrl?: string | null;
@@ -41,11 +42,25 @@ export interface UnfollowUserData {
 
 export interface GetFollowStatusData {
   isFollowing: boolean;
+  isFollowedBy: boolean;
   followerCount: number;
   followingCount: number;
 }
 
 export interface ListFollowsData {
   follows: FollowUserData[];
+  pagination: PaginationMeta;
+}
+
+export interface SuggestedUserData extends FollowUserData {
+  score: number;
+  mutualConnections: number;
+  reason?: string;
+  headline?: string | null;
+  country?: string | null;
+}
+
+export interface SuggestFollowsData {
+  suggestions: SuggestedUserData[];
   pagination: PaginationMeta;
 }

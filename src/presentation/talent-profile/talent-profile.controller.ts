@@ -4,6 +4,7 @@ import {
   Patch,
   Param,
   Body,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -21,6 +22,7 @@ import { GetTalentProfileUseCase } from "@/domain/talent-profile/use-cases/get-t
 import { UpdateTalentProfileUseCase } from "@/domain/talent-profile/use-cases/update-talent-profile.usecase";
 import { GetTalentProfileByIdUseCase } from "@/domain/talent-profile/use-cases/get-talent-profile-by-id.usecase";
 import { UpdateTalentProfileVisibilityUseCase } from "@/domain/talent-profile/use-cases/update-talent-profile-visibility.usecase";
+import { GetTalentSearchAnalyticsUseCase } from "@/domain/talent-profile/use-cases/get-talent-search-analytics.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
@@ -47,6 +49,7 @@ export class TalentProfileController {
     private readonly updateTalentProfileUseCase: UpdateTalentProfileUseCase,
     private readonly getTalentProfileByIdUseCase: GetTalentProfileByIdUseCase,
     private readonly updateTalentProfileVisibilityUseCase: UpdateTalentProfileVisibilityUseCase,
+    private readonly getTalentSearchAnalyticsUseCase: GetTalentSearchAnalyticsUseCase,
   ) {}
 
   @Get("me")
@@ -90,6 +93,23 @@ export class TalentProfileController {
   })
   async getProfileByUserId(@Param("userId") userId: string) {
     return this.getTalentProfileUseCase.execute(userId);
+  }
+
+  @Get("search-analytics")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Talent search analytics (Enterprise)",
+    description:
+      "Talent profile views for the authenticated employer over 7/30 days.",
+  })
+  async searchAnalytics(
+    @HttpUser() user: UserContext,
+    @Query("days") days?: string,
+  ) {
+    return this.getTalentSearchAnalyticsUseCase.execute(
+      user.userId,
+      days ? parseInt(days, 10) || 30 : 30,
+    );
   }
 
   @Public()

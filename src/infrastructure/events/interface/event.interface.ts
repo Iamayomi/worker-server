@@ -155,6 +155,28 @@ export class OtpVerifiedEvent extends DomainEvent {
 }
 
 // =====================================
+// JOB ALERT EVENTS
+// =====================================
+
+export class JobAlertBlastEvent extends DomainEvent {
+  readonly eventName = EventName.JOB_ALERT_BLAST;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly jobTitle: string,
+    public readonly companyName: string,
+    public readonly location: string,
+    public readonly workPreference: string,
+    public readonly employmentType: string,
+    public readonly expiresAt: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}
+
+// =====================================
 // BILLING EVENTS
 // =====================================
 
@@ -225,6 +247,20 @@ export class SubscriptionExpiredEvent extends DomainEvent {
     public readonly email: string,
     public readonly plan?: string,
     public readonly expiredDate?: string,
+    correlationId?: string,
+  ) {
+    super(correlationId);
+  }
+}
+
+export class SubscriptionRenewalReminderEvent extends DomainEvent {
+  readonly eventName = EventName.BILLING_SUBSCRIPTION_RENEWAL_REMINDER;
+
+  constructor(
+    public readonly userId: string,
+    public readonly email: string,
+    public readonly plan?: string,
+    public readonly renewalDate?: string,
     correlationId?: string,
   ) {
     super(correlationId);

@@ -38,7 +38,9 @@ export enum Collections {
   JOB_ALERTS = "job_alerts",
   JOB_RISK_ASSESSMENTS = "job_risk_assessments",
   SUBSCRIPTIONS = "subscriptions",
-  SUBSCRIPTION_INVOICES = "subscription_invoices",
+  INVOICES = "invoices",
   WEBHOOK_RECEIPTS = "webhook_receipts",
   EMAIL_TEMPLATES = "email_templates",
+  USER_DOCUMENTS = "user_documents",
+  USER_BADGES = "user_badges",
 }

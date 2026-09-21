@@ -117,13 +117,9 @@ export class VerifyEmailUseCase {
         device_info: deviceInfo,
         ip_address: ipAddress,
         refresh_token: tokens.refresh_token,
+        access_jti: tokens.access_jti,
+        refresh_jti: tokens.refresh_jti,
       });
-
-      await this.sessionService.mapTokenToSession(
-        session.session_id,
-        tokens.access_jti,
-        tokens.expires_in,
-      );
 
       await this.authPublisher.userLogin(
         user.id,
