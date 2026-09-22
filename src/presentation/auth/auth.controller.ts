@@ -35,6 +35,7 @@ import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
 import { Public } from "@/common/decorators/auth.decorator";
 import { HttpUser, HttpUserId } from "@/common/decorators/auth.decorator";
+import { RequireTurnstile } from "@/common/decorators/turnstile.decorator";
 import { UserRole, UserStatus, AccountType, AuthProvider } from "@/common";
 import {
   LoginDto,
@@ -82,6 +83,7 @@ export class AuthController {
   // =====================================
 
   @Public()
+  @RequireTurnstile()
   @Post("register/talent")
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -146,6 +148,7 @@ export class AuthController {
   }
 
   @Public()
+  @RequireTurnstile()
   @Post("register/client")
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -214,6 +217,7 @@ export class AuthController {
   // =====================================
 
   @Public()
+  @RequireTurnstile()
   @Post("login")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -573,6 +577,7 @@ export class AuthController {
   // =====================================
 
   @Public()
+  @RequireTurnstile()
   @Post("forgot-password")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -641,6 +646,7 @@ export class AuthController {
   // =====================================
 
   @Public()
+  @RequireTurnstile()
   @Post("reset-password")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -751,6 +757,7 @@ export class AuthController {
   // =====================================
 
   @Public()
+  @RequireTurnstile()
   @Post("verify-email")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -815,6 +822,7 @@ export class AuthController {
   // =====================================
 
   @Public()
+  @RequireTurnstile()
   @Post("resend-verification")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

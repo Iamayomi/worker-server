@@ -229,6 +229,16 @@ export interface FlutterwaveConfig {
 }
 
 /**
+ * Cloudflare Turnstile Configuration
+ */
+export interface TurnstileConfig {
+  secret_key: string;
+  enabled: boolean;
+  hostnames: string[];
+  action: string;
+}
+
+/**
  * Complete Environment Configuration Interface
  */
 export interface EnvironmentConfig {
@@ -249,6 +259,7 @@ export interface EnvironmentConfig {
   google: GoogleConfig;
   resend: ResendConfig;
   flutterwave: FlutterwaveConfig;
+  turnstile: TurnstileConfig;
   firebase: FirebaseConfig;
 }
 
