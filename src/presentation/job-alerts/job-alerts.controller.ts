@@ -30,6 +30,7 @@ import { UnsubscribeJobAlertUseCase } from "@/domain/job-alerts/use-cases/unsubs
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { HttpUser, Public } from "@/common/decorators/auth.decorator";
+import { RequireTurnstile } from "@/common/decorators/turnstile.decorator";
 import {
   CreateJobAlertDto,
   JobAlertIdParamsDto,
@@ -53,6 +54,7 @@ export class JobAlertsController {
   ) {}
 
   @Public()
+  @RequireTurnstile()
   @Post("subscribe")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

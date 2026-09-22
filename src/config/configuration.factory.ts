@@ -18,6 +18,7 @@ import {
   SeedingConfig,
   SwaggerConfig,
   ResendConfig,
+  TurnstileConfig,
 } from "./config.types";
 
 /**
@@ -311,6 +312,19 @@ export const configurationFactory = (): EnvironmentConfig => {
     },
   };
 
+  // Cloudflare Turnstile Configuration
+  const turnstile: TurnstileConfig = {
+    secret_key: process.env.TURNSTILE_SECRET_KEY || "",
+    enabled:
+      process.env.TURNSTILE_ENABLED === "true" &&
+      !!process.env.TURNSTILE_SECRET_KEY,
+    hostnames: (process.env.TURNSTILE_HOSTNAMES || "")
+      .split(",")
+      .map((hostname) => hostname.trim().toLowerCase())
+      .filter(Boolean),
+    action: (process.env.TURNSTILE_ACTION || "").trim(),
+  };
+
   const config: EnvironmentConfig = {
     app,
     jwt,
@@ -329,6 +343,7 @@ export const configurationFactory = (): EnvironmentConfig => {
     google,
     resend,
     flutterwave,
+    turnstile,
     firebase,
   };
 

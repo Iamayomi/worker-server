@@ -20,6 +20,7 @@ import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
 import { GoogleGmailModule } from "./google-gmail/google-gmail.module";
 import { GoogleOauthModule } from "./google-oauth/google-oauth.module";
 import { FlutterwaveModule } from "./flutterwave/flutterwave.module";
+import { TurnstileModule } from "./turnstile/turnstile.module";
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { FlutterwaveModule } from "./flutterwave/flutterwave.module";
     FlutterwaveModule,
     ResendModule,
     QueueModule,
+    TurnstileModule,
   ],
   providers: [
     JwtValidationService,
@@ -73,6 +75,7 @@ import { FlutterwaveModule } from "./flutterwave/flutterwave.module";
     ResendModule,
     QueueModule,
     SeedModule,
+    TurnstileModule,
   ],
 })
 export class InfrastructureModule {}
