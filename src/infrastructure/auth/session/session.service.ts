@@ -272,11 +272,11 @@ export class SessionService {
   /**
    * Clean up expired sessions (should be run periodically)
    */
-  cleanupExpiredSessions(): void {
-    // TODO: Implement cleanup job
-    // const now = new Date();
-    // await this.sessionRepository.deleteExpiredSessions(now.toISOString());
+  // cleanupExpiredSessions(): void {
+  //   // TODO: Implement cleanup job
+  //   // const now = new Date();
+  //   // await this.sessionRepository.deleteExpiredSessions(now.toISOString());
 
-    this.logger.debug("Expired sessions cleanup completed");
-  }
+  //   this.logger.debug("Expired sessions cleanup completed");
+  // }
 }
