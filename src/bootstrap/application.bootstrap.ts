@@ -253,6 +253,7 @@ export class ApplicationBootstrap
         "Origin",
         "X-Correlation-ID",
         "X-API-Key",
+        "cf-turnstile-response",
       ],
       exposedHeaders: ["X-Correlation-ID", "X-Response-Time", "X-Request-ID"],
     });
