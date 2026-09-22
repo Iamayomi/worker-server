@@ -6,6 +6,7 @@ export interface SendEmailOptions {
   template?: string;
   templateData?: TemplateVariables;
   html?: string;
+  headers?: Record<string, string>;
 }
 
 export interface SendEmailResponse {

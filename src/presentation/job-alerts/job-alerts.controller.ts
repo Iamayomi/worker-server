@@ -8,12 +8,16 @@ import {
   Param,
   Patch,
   Post,
+  Query,
+  Res,
   UseGuards,
 } from "@nestjs/common";
+import { Response } from "express";
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
@@ -21,14 +25,18 @@ import { CreateJobAlertUseCase } from "@/domain/job-alerts/use-cases/create-job-
 import { ListJobAlertsUseCase } from "@/domain/job-alerts/use-cases/list-job-alerts.usecase";
 import { UpdateJobAlertUseCase } from "@/domain/job-alerts/use-cases/update-job-alert.usecase";
 import { DeleteJobAlertUseCase } from "@/domain/job-alerts/use-cases/delete-job-alert.usecase";
+import { SubscribeJobAlertUseCase } from "@/domain/job-alerts/use-cases/subscribe-job-alert.usecase";
+import { UnsubscribeJobAlertUseCase } from "@/domain/job-alerts/use-cases/unsubscribe-job-alert.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
-import { HttpUser } from "@/common/decorators/auth.decorator";
+import { HttpUser, Public } from "@/common/decorators/auth.decorator";
 import {
   CreateJobAlertDto,
   JobAlertIdParamsDto,
   UpdateJobAlertDto,
 } from "./dto/job-alert.dto";
+import { SubscribeJobAlertDto } from "./dto/subscribe-job-alert.dto";
+import { renderUnsubscribePage } from "@/common/utils/unsubscribe-page.utils";
 
 @ApiTags("Job Alerts")
 @Controller("job-alerts")
@@ -40,7 +48,58 @@ export class JobAlertsController {
     private readonly listJobAlertsUseCase: ListJobAlertsUseCase,
     private readonly updateJobAlertUseCase: UpdateJobAlertUseCase,
     private readonly deleteJobAlertUseCase: DeleteJobAlertUseCase,
+    private readonly subscribeJobAlertUseCase: SubscribeJobAlertUseCase,
+    private readonly unsubscribeJobAlertUseCase: UnsubscribeJobAlertUseCase,
   ) {}
+
+  @Public()
+  @Post("subscribe")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Subscribe to job alerts",
+    description:
+      "Public endpoint used by the landing page. Subscribes an email to receive new job alerts without requiring an account.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Subscribed to job alerts successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid email address",
+  })
+  async subscribe(@Body() body: SubscribeJobAlertDto) {
+    return this.subscribeJobAlertUseCase.execute({ email: body.email });
+  }
+
+  @Public()
+  @Get("unsubscribe")
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({
+    name: "email",
+    required: true,
+    description: "Email to unsubscribe",
+  })
+  @ApiOperation({
+    summary: "Unsubscribe from job alerts",
+    description:
+      "Public one-click unsubscribe endpoint. Deactivates the subscription and returns an HTML confirmation page.",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Renders an HTML confirmation page",
+  })
+  async unsubscribe(@Query("email") email: string, @Res() res: Response) {
+    const result = await this.unsubscribeJobAlertUseCase.execute({
+      email: email ?? "",
+    });
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res
+      .status(HttpStatus.OK)
+      .send(renderUnsubscribePage(result.success, email));
+    return;
+  }
 
   @Get()
   @HttpCode(HttpStatus.OK)

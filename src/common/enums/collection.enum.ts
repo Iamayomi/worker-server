@@ -36,6 +36,7 @@ export enum Collections {
   GOOGLE_CALENDAR_TOKENS = "google_calendar_tokens",
   GOOGLE_GMAIL_TOKENS = "google_gmail_tokens",
   JOB_ALERTS = "job_alerts",
+  JOB_ALERT_SUBSCRIPTIONS = "job_alert_subscriptions",
   JOB_RISK_ASSESSMENTS = "job_risk_assessments",
   SUBSCRIPTIONS = "subscriptions",
   INVOICES = "invoices",
