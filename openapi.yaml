@@ -17960,6 +17960,150 @@ paths:
       security: *ref_37
       summary: Change a subscription plan (admin only)
       tags: *ref_38
+  /api/v1/job-alerts/subscribe:
+    post:
+      description: >-
+        Public endpoint used by the landing page. Subscribes an email to receive
+        new job alerts without requiring an account.
+      operationId: JobAlertsController_subscribe
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscribeJobAlertDto'
+      responses:
+        '200':
+          description: Subscribed to job alerts successfully
+        '400':
+          description: Invalid email address
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: &ref_39
+        - bearer: []
+      summary: Subscribe to job alerts
+      tags: &ref_40
+        - Job Alerts
+  /api/v1/job-alerts/unsubscribe:
+    get:
+      description: >-
+        Public one-click unsubscribe endpoint. Deactivates the subscription and
+        returns an HTML confirmation page.
+      operationId: JobAlertsController_unsubscribe
+      parameters:
+        - name: email
+          required: true
+          in: query
+          description: Email to unsubscribe
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Renders an HTML confirmation page
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security: *ref_39
+      summary: Unsubscribe from job alerts
+      tags: *ref_40
   /api/v1/job-alerts:
     get:
       description: Returns the authenticated user's job alerts (newest first).
@@ -18022,11 +18166,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_39
-        - bearer: []
+      security: *ref_39
       summary: List job alerts
-      tags: &ref_40
-        - Job Alerts
+      tags: *ref_40
     post:
       description: >-
         Creates a job alert that notifies the user when a matching job is
@@ -22094,6 +22236,16 @@ components:
     AdminChangePlanDto:
       type: object
       properties: {}
+    SubscribeJobAlertDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Email address to receive job alert notifications
+          example: you@company.com
+          maxLength: 320
+      required:
+        - email
     CreateJobAlertDto:
       type: object
       properties:

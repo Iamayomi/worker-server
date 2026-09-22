@@ -45,6 +45,7 @@ import { Subscription } from "./billing/subscription.entity";
 import { Invoice } from "./billing/invoice.entity";
 import { WebhookReceipt } from "./billing/webhook-receipt.entity";
 import { JobAlert } from "./job-alerts/job-alert.entity";
+import { JobAlertSubscription } from "./job-alerts/job-alert-subscription.entity";
 import { JobRiskAssessment } from "./job-risk-assessment/job-risk-assessment.entity";
 import { EmailTemplate } from "./email-template/email-template.entity";
 import { UserDocument } from "./user-document/user-document.entity";
@@ -86,6 +87,7 @@ import { SubscriptionRepository } from "./billing/subscription.repository";
 import { InvoiceRepository } from "./billing/invoice.repository";
 import { WebhookReceiptRepository } from "./billing/webhook-receipt.repository";
 import { JobAlertRepository } from "./job-alerts/job-alert.repository";
+import { JobAlertSubscriptionRepository } from "./job-alerts/job-alert-subscription.repository";
 import { JobRiskAssessmentRepository } from "./job-risk-assessment/job-risk-assessment.repository";
 import { EmailTemplateRepository } from "./email-template/email-template.repository";
 import { UserDocumentRepository } from "./user-document/user-document.repository";
@@ -160,6 +162,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       Invoice,
       WebhookReceipt,
       JobAlert,
+      JobAlertSubscription,
       JobRiskAssessment,
       EmailTemplate,
       UserDocument,
@@ -204,6 +207,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     InvoiceRepository,
     WebhookReceiptRepository,
     JobAlertRepository,
+    JobAlertSubscriptionRepository,
     JobRiskAssessmentRepository,
     EmailTemplateRepository,
     UserDocumentRepository,
@@ -254,6 +258,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     InvoiceRepository,
     WebhookReceiptRepository,
     JobAlertRepository,
+    JobAlertSubscriptionRepository,
     JobRiskAssessmentRepository,
     EmailTemplateRepository,
     UserDocumentRepository,

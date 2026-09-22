@@ -64,6 +64,7 @@ export class ResendService {
         to: recipients,
         subject,
         html,
+        ...(options.headers ? { headers: options.headers } : {}),
       });
 
       if (error) {

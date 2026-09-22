@@ -1015,4 +1015,57 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       currency: row.currency ?? "NGN",
     };
   }
+
+  async findRecentPublished(limit = 10, days = 7): Promise<JobDigestItem[]> {
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    const rows = await this.repo
+      .createQueryBuilder("job")
+      .innerJoin(
+        "client_profiles",
+        "cp",
+        "cp.id = job.client_profile_id AND cp.deleted_at IS NULL",
+      )
+      .select([
+        "job.id AS id",
+        "job.title AS title",
+        'cp.company_name AS "companyName"',
+        "job.location AS location",
+        "job.country AS country",
+        'job.salary_min AS "salaryMin"',
+        'job.salary_max AS "salaryMax"',
+        "job.currency AS currency",
+      ])
+      .where("job.status = :status", { status: JobStatus.PUBLISHED })
+      .andWhere("job.deleted_at IS NULL")
+      .andWhere("job.created_at >= :since", { since })
+      .andWhere("job.expires_at > NOW()")
+      .orderBy("job.created_at", "DESC")
+      .limit(limit)
+      .getRawMany();
+
+    return rows.map(row => ({
+      id: row.id,
+      title: String(row.title ?? ""),
+      companyName: String(row.companyName ?? ""),
+      location: String(row.location ?? ""),
+      country: row.country ? String(row.country) : null,
+      salaryMin:
+        row.salaryMin != null ? Math.round(Number(row.salaryMin)) : null,
+      salaryMax:
+        row.salaryMax != null ? Math.round(Number(row.salaryMax)) : null,
+      currency: row.currency ? String(row.currency).toUpperCase() : null,
+    }));
+  }
+}
+
+export interface JobDigestItem {
+  id: string;
+  title: string;
+  companyName: string;
+  location: string;
+  country: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  currency: string | null;
 }
