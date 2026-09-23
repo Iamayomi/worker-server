@@ -1,5 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import { UserStatus, AccountType, AuthProvider } from "@/common";
+import {
+  UserStatus,
+  AccountType,
+  AuthProvider,
+  canUserLogin,
+  isAccountVerified,
+} from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
@@ -69,10 +75,7 @@ export class GoogleAuthUseCase {
         );
       }
 
-      const loginAllowed =
-        user.status === UserStatus.ACTIVE ||
-        user.status === UserStatus.INVITED ||
-        (user.status === UserStatus.PENDING_VERIFICATION && emailVerified);
+      const loginAllowed = canUserLogin(user.status) && isAccountVerified(user);
 
       if (!loginAllowed) {
         return ResponseBuilder.error(
