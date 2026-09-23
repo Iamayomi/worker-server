@@ -10,7 +10,7 @@ import {
   ResponseBuilder,
   createUnauthenticatedError,
 } from "@/common/responses";
-import { canUserLogin } from "@/common";
+import { canUserLogin, isAccountVerified } from "@/common";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { LoginDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
@@ -61,7 +61,7 @@ export class LoginUseCase {
         );
       }
 
-      if (!user.email_verified && user.status !== UserStatus.INVITED) {
+      if (!isAccountVerified(user)) {
         return ResponseBuilder.error(
           createUnauthenticatedError(
             "Please verify your email address before signing in.",
