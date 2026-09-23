@@ -67,18 +67,12 @@ export interface AcceptInviteData {
 
 export interface RegisterTalentData {
   user: UserData;
-  otp_reference?: string;
-  tokens?: AuthTokensData;
-  session_id?: string;
-  profile_complete?: boolean;
+  otp_reference: string;
 }
 
 export interface RegisterClientData {
   user: UserData;
-  otp_reference?: string;
-  tokens?: AuthTokensData;
-  session_id?: string;
-  profile_complete?: boolean;
+  otp_reference: string;
 }
 
 export interface VerifyEmailData {
