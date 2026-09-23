@@ -7,7 +7,11 @@ import { TalentProfileRepository } from "@/infrastructure/database/talent-profil
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { GoogleOauthService } from "@/infrastructure/google-oauth/google-oauth.service";
-import { ResponseBuilder, createBadRequestError } from "@/common/responses";
+import {
+  ResponseBuilder,
+  createBadRequestError,
+  createUnauthenticatedError,
+} from "@/common/responses";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
 import { GoogleAuthDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
@@ -61,6 +65,21 @@ export class GoogleAuthUseCase {
         return ResponseBuilder.error(
           createBadRequestError(
             "No account found with this email. Please register first.",
+          ),
+        );
+      }
+
+      const loginAllowed =
+        user.status === UserStatus.ACTIVE ||
+        user.status === UserStatus.INVITED ||
+        (user.status === UserStatus.PENDING_VERIFICATION && emailVerified);
+
+      if (!loginAllowed) {
+        return ResponseBuilder.error(
+          createUnauthenticatedError(
+            user.status === UserStatus.PENDING_VERIFICATION
+              ? "Please verify your email address before signing in."
+              : `Account is ${user.status}. Please contact support.`,
           ),
         );
       }

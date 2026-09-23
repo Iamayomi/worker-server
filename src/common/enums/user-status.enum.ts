@@ -11,9 +11,5 @@ export const isUserActive = (status: UserStatus): boolean => {
 };
 
 export const canUserLogin = (status: UserStatus): boolean => {
-  return (
-    status === UserStatus.ACTIVE ||
-    status === UserStatus.PENDING_VERIFICATION ||
-    status === UserStatus.INVITED
-  );
+  return status === UserStatus.ACTIVE || status === UserStatus.INVITED;
 };
