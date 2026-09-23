@@ -56,7 +56,9 @@ export class LoginUseCase {
       if (!canUserLogin(user.status)) {
         return ResponseBuilder.error(
           createUnauthenticatedError(
-            `Account is ${user.status}. Please contact support.`,
+            user.status === UserStatus.PENDING_VERIFICATION
+              ? "Please verify your email address before signing in."
+              : `Account is ${user.status}. Please contact support.`,
           ),
         );
       }
