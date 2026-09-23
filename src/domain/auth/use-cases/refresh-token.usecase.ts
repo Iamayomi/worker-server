@@ -5,7 +5,7 @@ import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.s
 import { JwtValidationService } from "@/infrastructure/auth/jwt/jwt-validation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { RedisCacheService } from "@/infrastructure/cache/redis-cache.service";
-import { canUserLogin, UserStatus } from "@/common";
+import { canUserLogin, isAccountVerified } from "@/common";
 import {
   ResponseBuilder,
   createUnauthenticatedError,
@@ -69,7 +69,7 @@ export class RefreshTokenUseCase {
         );
       }
 
-      if (!user.email_verified && user.status !== UserStatus.INVITED) {
+      if (!isAccountVerified(user)) {
         return ResponseBuilder.error(
           createUnauthenticatedError(
             "Please verify your email address before signing in.",

@@ -2,12 +2,17 @@ import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { WsException } from "@nestjs/websockets";
 import { JwtValidationService } from "../jwt/jwt-validation.service";
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { canUserLogin, isAccountVerified } from "@/common";
 
 @Injectable()
 export class WsJwtGuard implements CanActivate {
   private readonly logger = new StructuredLogger(WsJwtGuard.name);
 
-  constructor(private readonly jwtValidation: JwtValidationService) {}
+  constructor(
+    private readonly jwtValidation: JwtValidationService,
+    private readonly userRepo: UserRepository,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     try {
@@ -25,6 +30,14 @@ export class WsJwtGuard implements CanActivate {
 
       if (!userId) {
         throw new WsException("Invalid token: no user ID");
+      }
+
+      const user = await this.userRepo.findByIdDomain(userId);
+      if (!user || !canUserLogin(user.status)) {
+        throw new WsException("Unauthorized");
+      }
+      if (!isAccountVerified(user)) {
+        throw new WsException("Email verification required");
       }
 
       // Attach user to socket data namespace

@@ -1,6 +1,8 @@
 import { Request } from "express";
 import { Injectable, CanActivate, ExecutionContext } from "@nestjs/common";
 import { JwtValidationService } from "../jwt/jwt-validation.service";
+import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { canUserLogin, isAccountVerified } from "@/common";
 
 /**
  * Guard that authenticates the request when a bearer token is present but
@@ -9,7 +11,10 @@ import { JwtValidationService } from "../jwt/jwt-validation.service";
  */
 @Injectable()
 export class OptionalBearerTokenGuard implements CanActivate {
-  constructor(private readonly jwtValidation: JwtValidationService) {}
+  constructor(
+    private readonly jwtValidation: JwtValidationService,
+    private readonly userRepo: UserRepository,
+  ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const request = ctx.switchToHttp().getRequest<Request>();
@@ -22,6 +27,11 @@ export class OptionalBearerTokenGuard implements CanActivate {
     try {
       const token = auth.slice(7);
       const payload = await this.jwtValidation.validateToken(token);
+
+      const user = await this.userRepo.findByIdDomain(payload.sub);
+      if (!user || !canUserLogin(user.status) || !isAccountVerified(user)) {
+        return true;
+      }
 
       request.user = {
         userId: payload.sub,
