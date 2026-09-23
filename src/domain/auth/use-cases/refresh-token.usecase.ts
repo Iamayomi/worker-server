@@ -5,6 +5,7 @@ import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.s
 import { JwtValidationService } from "@/infrastructure/auth/jwt/jwt-validation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { RedisCacheService } from "@/infrastructure/cache/redis-cache.service";
+import { canUserLogin, UserStatus } from "@/common";
 import {
   ResponseBuilder,
   createUnauthenticatedError,
@@ -57,6 +58,22 @@ export class RefreshTokenUseCase {
       if (!user) {
         return ResponseBuilder.error(
           createNotFoundError("User", "id", "User not found"),
+        );
+      }
+
+      if (!canUserLogin(user.status)) {
+        return ResponseBuilder.error(
+          createUnauthenticatedError(
+            `Account is ${user.status}. Access denied.`,
+          ),
+        );
+      }
+
+      if (!user.email_verified && user.status !== UserStatus.INVITED) {
+        return ResponseBuilder.error(
+          createUnauthenticatedError(
+            "Please verify your email address before signing in.",
+          ),
         );
       }
 

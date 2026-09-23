@@ -61,6 +61,14 @@ export class LoginUseCase {
         );
       }
 
+      if (!user.email_verified && user.status !== UserStatus.INVITED) {
+        return ResponseBuilder.error(
+          createUnauthenticatedError(
+            "Please verify your email address before signing in.",
+          ),
+        );
+      }
+
       if (!user.password_hash) {
         if (user.status === UserStatus.INVITED) {
           return ResponseBuilder.error(
