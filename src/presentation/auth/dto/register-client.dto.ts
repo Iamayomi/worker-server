@@ -60,4 +60,13 @@ export class RegisterClientDto extends CompleteClientProfileDto {
   @IsString()
   @MaxLength(12)
   referralCode?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Google ID token when registering via Google. Email is treated as verified when it matches the token.",
+    example: "eyJhbGciOi...(Google ID token)",
+  })
+  @IsOptional()
+  @IsString()
+  googleIdToken?: string;
 }
