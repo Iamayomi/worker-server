@@ -5,7 +5,7 @@ import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.s
 import { JwtValidationService } from "@/infrastructure/auth/jwt/jwt-validation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
 import { RedisCacheService } from "@/infrastructure/cache/redis-cache.service";
-import { canUserLogin, isAccountVerified } from "@/common";
+import { canUserLogin, isAccountVerified, UserStatus } from "@/common";
 import {
   ResponseBuilder,
   createUnauthenticatedError,
@@ -64,7 +64,9 @@ export class RefreshTokenUseCase {
       if (!canUserLogin(user.status)) {
         return ResponseBuilder.error(
           createUnauthenticatedError(
-            `Account is ${user.status}. Access denied.`,
+            user.status === UserStatus.PENDING_VERIFICATION
+              ? "Please verify your email address before signing in."
+              : `Account is ${user.status}. Access denied.`,
           ),
         );
       }

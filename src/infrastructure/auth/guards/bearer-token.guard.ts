@@ -11,7 +11,7 @@ import { IS_PUBLIC_KEY } from "@/common/decorators/auth.decorator";
 import { UserContext } from "../interface/user-context.interface";
 import { JwtPayload } from "../interface/jwt-payload.interface";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
-import { canUserLogin, isAccountVerified } from "@/common";
+import { canUserLogin, isAccountVerified, UserStatus } from "@/common";
 
 export { UserContext } from "../interface/user-context.interface";
 
@@ -65,7 +65,9 @@ export class BearerTokenGuard implements CanActivate {
     }
     if (!canUserLogin(user.status)) {
       throw new UnauthorizedException(
-        `Account is ${user.status}. Access denied.`,
+        user.status === UserStatus.PENDING_VERIFICATION
+          ? "Please verify your email address before signing in."
+          : `Account is ${user.status}. Access denied.`,
       );
     }
     if (!isAccountVerified(user)) {
