@@ -12,6 +12,7 @@ import {
 } from "@/common/responses";
 import { canUserLogin, isAccountVerified } from "@/common";
 import { AuthEventPublisher } from "@/infrastructure/events/publishers/auth.publisher";
+import { ResendVerificationUseCase } from "./resend-verification.usecase";
 import { LoginDto } from "@/presentation/auth/dto";
 import { IApiResponse } from "@/common/interface/response.interface";
 import { AuthMetadata } from "../interface/auth.interface";
@@ -33,6 +34,7 @@ export class LoginUseCase {
     private readonly sessionService: SessionService,
     private readonly authPublisher: AuthEventPublisher,
     private readonly talentProfileRepo: TalentProfileRepository,
+    private readonly resendVerification: ResendVerificationUseCase,
   ) {}
 
   async execute(
@@ -54,21 +56,18 @@ export class LoginUseCase {
       }
 
       if (!canUserLogin(user.status)) {
+        if (user.status === UserStatus.PENDING_VERIFICATION) {
+          return this.verificationRequired(email);
+        }
         return ResponseBuilder.error(
           createUnauthenticatedError(
-            user.status === UserStatus.PENDING_VERIFICATION
-              ? "Please verify your email address before signing in."
-              : `Account is ${user.status}. Please contact support.`,
+            `Account is ${user.status}. Please contact support.`,
           ),
         );
       }
 
       if (!isAccountVerified(user)) {
-        return ResponseBuilder.error(
-          createUnauthenticatedError(
-            "Please verify your email address before signing in.",
-          ),
-        );
+        return this.verificationRequired(email);
       }
 
       if (!user.password_hash) {
@@ -180,5 +179,25 @@ export class LoginUseCase {
       this.logger.error("Login failed", error);
       return ResponseBuilder.internalError("Login failed");
     }
+  }
+
+  /**
+   * Initializes email verification for a not-yet-verified account: queues a
+   * fresh OTP and returns its reference so the caller can redirect straight
+   * into the verify-email flow without a separate resend round-trip.
+   */
+  private async verificationRequired(
+    email: string,
+  ): Promise<IApiResponse<LoginData>> {
+    const resend = await this.resendVerification.execute(email);
+    const reference = resend.data?.reference;
+
+    return ResponseBuilder.error(
+      createUnauthenticatedError(
+        "Please verify your email address before signing in.",
+      ),
+      undefined,
+      reference ? { reference } : undefined,
+    );
   }
 }
