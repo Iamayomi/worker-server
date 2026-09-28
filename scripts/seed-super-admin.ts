@@ -26,12 +26,16 @@ async function seedSuperAdmin() {
     const existing = await userRepo.findOne({ where: { email } });
     if (existing) {
       const targetRoles = rolesUtil.buildDefaultRoles([UserRole.SUPER_ADMIN]);
-      if (
+      const needsRepair =
         existing.account_type !== AccountType.ADMIN ||
-        JSON.stringify(existing.roles) !== JSON.stringify(targetRoles)
-      ) {
+        JSON.stringify(existing.roles) !== JSON.stringify(targetRoles) ||
+        !existing.email_verified ||
+        existing.status !== UserStatus.ACTIVE;
+      if (needsRepair) {
         existing.account_type = AccountType.ADMIN;
         existing.roles = targetRoles;
+        existing.email_verified = true;
+        existing.status = UserStatus.ACTIVE;
         await userRepo.save(existing);
         console.log(`Super admin updated: ${email}`);
         return;

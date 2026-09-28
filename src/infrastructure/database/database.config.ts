@@ -28,6 +28,9 @@ export const createTypeOrmOptions = (
   const config: TypeOrmModuleOptions = {
     type: "postgres",
     url: dbConfig.uri,
+    ssl: dbConfig.ssl
+      ? { rejectUnauthorized: dbConfig.ssl_reject_unauthorized }
+      : false,
 
     // Entity and migration management
     entities: [__dirname + "/../**/*.entity{.ts,.js}"],
@@ -72,6 +75,13 @@ export const dataSourceOptions: DataSourceOptions = {
   username: process.env.DB_USERNAME || "postgres",
   password: process.env.DB_PASSWORD || "myserver",
   database: process.env.DB_NAME || "worker_db",
+  ssl:
+    process.env.DB_SSL === "true" || process.env.DB_SSL === "1"
+      ? {
+          rejectUnauthorized:
+            process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false",
+        }
+      : false,
   entities: [__dirname + "/../**/*.entity{.ts,.js}"],
   migrations: [__dirname + "/../../../migrations/*{.ts,.js}"],
   synchronize: false,
