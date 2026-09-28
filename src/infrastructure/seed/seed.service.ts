@@ -191,7 +191,7 @@ export class SeedService {
 
     this.logger.log("Starting database seed...");
 
-    await this.seedSuperAdmin(passwordHash);
+    await this.seedSuperAdmin();
     await this.seedDemoData(passwordHash);
     await this.seedBulkData(passwordHash);
     await this.seedEmailTemplates();
@@ -200,7 +200,7 @@ export class SeedService {
     this.logger.log("Seed complete");
   }
 
-  private async seedSuperAdmin(passwordHash: string): Promise<void> {
+  private async seedSuperAdmin(): Promise<void> {
     const email =
       this.configService.get<string>("SUPER_ADMIN_EMAIL") ||
       superAdminSeed.email;
@@ -210,11 +210,18 @@ export class SeedService {
       return;
     }
 
+    const superAdminPasswordHash = await hash(
+      this.configService.get<string>("SUPER_ADMIN_PASSWORD") ||
+        DEFAULT_PASSWORD,
+      12,
+    );
+
     await this.userRepo.create({
       email,
-      password_hash: passwordHash,
+      password_hash: superAdminPasswordHash,
       account_type: AccountType.ADMIN,
       roles: this.rolesUtil.buildDefaultRoles([UserRole.SUPER_ADMIN]),
+      email_verified: true,
       status: UserStatus.ACTIVE,
     });
 
