@@ -17,7 +17,7 @@ export class EmailHandler {
       templateData: {
         name: name || email.split("@")[0],
         accountType,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -32,7 +32,7 @@ export class EmailHandler {
       templateData: {
         code,
         name,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -47,7 +47,7 @@ export class EmailHandler {
       templateData: {
         code,
         name,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -69,7 +69,7 @@ export class EmailHandler {
         deviceInfo,
         loginTime: new Date().toLocaleString(),
         ipAddress,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -96,7 +96,7 @@ export class EmailHandler {
         inviterName: opts.inviterName,
         companyName: opts.companyName,
         role: opts.role,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -121,7 +121,7 @@ export class EmailHandler {
         companyName: opts.companyName,
         jobTitle: opts.jobTitle,
         offerUrl: opts.offerUrl,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -144,7 +144,7 @@ export class EmailHandler {
         applicantName: opts.applicantName || email.split("@")[0],
         companyName: opts.companyName,
         jobTitle: opts.jobTitle,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -169,7 +169,7 @@ export class EmailHandler {
         companyName: opts.companyName,
         jobTitle: opts.jobTitle,
         reason: opts.reason,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -198,7 +198,7 @@ export class EmailHandler {
         eventTime: opts.eventTime,
         eventLocation: opts.eventLocation,
         eventUrl: opts.eventUrl,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -228,7 +228,7 @@ export class EmailHandler {
         amount: opts.amount,
         paidDate: opts.paidDate,
         txRef: opts.txRef,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -253,7 +253,7 @@ export class EmailHandler {
         plan: opts.plan,
         trialEndDate: opts.trialEndDate,
         upgradeUrl: opts.upgradeUrl,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -275,7 +275,7 @@ export class EmailHandler {
         name: opts.name || email.split("@")[0],
         plan: opts.plan,
         upgradeUrl: opts.upgradeUrl,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -303,7 +303,7 @@ export class EmailHandler {
         plan: opts.plan,
         amount: opts.amount,
         retryUrl: opts.retryUrl,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -332,7 +332,7 @@ export class EmailHandler {
         plan: opts.plan,
         expiredDate: opts.expiredDate,
         upgradeUrl: opts.upgradeUrl,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });
@@ -360,7 +360,7 @@ export class EmailHandler {
         plan: opts.plan,
         renewalDate: opts.renewalDate,
         manageUrl: opts.manageUrl,
-        appName: "Worker Server",
+        appName: "Wokka",
         year: new Date().getFullYear(),
       },
     });

@@ -64,9 +64,9 @@ export function buildCalendarLinks(
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Worker//Interviews//EN",
+    "PRODID:-//Wokka//Interviews//EN",
     "BEGIN:VEVENT",
-    `UID:${input.start.getTime()}@worker.com`,
+    `UID:${input.start.getTime()}@wokka.com`,
     `DTSTAMP:${formatIcsDate(new Date())}`,
     `DTSTART:${formatIcsDate(input.start)}`,
     `DTEND:${formatIcsDate(end)}`,

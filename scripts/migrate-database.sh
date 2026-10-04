@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ============================================================================
-# Worker Server Database Migration Script
+# Wokka Server Database Migration Script
 # ============================================================================
 # Safe database migration script for staging/production deployments
 # Prevents the TypeORM synchronization issues we experienced in development
@@ -29,7 +29,7 @@ fi
 DB_HOST=${DB_HOST:-localhost}
 DB_PORT=${DB_PORT:-5432}
 DB_USER=${DB_USERNAME:-postgres}
-DB_NAME=${DB_NAME:-worker_db}
+DB_NAME=${DB_NAME:-wokka_db}
 DB_PASSWORD=${DB_PASSWORD:-${PGPASSWORD:-myserver}}
 DB_URL=${DATABASE_URL:-"postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}"}
 
@@ -78,7 +78,7 @@ psql_admin_cmd() {
     psql "${ADMIN_URL}" "$@"
 }
 
-echo -e "${GREEN}Worker Server Database Migration${NC}"
+echo -e "${GREEN}Wokka Server Database Migration${NC}"
 echo "======================================"
 echo "Database: ${DB_NAME}"
 echo "Host: ${DB_HOST}:${DB_PORT}"

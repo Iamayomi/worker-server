@@ -16,7 +16,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { ContentStatus } from "@/common";
 
 export class PageSectionDto {
-  @ApiPropertyOptional({ example: "Why choose Worker" })
+  @ApiPropertyOptional({ example: "Why choose Wokka" })
   @IsOptional()
   @IsString()
   @MaxLength(255)

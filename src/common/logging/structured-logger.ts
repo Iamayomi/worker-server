@@ -75,7 +75,7 @@ export interface LogContext {
 export class StructuredLogger {
   private readonly logger = new Logger();
   private context: LogContext = {};
-  private readonly service: string = "worker_server";
+  private readonly service: string = "wokka_server";
   private readonly version: string = "1.0.0";
 
   constructor(private readonly contextName?: string) {}

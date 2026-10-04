@@ -44,7 +44,7 @@ import {
 import { NotificationPreferences } from "@/common/interface/notification-preference.interface";
 import { DevicePlatform } from "../../database/device-token/device-token.entity";
 
-export const ADMIN_EMAIL = "admin@worker.com";
+export const ADMIN_EMAIL = "admin@wokka.com";
 
 export interface ConversationMessageSeed {
   from: "client" | "talent";
@@ -708,7 +708,7 @@ export interface PageSeed {
 export const pageSeeds: PageSeed[] = [
   {
     slug: "about",
-    title: "About Worker",
+    title: "About Wokka",
     heroTitle: "Connecting Africa's best talent",
     heroSubtitle: "We help vetted talent find meaningful work with ambitious companies.",
     sections: [

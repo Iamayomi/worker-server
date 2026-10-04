@@ -111,7 +111,7 @@ const SEED_CONCURRENCY = 8;
 
 async function mapWithConcurrency<T, R>(
   items: T[],
-  worker: (item: T) => Promise<R>,
+  processItem: (item: T) => Promise<R>,
   limit = SEED_CONCURRENCY,
 ): Promise<R[]> {
   const results: R[] = new Array(items.length);
@@ -120,7 +120,7 @@ async function mapWithConcurrency<T, R>(
   async function next(): Promise<void> {
     const idx = cursor++;
     if (idx >= items.length) return;
-    results[idx] = await worker(items[idx]);
+    results[idx] = await processItem(items[idx]);
     await next();
   }
 
@@ -1419,7 +1419,7 @@ export class SeedService {
         target_id: targetId,
         severity: audit.severity,
         ip_address: audit.ipAddress,
-        user_agent: "Worker Seed Script",
+        user_agent: "Wokka Seed Script",
         metadata: { source: "seed" },
       });
       seeded += 1;
@@ -1518,7 +1518,7 @@ export class SeedService {
         actor_type: actorType,
         actor_id: actorId ?? null,
         ip_address: "127.0.0.1",
-        user_agent: "Worker Seed Script",
+        user_agent: "Wokka Seed Script",
       });
       seeded += 1;
     }

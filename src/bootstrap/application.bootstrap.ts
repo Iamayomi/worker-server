@@ -34,7 +34,7 @@ import { SwaggerBootstrap } from "./swagger.bootstrap";
 
 /**
  * Application Bootstrap Service
- * Main bootstrap orchestrator for the Worker Server API
+ * Main bootstrap orchestrator for the Wokka Server API
  */
 @Injectable()
 export class ApplicationBootstrap
@@ -56,7 +56,7 @@ export class ApplicationBootstrap
    * Initialize the application
    */
   async initialize(app: INestApplication): Promise<void> {
-    this.logger.log("Initializing Worker Server API ...");
+    this.logger.log("Initializing Wokka Server API ...");
 
     try {
       // Configure application
@@ -69,14 +69,14 @@ export class ApplicationBootstrap
       }
 
       this.logger.log(
-        "Worker Server API initialization completed successfully",
+        "Wokka Server API initialization completed successfully",
       );
     } catch (error) {
-      this.logger.error("Worker Server API initialization failed:", error);
+      this.logger.error("Wokka Server API initialization failed:", error);
       const message =
         error instanceof Error
           ? error
-          : new Error("Worker Server API initialization failed");
+          : new Error("Wokka Server API initialization failed");
       throw message;
     }
   }
@@ -165,7 +165,7 @@ export class ApplicationBootstrap
 
       this.logStartupInfo();
     } catch (error) {
-      this.logger.error("Failed to start Worker Server API:", error);
+      this.logger.error("Failed to start Wokka Server API:", error);
       throw error;
     }
   }
@@ -174,15 +174,15 @@ export class ApplicationBootstrap
    * Shutdown the application
    */
   async shutdown(app: INestApplication): Promise<void> {
-    this.logger.log("Shutting down Worker Server API...");
+    this.logger.log("Shutting down Wokka Server API...");
 
     try {
       // Shutdown HTTP server
       await app.close();
 
-      this.logger.log("Worker Server API shutdown completed successfully");
+      this.logger.log("Wokka Server API shutdown completed successfully");
     } catch (error) {
-      this.logger.error("Worker Server API shutdown failed:", error);
+      this.logger.error("Wokka Server API shutdown failed:", error);
     }
   }
 
@@ -382,7 +382,7 @@ export class ApplicationBootstrap
   private logStartupInfo(): void {
     const appConfig = this.configService.get<AppConfig>("app");
 
-    this.logger.log("Worker Server API Service started successfully!");
+    this.logger.log("Wokka Server API Service started successfully!");
     this.logger.log(
       `Application running on: http://localhost:${appConfig.port}`,
     );

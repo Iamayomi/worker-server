@@ -51,7 +51,7 @@ Navigate to **Products > Plans** and click **Create Plan**.
 
 | Field | Value |
 |-------|-------|
-| **Plan Name** | Worker Starter Monthly NGN |
+| **Plan Name** | Wokka Starter Monthly NGN |
 | **Plan Interval** | Monthly |
 | **Amount** | 7000 |
 | **Currency** | NGN |
@@ -68,7 +68,7 @@ FLW_PLAN_ID_STARTER_MONTHLY=plan_starter_m
 
 | Field | Value |
 |-------|-------|
-| **Plan Name** | Worker Starter Yearly NGN |
+| **Plan Name** | Wokka Starter Yearly NGN |
 | **Plan Interval** | Yearly |
 | **Amount** | 58800 |
 | **Currency** | NGN |
@@ -85,7 +85,7 @@ FLW_PLAN_ID_STARTER_YEARLY=plan_starter_y
 
 | Field | Value |
 |-------|-------|
-| **Plan Name** | Worker Pro Monthly NGN |
+| **Plan Name** | Wokka Pro Monthly NGN |
 | **Plan Interval** | Monthly |
 | **Amount** | 25000 |
 | **Currency** | NGN |
@@ -102,7 +102,7 @@ FLW_PLAN_ID_PRO_MONTHLY=plan_pro_m
 
 | Field | Value |
 |-------|-------|
-| **Plan Name** | Worker Pro Yearly NGN |
+| **Plan Name** | Wokka Pro Yearly NGN |
 | **Plan Interval** | Yearly |
 | **Amount** | 210000 |
 | **Currency** | NGN |
@@ -119,7 +119,7 @@ FLW_PLAN_ID_PRO_YEARLY=plan_pro_y
 
 | Field | Value |
 |-------|-------|
-| **Plan Name** | Worker Enterprise Monthly NGN |
+| **Plan Name** | Wokka Enterprise Monthly NGN |
 | **Plan Interval** | Monthly |
 | **Amount** | 50000 |
 | **Currency** | NGN |
@@ -136,7 +136,7 @@ FLW_PLAN_ID_ENTERPRISE_MONTHLY=plan_ent_m
 
 | Field | Value |
 |-------|-------|
-| **Plan Name** | Worker Enterprise Yearly NGN |
+| **Plan Name** | Wokka Enterprise Yearly NGN |
 | **Plan Interval** | Yearly |
 | **Amount** | 420000 |
 | **Currency** | NGN |

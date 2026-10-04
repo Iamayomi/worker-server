@@ -78,10 +78,10 @@ export class FlutterwaveService {
 
     const description =
       plan === PlanType.ENTERPRISE
-        ? "Worker Enterprise subscription"
+        ? "Wokka Enterprise subscription"
         : plan === PlanType.PRO
-          ? "Worker Pro subscription"
-          : "Worker Starter subscription";
+          ? "Wokka Pro subscription"
+          : "Wokka Starter subscription";
 
     return {
       plan,
@@ -101,7 +101,7 @@ export class FlutterwaveService {
     interval: BillingInterval;
   }): Promise<InitiatePlanResult> {
     const def = this.resolvePlan(input.plan, input.interval);
-    const txRef = `WORKER-${input.userId.slice(0, 8).toUpperCase()}-${randomUUID()
+    const txRef = `WOKKA-${input.userId.slice(0, 8).toUpperCase()}-${randomUUID()
       .replace(/-/g, "")
       .slice(0, 12)}`;
 

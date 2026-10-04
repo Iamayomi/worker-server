@@ -13,7 +13,7 @@ import {
  * so that transient Redis connection failures (pooler briefly unreachable,
  * connection timeouts while ioredis retries) do not fall through to BullMQ's
  * `QueueBase.emit`, which prints a raw unformatted `console.error` stack trace.
- * Queues are independent of the workers handled by `BaseQueueProcessor`; the
+ * Queues are independent of the processors handled by `BaseQueueProcessor`; the
  * EVENTS queue (registered outside this module) is handled in `EventBus`.
  *
  * Handlers are attached in the constructor (not onModuleInit) because queues

@@ -122,7 +122,7 @@ export class GetInterviewCalendarUseCase {
           ics: [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
-            "PRODID:-//Worker//Interviews//EN",
+            "PRODID:-//Wokka//Interviews//EN",
             ...icsParts,
             "END:VCALENDAR",
           ].join("\r\n"),

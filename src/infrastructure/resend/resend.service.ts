@@ -28,8 +28,8 @@ export class ResendService {
 
     this.resend = new Resend(resendConfig?.api_key || "");
 
-    const fromEmail = resendConfig?.from_email || "noreply@worker.com";
-    const fromName = resendConfig?.from_name || "Worker Server";
+    const fromEmail = resendConfig?.from_email || "hello@wokka.site";
+    const fromName = resendConfig?.from_name || "Wokka";
     this.fromAddress = `${fromName} <${fromEmail}>`;
 
     this.logger.info("Resend service initialized successfully", {

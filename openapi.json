@@ -2744,7 +2744,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": "admin@worker.com",
+              "example": "admin@wokka.com",
               "type": "string"
             }
           },
@@ -31327,13 +31327,13 @@
     }
   },
   "info": {
-    "title": "Worker Server API",
-    "description": "Worker Server API Documentation\n\n## Response Format\n\nEvery response follows this structure.\n\n### Success\n\n```json\n{\n  \"success\": true,\n  \"statusCode\": 200,\n  \"message\": \"Success\",\n  \"data\": {},\n  \"timestamp\": \"2026-07-23T16:00:00Z\",\n  \"requestId\": \"req_xxx\"\n}\n```\n\n### Error\n\n```json\n{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"code\": \"BAD_REQUEST\",\n  \"validationError\": [\n    { \"field\": \"email\", \"message\": \"Email is required\" }\n  ],\n  \"path\": \"/api/v1/auth/login\",\n  \"timestamp\": \"2026-07-23T16:00:00Z\",\n  \"requestId\": \"req_xxx\"\n}\n```\n\n### Error Codes\n\n| Code | Status | Description |\n|------|--------|-------------|\n| `BAD_REQUEST` | 400 | Invalid request body or parameters |\n| `UNAUTHENTICATED` | 401 | Missing or invalid authentication |\n| `FORBIDDEN` | 403 | Insufficient permissions |\n| `NOT_FOUND` | 404 | Resource does not exist |\n| `ALREADY_EXISTS` | 409 | Resource already exists |\n| `UNPROCESSABLE_ENTITY` | 422 | Business logic validation failed |\n| `TOO_MANY_REQUESTS` | 429 | Rate limit exceeded |\n| `INTERNAL` | 500 | Unexpected server error |\n| `SERVICE_UNAVAILABLE` | 503 | Service temporarily unavailable |",
+    "title": "Wokka Server API",
+    "description": "Wokka Server API Documentation\n\n## Response Format\n\nEvery response follows this structure.\n\n### Success\n\n```json\n{\n  \"success\": true,\n  \"statusCode\": 200,\n  \"message\": \"Success\",\n  \"data\": {},\n  \"timestamp\": \"2026-07-23T16:00:00Z\",\n  \"requestId\": \"req_xxx\"\n}\n```\n\n### Error\n\n```json\n{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"code\": \"BAD_REQUEST\",\n  \"validationError\": [\n    { \"field\": \"email\", \"message\": \"Email is required\" }\n  ],\n  \"path\": \"/api/v1/auth/login\",\n  \"timestamp\": \"2026-07-23T16:00:00Z\",\n  \"requestId\": \"req_xxx\"\n}\n```\n\n### Error Codes\n\n| Code | Status | Description |\n|------|--------|-------------|\n| `BAD_REQUEST` | 400 | Invalid request body or parameters |\n| `UNAUTHENTICATED` | 401 | Missing or invalid authentication |\n| `FORBIDDEN` | 403 | Insufficient permissions |\n| `NOT_FOUND` | 404 | Resource does not exist |\n| `ALREADY_EXISTS` | 409 | Resource already exists |\n| `UNPROCESSABLE_ENTITY` | 422 | Business logic validation failed |\n| `TOO_MANY_REQUESTS` | 429 | Rate limit exceeded |\n| `INTERNAL` | 500 | Unexpected server error |\n| `SERVICE_UNAVAILABLE` | 503 | Service temporarily unavailable |",
     "version": "1.0.0",
     "contact": {
-      "name": "Worker Server Development Team",
-      "url": "https://worker.com",
-      "email": "dev@worker.com"
+      "name": "Wokka Development Team",
+      "url": "https://wokka.site",
+      "email": "dev@wokka.com"
     },
     "license": {
       "name": "UNLICENSED",
@@ -33215,7 +33215,7 @@
         "properties": {
           "heading": {
             "type": "string",
-            "example": "Why choose Worker"
+            "example": "Why choose Wokka"
           },
           "body": {
             "type": "string",
