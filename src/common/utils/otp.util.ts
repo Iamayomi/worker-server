@@ -42,10 +42,9 @@ export class OtpUtil {
     const fixed = this.configService.get<string>("OTP_FIXED_CODE");
     const isNonProd = (env || "development") !== "production";
 
-    // In non-production (dev, staging), use fixed OTP. Default to 123456 if not provided.
-    if (isNonProd) {
-      const code = fixed && /^\d{6}$/.test(fixed) ? fixed : "123456";
-      return code;
+    // Allow an explicitly configured fixed OTP in non-production only.
+    if (isNonProd && fixed && /^\d{6}$/.test(fixed)) {
+      return fixed;
     }
 
     // Production: generate cryptographically secure random 6-digit OTP

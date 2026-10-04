@@ -601,7 +601,7 @@ export class AuthController {
     - Previous OTPs are invalidated when new one is generated
 
     **Development/Staging:**
-    - OTP is always \`123456\` for easy testing
+    - OTP_FIXED_CODE may optionally set a fixed six-digit code for local development
     - OTP is included in response for debugging
 
     **Production:**
