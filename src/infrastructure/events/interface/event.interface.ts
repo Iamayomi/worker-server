@@ -137,6 +137,7 @@ export class OtpGeneratedEvent extends DomainEvent {
     public readonly type: string,
     public readonly reference: string,
     correlationId?: string,
+    public readonly code?: string,
   ) {
     super(correlationId);
   }

@@ -181,6 +181,8 @@ export class InviteUserUseCase {
         email,
         OtpType.INVITATION,
         reference,
+        undefined,
+        code,
       );
 
       this.logger.info("User invited successfully", {

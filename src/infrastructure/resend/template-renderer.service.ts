@@ -10,7 +10,7 @@ export interface RenderedTemplate {
 }
 
 const footer = (data: TemplateVariables) => `
-  <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
+  <p style="color:#71717a;font-size:12px;text-align:center;margin:24px 0 0;">
     © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
   </p>`;
 
@@ -21,9 +21,10 @@ const shell = (data: TemplateVariables, body: string) => `
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
   </head>
-  <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:Arial,sans-serif;">
+  <body style="margin:0;padding:0;background-color:#f5f5f5;font-family:Arial,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;">
     <div style="max-width:600px;margin:0 auto;padding:40px 20px;">
-      <div style="background-color:#ffffff;border-radius:8px;padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+      <div style="background-color:#ffffff;border:1px solid #e4e4e7;border-radius:16px;padding:40px;box-shadow:0 8px 30px rgba(10,10,10,0.06);">
+        <div style="margin:0 0 32px;color:#0a0a0a;font-size:17px;font-weight:800;letter-spacing:-0.6px;">WOKKA <span style="color:#a1a1aa;font-weight:400;">/ WORK, CONNECTED</span></div>
         ${body}
       </div>
       ${footer(data)}

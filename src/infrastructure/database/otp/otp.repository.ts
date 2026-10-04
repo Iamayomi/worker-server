@@ -23,7 +23,7 @@
 
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, MoreThan } from "typeorm";
+import { Repository, MoreThan, LessThan } from "typeorm";
 import { OtpCode } from "./otp.entity";
 import { OtpStatus, OtpType } from "@/common";
 import { Otp } from "@/domain/otp/entities/otp.entity";
@@ -82,6 +82,13 @@ export class OtpRepository extends TypeOrmBaseRepository<OtpCode> {
   async findByReference(reference: string): Promise<Otp | null> {
     const entity = await this.otpRepository.findOne({ where: { reference } });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  async deleteExpiredBefore(cutoff: Date): Promise<number> {
+    const result = await this.otpRepository.delete({
+      expires_at: LessThan(cutoff),
+    });
+    return result.affected ?? 0;
   }
 
   /**

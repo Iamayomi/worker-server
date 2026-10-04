@@ -156,6 +156,8 @@ export class CreateJobUseCase {
           data.signup.email,
           OtpType.EMAIL_VERIFICATION,
           reference,
+          data.payload?.ip_address,
+          code,
         );
 
         accountCreated = true;

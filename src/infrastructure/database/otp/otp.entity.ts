@@ -10,6 +10,7 @@ import { User } from "../user/user.entity";
 @Index(["type"])
 @Index(["status"])
 @Index(["expires_at"])
+@Index("idx_otp_codes_expires_at_id", ["expires_at", "id"])
 @Index(["created_at"])
 @Index(["user_id", "type", "status"])
 export class OtpCode extends BaseEntity {
