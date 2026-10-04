@@ -7,6 +7,7 @@ export enum QueueName {
   TRIAL_DOWNGRADE = "trial-downgrade",
   SUBSCRIPTION_REMINDERS = "subscription-reminders",
   JOB_ALERT_DIGEST = "job-alert-digest",
+  OTP_CLEANUP = "otp-cleanup",
 }
 
 export enum JobName {
@@ -18,4 +19,5 @@ export enum JobName {
   DOWNGRADE_EXPIRED_TRIALS = "downgrade-expired-trials",
   SEND_SUBSCRIPTION_RENEWAL_REMINDERS = "send-subscription-renewal-reminders",
   DAILY_JOB_ALERT_DIGEST = "daily-job-alert-digest",
+  CLEANUP_EXPIRED_OTPS = "cleanup-expired-otps",
 }

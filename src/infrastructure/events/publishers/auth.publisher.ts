@@ -108,9 +108,10 @@ export class AuthEventPublisher {
     type: string,
     reference: string,
     correlationId?: string,
+    code?: string,
   ) {
     await this.eventBus.publish(
-      new OtpGeneratedEvent(userId, email, type, reference, correlationId),
+      new OtpGeneratedEvent(userId, email, type, reference, correlationId, code),
     );
   }
 

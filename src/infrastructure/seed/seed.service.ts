@@ -664,12 +664,22 @@ export class SeedService {
   }
 
   private async seedEmailTemplates(): Promise<void> {
-    let seeded = 0;
+    let created = 0;
+    let updated = 0;
 
     for (const tpl of emailTemplateSeeds) {
       const existing = await this.emailTemplateRepo.findByKey(tpl.key);
       if (existing) {
-        this.logger.verbose(`Email template already exists: ${tpl.key}`);
+        await this.emailTemplateRepo.update(existing.id, {
+          name: tpl.name,
+          category: tpl.category,
+          subject: tpl.subject,
+          html_content: tpl.html_content,
+          text_content: null,
+          variables: tpl.variables,
+          status: tpl.status,
+        });
+        updated++;
         continue;
       }
 
@@ -684,10 +694,12 @@ export class SeedService {
         status: tpl.status,
       });
 
-      seeded++;
+      created++;
     }
 
-    this.logger.log(`Seeded ${seeded} email templates`);
+    this.logger.log(
+      `Email templates synchronized (${created} created, ${updated} updated)`,
+    );
   }
 
   private async seedEnrichment(passwordHash: string): Promise<void> {

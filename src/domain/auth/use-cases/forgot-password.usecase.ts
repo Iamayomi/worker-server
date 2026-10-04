@@ -82,6 +82,8 @@ export class ForgotPasswordUseCase {
         email,
         OtpType.PASSWORD_RESET,
         reference,
+        undefined,
+        code,
       );
 
       this.logger.info("Password reset OTP generated", {

@@ -178,6 +178,8 @@ export class ApplyJobUseCase {
           data.applicantEmail,
           OtpType.EMAIL_VERIFICATION,
           reference,
+          data.payload?.ip_address,
+          code,
         );
 
         otpReference = reference;

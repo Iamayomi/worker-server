@@ -132,6 +132,8 @@ export class RegisterTalentUseCase {
         email,
         OtpType.EMAIL_VERIFICATION,
         reference,
+        payload?.ip_address,
+        code,
       );
 
       this.logger.info("Talent registered successfully", {

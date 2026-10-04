@@ -17,6 +17,7 @@ import {
   UserActivatedEvent,
   EmailVerifiedEvent,
   PasswordResetEvent,
+  OtpGeneratedEvent,
 } from "../interface/event.interface";
 
 @Injectable()
@@ -48,6 +49,9 @@ export class AuthSubscriber implements OnModuleInit {
     );
     this.eventBus.on(EventName.USER_REGISTERED, (event: UserRegisteredEvent) =>
       this.handleUserRegistered(event),
+    );
+    this.eventBus.on(EventName.OTP_GENERATED, (event: OtpGeneratedEvent) =>
+      this.handleOtpGenerated(event),
     );
     this.eventBus.on(EventName.USER_SUSPENDED, (event: UserSuspendedEvent) =>
       this.handleUserSuspended(event),
@@ -115,6 +119,34 @@ export class AuthSubscriber implements OnModuleInit {
       message:
         "Your account has been created. Complete your profile to get started.",
     });
+  }
+
+  async handleOtpGenerated(event: OtpGeneratedEvent) {
+    this.logger.info("Handling otp.generated", {
+      user_id: event.userId,
+      type: event.type,
+    });
+
+    if (!event.code) {
+      this.logger.warn("OTP email skipped because event has no code", {
+        user_id: event.userId,
+        type: event.type,
+        reference: event.reference,
+      });
+      return;
+    }
+
+    if (event.type === "password_reset") {
+      await this.emailHandler.sendPasswordResetEmail(event.email, event.code);
+      return;
+    }
+
+    if (event.type === "invitation") {
+      await this.emailHandler.sendTeamInvitationEmail(event.email, event.code);
+      return;
+    }
+
+    await this.emailHandler.sendVerificationEmail(event.email, event.code);
   }
 
   async handleUserSuspended(event: UserSuspendedEvent) {

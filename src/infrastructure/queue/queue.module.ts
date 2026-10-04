@@ -16,6 +16,8 @@ import { SubscriptionReminderProcessor } from "./processors/subscription-reminde
 import { SubscriptionReminderScheduler } from "./schedulers/subscription-reminder.scheduler";
 import { TrialDowngradeProcessor } from "./processors/trial-downgrade.processor";
 import { TrialDowngradeScheduler } from "./schedulers/trial-downgrade.scheduler";
+import { OtpCleanupScheduler } from "./schedulers/otp-cleanup.scheduler";
+import { OtpCleanupProcessor } from "./processors/otp-cleanup.processor";
 
 @Module({
   imports: [
@@ -75,6 +77,13 @@ import { TrialDowngradeScheduler } from "./schedulers/trial-downgrade.scheduler"
         backoff: { type: "exponential", delay: 5000 },
       },
     }),
+    BullModule.registerQueue({
+      name: QueueName.OTP_CLEANUP,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+      },
+    }),
     BullModule.registerQueue({ name: QueueName.SUBSCRIPTION_REMINDERS }),
     CloudinaryModule,
     SecurityModule,
@@ -91,6 +100,8 @@ import { TrialDowngradeScheduler } from "./schedulers/trial-downgrade.scheduler"
     SubscriptionReminderScheduler,
     TrialDowngradeProcessor,
     TrialDowngradeScheduler,
+    OtpCleanupProcessor,
+    OtpCleanupScheduler,
   ],
   exports: [QueueService],
 })
