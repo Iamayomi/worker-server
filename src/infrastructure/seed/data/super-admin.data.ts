@@ -3,5 +3,5 @@ export interface SuperAdminSeedData {
 }
 
 export const superAdminSeed: SuperAdminSeedData = {
-  email: "admin@worker.com",
+  email: process.env.SUPER_ADMIN_EMAIL || "admin@wokka.site",
 };

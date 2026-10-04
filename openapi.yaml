@@ -2081,7 +2081,7 @@ paths:
           required: false
           in: query
           schema:
-            example: admin@worker.com
+            example: admin@wokka.com
             type: string
         - name: page
           required: false
@@ -19805,9 +19805,9 @@ paths:
       summary: Public read of an active Verified badge for profile pages
       tags: *ref_47
 info:
-  title: Worker Server API
+  title: Wokka Server API
   description: |-
-    Worker Server API Documentation
+    Wokka Server API Documentation
 
     ## Response Format
 
@@ -19858,9 +19858,9 @@ info:
     | `SERVICE_UNAVAILABLE` | 503 | Service temporarily unavailable |
   version: 1.0.0
   contact:
-    name: Worker Server Development Team
-    url: https://worker.com
-    email: dev@worker.com
+    name: Wokka Development Team
+    url: https://wokka.site
+    email: dev@wokka.com
   license:
     name: UNLICENSED
     url: https://opensource.org/licenses/UNLICENSED
@@ -21296,7 +21296,7 @@ components:
       properties:
         heading:
           type: string
-          example: Why choose Worker
+          example: Why choose Wokka
         body:
           type: string
           example: We connect vetted talent with world-class teams.

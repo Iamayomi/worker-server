@@ -20,9 +20,9 @@
 SELECT EXISTS (
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'users'
-) AS worker_schema_present \gset
+) AS wokka_schema_present \gset
 
-\if :worker_schema_present
+\if :wokka_schema_present
 \echo '000_baseline.sql: schema already present - skipping baseline'
 \else
 \echo '000_baseline.sql: empty database detected - creating baseline schema'

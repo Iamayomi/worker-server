@@ -11,7 +11,7 @@ export interface RenderedTemplate {
 
 const footer = (data: TemplateVariables) => `
   <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
-    © ${data.year || new Date().getFullYear()} ${data.appName || "Worker"}. All rights reserved.
+    © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
   </p>`;
 
 const shell = (data: TemplateVariables, body: string) => `

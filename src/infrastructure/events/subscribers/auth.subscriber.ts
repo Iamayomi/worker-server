@@ -111,7 +111,7 @@ export class AuthSubscriber implements OnModuleInit {
     await this.notificationHandler.createInAppNotification({
       userId: event.userId,
       category: NotificationCategory.AUTH,
-      title: "Welcome to Worker Server!",
+      title: "Welcome to Wokka!",
       message:
         "Your account has been created. Complete your profile to get started.",
     });

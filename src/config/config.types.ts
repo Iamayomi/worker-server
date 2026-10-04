@@ -1,6 +1,6 @@
 /**
  * Configuration Type Definitions
- * Centralized type definitions for Worker Server API Service configuration
+ * Centralized type definitions for Wokka Server API Service configuration
  */
 
 /**

@@ -88,7 +88,7 @@ export class EventBus implements IEventBus {
 
   /**
    * Dispatches a serialized event to the in-memory registered handlers.
-   * Called by the EVENTS queue worker after a job is consumed.
+   * Called by the EVENTS queue processor after a job is consumed.
    */
   async dispatch(serialized: SerializedEvent): Promise<void> {
     try {

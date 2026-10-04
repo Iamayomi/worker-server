@@ -10,7 +10,7 @@ import { EnvironmentConfig } from "../config";
 
 /**
  * Main Bootstrap Module
- * Lightweight bootstrap for Worker Server API
+ * Lightweight bootstrap for Wokka Server API
  */
 @Global()
 @Module({
@@ -33,16 +33,16 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
    * Module initialization
    */
   async onModuleInit(): Promise<void> {
-    this.logger.log("Initializing Worker Server App API...");
+    this.logger.log("Initializing Wokka Server API...");
 
     try {
       this.initializeConfiguration();
       this.logger.log(
-        "Worker Server API initialization completed successfully",
+        "Wokka Server API initialization completed successfully",
       );
       await Promise.resolve();
     } catch (error) {
-      this.logger.error("Worker Server API initialization failed:", error);
+      this.logger.error("Wokka Server API initialization failed:", error);
       throw error;
     }
   }
@@ -51,8 +51,8 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
    * Module destruction
    */
   onModuleDestroy(): void {
-    this.logger.log("Shutting down Worker Server API...");
-    this.logger.log("Worker Server API shutdown completed successfully");
+    this.logger.log("Shutting down Wokka Server API...");
+    this.logger.log("Wokka Server API shutdown completed successfully");
   }
 
   /**
@@ -64,7 +64,7 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
     const port = process.env.PORT || 3000;
     const nodeEnv = process.env.NODE_ENV || "development";
 
-    this.logger.log(`Worker Server API...`);
+    this.logger.log(`Wokka Server API...`);
     this.logger.log(`🌍 Environment: ${nodeEnv}`);
     this.logger.log(`🔌 Port: ${port}`);
   }

@@ -70,9 +70,9 @@ export const configurationFactory = (): EnvironmentConfig => {
   const app: AppConfig = {
     port: parseNumber(process.env.PORT, 8080),
     node_env: process.env.NODE_ENV || "development",
-    app_name: process.env.APP_NAME || "worker_server",
+    app_name: process.env.APP_NAME || "wokka_server",
     app_version: process.env.APP_VERSION || "1.0.0",
-    frontend_url: process.env.FRONTEND_URL || "http://localhost:3000",
+    frontend_url: process.env.FRONTEND_URL || "https://wokka.site",
   };
 
   // JWT Configuration — secret is required, no default fallback
@@ -89,7 +89,7 @@ export const configurationFactory = (): EnvironmentConfig => {
   const database: DatabaseConfig = {
     uri:
       process.env.DATABASE_URL ||
-      "postgresql://postgres:myserver@localhost:5432/worker_db",
+      "postgresql://postgres:myserver@localhost:5432/wokka_db",
     max_pool_size: parseNumber(process.env.DB_MAX_POOL_SIZE, 10),
     min_pool_size: parseNumber(process.env.DB_MIN_POOL_SIZE, 5),
     connect_timeout_ms: parseNumber(process.env.DB_CONNECT_TIMEOUT_MS, 10000),
@@ -173,9 +173,9 @@ export const configurationFactory = (): EnvironmentConfig => {
       process.env.SWAGGER_ENABLED,
       app.node_env !== "production",
     ),
-    title: process.env.SWAGGER_TITLE || "Worker Server API",
+    title: process.env.SWAGGER_TITLE || "Wokka Server API",
     description:
-      process.env.SWAGGER_DESCRIPTION || "Worker Server API Documentation",
+      process.env.SWAGGER_DESCRIPTION || "Wokka Server API Documentation",
     version: process.env.SWAGGER_VERSION || "1.0.0",
     path: process.env.SWAGGER_PATH || "api-docs",
   };
@@ -185,7 +185,7 @@ export const configurationFactory = (): EnvironmentConfig => {
     level: process.env.LOG_LEVEL || "debug",
     format: process.env.LOG_FORMAT || "json",
     file_enabled: parseBoolean(process.env.LOG_FILE_ENABLED, false),
-    file_path: process.env.LOG_FILE_PATH || "logs/worker_server.log",
+    file_path: process.env.LOG_FILE_PATH || "logs/wokka_server.log",
   };
 
   // Health Check Configuration
@@ -290,8 +290,8 @@ export const configurationFactory = (): EnvironmentConfig => {
   // Resend Email Configuration
   const resend: ResendConfig = {
     api_key: process.env.RESEND_API_KEY || "",
-    from_email: process.env.RESEND_FROM_EMAIL || "noreply@worker.com",
-    from_name: process.env.RESEND_FROM_NAME || "Worker Server",
+    from_email: process.env.RESEND_FROM_EMAIL || "hello@wokka.site",
+    from_name: process.env.RESEND_FROM_NAME || "Wokka",
   };
 
   // Flutterwave Billing Configuration

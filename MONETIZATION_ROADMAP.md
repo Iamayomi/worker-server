@@ -1,4 +1,4 @@
-# Worker Marketplace — Product, Pricing & Monetization Roadmap
+# Wokka Marketplace — Product, Pricing & Monetization Roadmap
 
 **Status:** Active
 **Last updated:** September 2026

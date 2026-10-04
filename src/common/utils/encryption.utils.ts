@@ -23,7 +23,7 @@ export class EncryptionUtil {
     const secret =
       configService.get("google.token_encryption_key", { infer: true }) ||
       configService.get("jwt.secret", { infer: true }) ||
-      "worker-dev-encryption-key";
+      "wokka-dev-encryption-key";
     this.key = createHash("sha256").update(secret).digest();
   }
 

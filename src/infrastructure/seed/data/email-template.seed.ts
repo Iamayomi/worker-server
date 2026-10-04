@@ -49,11 +49,11 @@ export const emailTemplateSeeds: EmailTemplateSeedData[] = [
     name: "Welcome Email",
     key: "welcome-email",
     category: EmailTemplateCategory.LIFECYCLE,
-    subject: "Welcome to Worker!",
+    subject: "Welcome to Wokka!",
     html_content: [
       '<h1 style="color:#18181b;font-size:24px;margin:0 0 24px;">Welcome aboard!</h1>',
       '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Hi {{name}},</p>',
-      '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Your account has been created successfully. You\'re now part of the Worker community.</p>',
+      '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Your account has been created successfully. You\'re now part of the Wokka community.</p>',
       '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Start by completing your profile and exploring opportunities.</p>',
     ].join("\n"),
     variables: ["name"],
@@ -82,7 +82,7 @@ export const emailTemplateSeeds: EmailTemplateSeedData[] = [
     name: "Team Invitation",
     key: "team-invitation",
     category: EmailTemplateCategory.TRANSACTIONAL,
-    subject: "You've been invited to join Worker",
+    subject: "You've been invited to join Wokka",
     html_content: [
       '<h1 style="color:#18181b;font-size:24px;margin:0 0 24px;">You\'re invited!</h1>',
       '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Hi {{name}},</p>',
@@ -148,7 +148,7 @@ export const emailTemplateSeeds: EmailTemplateSeedData[] = [
     subject: "Your Weekly Analytics Summary",
     html_content: [
       '<h1 style="color:#18181b;font-size:24px;margin:0 0 24px;">Your Weekly Analytics</h1>',
-      '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Hi {{name}}, here\'s how you performed on Worker this week.</p>',
+      '<p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 16px;">Hi {{name}}, here\'s how you performed on Wokka this week.</p>',
       '<div style="background-color:#f4f4f5;border-radius:8px;padding:20px;margin:0 0 24px;">',
       '  <p style="color:#18181b;font-size:16px;margin:0 0 8px;"><strong>{{metric1Label}}:</strong> {{metric1Value}}</p>',
       '  <p style="color:#18181b;font-size:16px;margin:0 0 8px;"><strong>{{metric2Label}}:</strong> {{metric2Value}}</p>',

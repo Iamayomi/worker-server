@@ -172,7 +172,7 @@ export class ListAllInvitesQueryDto {
   @IsEnum(AccountType)
   accountType?: AccountType;
 
-  @ApiPropertyOptional({ example: "admin@worker.com" })
+  @ApiPropertyOptional({ example: "admin@wokka.com" })
   @IsOptional()
   @IsEmail()
   invitedByEmail?: string;

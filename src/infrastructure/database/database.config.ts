@@ -1,5 +1,5 @@
 /**
- * Worker Server - OPTIMIZED POSTGRESQL CONFIGURATION
+ * Wokka Server - OPTIMIZED POSTGRESQL CONFIGURATION
  *
  * Production-ready PostgreSQL configuration for TypeORM
  */
@@ -74,7 +74,7 @@ export const dataSourceOptions: DataSourceOptions = {
   port: parseInt(process.env.DB_PORT || "5432"),
   username: process.env.DB_USERNAME || "postgres",
   password: process.env.DB_PASSWORD || "myserver",
-  database: process.env.DB_NAME || "worker_db",
+  database: process.env.DB_NAME || "wokka_db",
   ssl:
     process.env.DB_SSL === "true" || process.env.DB_SSL === "1"
       ? {

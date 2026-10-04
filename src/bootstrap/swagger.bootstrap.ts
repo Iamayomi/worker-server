@@ -54,7 +54,7 @@ export class SwaggerBootstrap implements ISwaggerBootstrap {
           tryItOutEnabled: true,
           defaultModelsExpandDepth: -1,
         },
-        customSiteTitle: "Worker Server API Documentation",
+        customSiteTitle: "Wokka Server API Documentation",
         customfavIcon: "/favicon.ico",
         customCss: `
           .swagger-ui .topbar { display: none }
@@ -141,9 +141,9 @@ Every response follows this structure.
       .setDescription(description)
       .setVersion(swaggerConfig.version)
       .setContact(
-        "Worker Server Development Team",
-        "https://worker.com",
-        "dev@worker.com",
+        "Wokka Development Team",
+        "https://wokka.site",
+        "dev@wokka.com",
       )
       .setLicense("UNLICENSED", "https://opensource.org/licenses/UNLICENSED")
       .addServer("/", "Current Origin")

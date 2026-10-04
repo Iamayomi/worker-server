@@ -120,14 +120,14 @@ export class SendJobAlertDigestUseCase {
     return `
       <div style="font-family:Arial,sans-serif;color:#18181b;line-height:1.6;">
         <p>Hi ${name},</p>
-        <p>Here is a roundup of the newest roles published on Worker today.</p>
+        <p>Here is a roundup of the newest roles published on Wokka today.</p>
         ${rows}
         ${salaryNote}
         <p style="margin:24px 0 0;">
           <a href="${this.frontendUrl}/jobs" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;">Browse all jobs</a>
         </p>
         <p style="color:#71717a;font-size:12px;margin:24px 0 0;">
-          You are receiving this because you subscribed to job alerts on Worker.
+          You are receiving this because you subscribed to job alerts on Wokka.
           <a href="${unsubscribeUrl}" style="color:#71717a;">Unsubscribe</a>.
         </p>
       </div>`;

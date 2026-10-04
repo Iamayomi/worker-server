@@ -67,7 +67,7 @@ Use cases without metadata just take `data`.
 
 ## Current state (July 2026)
 
-### Worker Server API: current module state
+### Wokka Server API: current module state
 > Note: the modules listed below are **still present and live on disk** (wired into
 > `src/domain/domain.module.ts` and registered as providers in their own
 > `*.module.ts`). A prior plan to strip the API down to **auth, user, otp, upload**
@@ -93,14 +93,10 @@ Performance-sensitive hot paths (billing, chat send/search, interview scheduling
 saved-jobs list, admin dashboard) use batched `IN(...)`/`COUNT` queries rather than
 per-row JS filtering or N+1 lookups.
 
-### Worker web stripped
-Worker web stripped to only the landing page:
-- `app/(landing)/page.tsx` + `header.tsx`
-- Deleted: `app/(dashboard)/`, `app/(auth)/`, `lib/{api,auth,constants,hooks,schemas,types,animation}`, `components/{shared,providers,common}`, most `components/ui/`, `middleware.ts`, `docs/`
-- Root `app/layout.tsx` simplified (no AuthProvider/QueryProvider)
-- Landing page features: hero section with images, features section, jobs/talent sections, CTA, Apple-style dropdown header
-- Only shadcn component kept: `button.tsx`
-- Shared component kept: `components/layout/footer.tsx`
+### Wokka web
+The `../worker-web` frontend contains the landing, marketing, auth, dashboard,
+admin, resources, and legal routes. The landing page includes hero, features,
+jobs/talent sections, CTA, and dropdown header.
 
 ### Build
-Both `worker_server` (API) and `worker-web` (frontend) TypeScript builds pass clean.
+Both `wokka-server` (API) and `wokka-web` (frontend) production builds pass.

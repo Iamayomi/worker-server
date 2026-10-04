@@ -35,7 +35,7 @@ export const emailTemplates = {
             </p>
           </div>
           <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
-            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
           </p>
         </div>
       </body>
@@ -70,7 +70,7 @@ export const emailTemplates = {
             </p>
           </div>
           <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
-            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
           </p>
         </div>
       </body>
@@ -79,7 +79,7 @@ export const emailTemplates = {
   }),
 
   welcomeEmail: (data: TemplateData): EmailTemplate => ({
-    subject: `Welcome to ${data.appName || "Worker Server"}!`,
+    subject: `Welcome to ${data.appName || "Wokka"}!`,
     html: `
       <!DOCTYPE html>
       <html>
@@ -95,14 +95,14 @@ export const emailTemplates = {
               Hi ${data.name || "there"},
             </p>
             <p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 24px;">
-              Your account has been created successfully. You're now part of the ${data.appName || "Worker Server"} community.
+              Your account has been created successfully. You're now part of the ${data.appName || "Wokka"} community.
             </p>
             <p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 24px;">
               Start by completing your profile and exploring opportunities.
             </p>
           </div>
           <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
-            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
           </p>
         </div>
       </body>
@@ -139,7 +139,7 @@ export const emailTemplates = {
             </p>
           </div>
           <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
-            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
           </p>
         </div>
       </body>
@@ -161,7 +161,7 @@ export const emailTemplates = {
           <div style="background-color:#ffffff;border-radius:8px;padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
             <h1 style="color:#18181b;font-size:24px;margin:0 0 24px;">Your Weekly Analytics</h1>
             <p style="color:#71717a;font-size:16px;line-height:24px;margin:0 0 24px;">
-              Hi ${data.name || "there"}, here's how you performed on ${data.appName || "Worker Server"} this week.
+              Hi ${data.name || "there"}, here's how you performed on ${data.appName || "Wokka"} this week.
             </p>
             <div style="background-color:#f4f4f5;border-radius:8px;padding:20px;margin:0 0 24px;">
               <p style="color:#18181b;font-size:16px;margin:0 0 8px;"><strong>${data.metric1Label || "Metric"}:</strong> ${data.metric1Value ?? "—"}</p>
@@ -177,7 +177,7 @@ export const emailTemplates = {
             </p>
           </div>
           <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
-            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
           </p>
         </div>
       </body>
@@ -211,14 +211,14 @@ export const emailTemplates = {
               <p style="color:#18181b;font-size:15px;margin:0;"><strong>Apply by:</strong> ${data.expiresAt || "—"}</p>
             </div>
             <p style="color:#71717a;font-size:14px;line-height:20px;margin:0 0 8px;">
-              Log in to Worker to review and apply to this opportunity.
+              Log in to Wokka to review and apply to this opportunity.
             </p>
             <p style="color:#a1a1aa;font-size:12px;line-height:20px;margin:0 0 8px;">
               You can opt out of job alert emails anytime in your notification preferences.
             </p>
           </div>
           <p style="color:#a1a1aa;font-size:12px;text-align:center;margin:24px 0 0;">
-            © ${data.year || new Date().getFullYear()} ${data.appName || "Worker Server"}. All rights reserved.
+            © ${data.year || new Date().getFullYear()} ${data.appName || "Wokka"}. All rights reserved.
           </p>
         </div>
       </body>

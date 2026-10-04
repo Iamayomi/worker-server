@@ -4,7 +4,7 @@
  * =====================================================================================================
  *
  * @fileoverview Repository for OtpCode entity with OTP-specific operations
- * @author Worker Server Development Team
+ * @author Wokka Development Team
  * @version 1.0.0
  * @since 2025
  *
