@@ -18,4 +18,4 @@ const useCases = [
   providers: [...useCases],
   exports: [...useCases],
 })
-export class GoogleCalendarModule {}
+export class GoogleModule {}

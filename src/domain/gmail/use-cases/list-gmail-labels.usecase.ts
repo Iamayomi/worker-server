@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { GoogleGmailService } from "@/infrastructure/google-gmail/google-gmail.service";
+import { GoogleGmailService } from "@/infrastructure/google/google-gmail.service";
 import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { PlanType } from "@/common";
 import {

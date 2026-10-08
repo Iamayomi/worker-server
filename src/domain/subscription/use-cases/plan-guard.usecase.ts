@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { SubscriptionRepository } from "@/infrastructure/database/billing/subscription.repository";
-import { PlanType } from "@/common";
+import { PlanType, FeatureType } from "@/common";
 import { PlanLimits } from "../interface/plan.interface";
 import {
   getPlanLimits,
@@ -70,5 +70,39 @@ export class PlanGuardUseCase {
     }
     const upgradeTarget = required;
     return `${featureLabel} requires the ${upgradeTarget} plan. Please upgrade to continue.`;
+  }
+
+  /**
+   * Returns null when the user has the feature enabled; otherwise returns a
+   * user-facing message describing the upgrade needed.
+   */
+  async requireFeature(
+    userId: string,
+    feature: FeatureType,
+    featureLabel: string,
+  ): Promise<string | null> {
+    const entitlement = await this.getEntitlement(userId);
+    const value = entitlement.limits[feature];
+    if (typeof value === "boolean" && value) {
+      return null;
+    }
+    const requiredPlan = this.getMinimumPlanForFeature(feature);
+    return `${featureLabel} requires the ${requiredPlan} plan. Please upgrade to continue.`;
+  }
+
+  private getMinimumPlanForFeature(feature: FeatureType): PlanType {
+    const plans: PlanType[] = [
+      PlanType.FREE,
+      PlanType.STARTER,
+      PlanType.PRO,
+      PlanType.ENTERPRISE,
+    ];
+    for (const plan of plans) {
+      const limits = getPlanLimits(plan);
+      if (limits[feature] === true) {
+        return plan;
+      }
+    }
+    return PlanType.ENTERPRISE;
   }
 }

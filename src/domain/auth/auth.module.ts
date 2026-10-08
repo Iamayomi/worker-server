@@ -14,6 +14,7 @@ import { ResetPasswordUseCase } from "./use-cases/reset-password.usecase";
 import { ChangePasswordUseCase } from "./use-cases/change-password.usecase";
 import { VerifyEmailUseCase } from "./use-cases/verify-email.usecase";
 import { GoogleAuthUseCase } from "./use-cases/google-auth.usecase";
+import { MicrosoftAuthUseCase } from "./use-cases/microsoft-auth.usecase";
 import { AcceptInviteUseCase } from "./use-cases/accept-invite.usecase";
 import { ResendVerificationUseCase } from "./use-cases/resend-verification.usecase";
 import { RegisterTalentUseCase } from "./use-cases/register-talent.usecase";
@@ -31,6 +32,7 @@ const useCases = [
   ChangePasswordUseCase,
   VerifyEmailUseCase,
   GoogleAuthUseCase,
+  MicrosoftAuthUseCase,
   AcceptInviteUseCase,
   ResendVerificationUseCase,
   RegisterTalentUseCase,

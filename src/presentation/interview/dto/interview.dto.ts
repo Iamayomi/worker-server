@@ -12,6 +12,7 @@ import {
   Max,
   MaxLength,
   ArrayMaxSize,
+  IsIn,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -19,6 +20,7 @@ import {
   InterviewType,
   InterviewStatus,
   InterviewRecommendation,
+  VideoProvider,
 } from "@/common";
 
 export class ScheduleInterviewDto {
@@ -97,6 +99,11 @@ export class ScheduleInterviewDto {
   @IsOptional()
   @IsBoolean()
   createMeetLink?: boolean;
+
+  @ApiPropertyOptional({ enum: VideoProvider })
+  @IsOptional()
+  @IsEnum(VideoProvider)
+  videoProvider?: VideoProvider;
 }
 
 export class AddInterviewParticipantsDto {

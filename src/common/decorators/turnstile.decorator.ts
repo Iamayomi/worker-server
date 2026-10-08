@@ -14,5 +14,4 @@ export const REQUIRE_TURNSTILE_KEY = "turnstile:required";
  * `cf-turnstile-response` header before the handler runs. Skipped entirely
  * when Turnstile is not configured (dev/test).
  */
-export const RequireTurnstile = () =>
-  SetMetadata(REQUIRE_TURNSTILE_KEY, true);
+export const RequireTurnstile = () => SetMetadata(REQUIRE_TURNSTILE_KEY, true);

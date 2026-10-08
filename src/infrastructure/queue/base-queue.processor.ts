@@ -20,10 +20,13 @@ export abstract class BaseQueueProcessor extends WorkerHost {
   @OnWorkerEvent("error")
   onWorkerError(error: Error): void {
     if (isTransientRedisError(error)) {
-      this.queueErrorLogger.debug("Queue processor transient connection error", {
-        code: redisErrorCode(error),
-        message: error.message,
-      });
+      this.queueErrorLogger.debug(
+        "Queue processor transient connection error",
+        {
+          code: redisErrorCode(error),
+          message: error.message,
+        },
+      );
       return;
     }
     this.queueErrorLogger.error("Queue processor error", error);

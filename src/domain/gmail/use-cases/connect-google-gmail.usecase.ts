@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { GoogleGmailService } from "@/infrastructure/google-gmail/google-gmail.service";
+import { GoogleGmailService } from "@/infrastructure/google/google-gmail.service";
 import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
-import { PlanType } from "@/common";
+import { PlanType, FeatureType } from "@/common";
 import {
   ResponseBuilder,
   createPaymentRequiredError,
@@ -18,9 +18,9 @@ export class ConnectGoogleGmailUseCase {
 
   async execute(userId: string): Promise<IApiResponse<GmailAuthUrlData>> {
     try {
-      const gateMessage = await this.planGuardService.requirePlan(
+      const gateMessage = await this.planGuardService.requireFeature(
         userId,
-        PlanType.ENTERPRISE,
+        FeatureType.ALLOWS_GMAIL_INBOX,
         "Gmail inbox",
       );
       if (gateMessage) {

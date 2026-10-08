@@ -8,6 +8,7 @@ export enum QueueName {
   SUBSCRIPTION_REMINDERS = "subscription-reminders",
   JOB_ALERT_DIGEST = "job-alert-digest",
   OTP_CLEANUP = "otp-cleanup",
+  JOB_FETCHER = "job-fetcher",
 }
 
 export enum JobName {
@@ -20,4 +21,5 @@ export enum JobName {
   SEND_SUBSCRIPTION_RENEWAL_REMINDERS = "send-subscription-renewal-reminders",
   DAILY_JOB_ALERT_DIGEST = "daily-job-alert-digest",
   CLEANUP_EXPIRED_OTPS = "cleanup-expired-otps",
+  FETCH_EXTERNAL_JOBS = "fetch-external-jobs",
 }

@@ -41,6 +41,13 @@ export interface GoogleAuthData {
   profile_complete: boolean;
 }
 
+export interface MicrosoftAuthData {
+  user: UserData;
+  tokens: AuthTokensData;
+  session_id: string;
+  profile_complete: boolean;
+}
+
 export interface CompleteTalentProfileData {
   user: UserData;
   profile: TalentProfileData;

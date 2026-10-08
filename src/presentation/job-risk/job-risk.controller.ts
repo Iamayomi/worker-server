@@ -23,6 +23,9 @@ import { ReviewJobRiskUseCase } from "@/domain/job-risk/use-cases/review-job-ris
 import { RecheckJobRiskUseCase } from "@/domain/job-risk/use-cases/recheck-job-risk.usecase";
 import { GetRiskStatsUseCase } from "@/domain/job-risk/use-cases/get-risk-stats.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
+import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
+import { Roles } from "@/common/decorators/roles.decorator";
+import { UserRole } from "@/common";
 import { UserContext } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { HttpUser } from "@/common/decorators/auth.decorator";
 import {
@@ -33,7 +36,7 @@ import {
 
 @ApiTags("Job Risk")
 @Controller("admin/jobs")
-@UseGuards(BearerTokenGuard)
+@UseGuards(BearerTokenGuard, RolesGuard)
 @ApiBearerAuth()
 export class JobRiskController {
   constructor(
@@ -46,6 +49,7 @@ export class JobRiskController {
 
   @Get("flagged")
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @ApiOperation({ summary: "List flagged jobs" })
   @ApiResponse({ status: HttpStatus.OK })
   async listFlagged(@Query() query: ListFlaggedJobsQueryDto) {
@@ -54,6 +58,7 @@ export class JobRiskController {
 
   @Get("risk-stats")
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @ApiOperation({ summary: "Get risk assessment statistics" })
   @ApiResponse({ status: HttpStatus.OK })
   async getStats() {
@@ -62,6 +67,7 @@ export class JobRiskController {
 
   @Get(":jobId/risk")
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @ApiParam({ name: "jobId", description: "Job ID" })
   @ApiOperation({ summary: "Get risk assessment for a job" })
   @ApiResponse({ status: HttpStatus.OK })
@@ -72,6 +78,7 @@ export class JobRiskController {
 
   @Patch(":jobId/risk")
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @ApiParam({ name: "jobId", description: "Job ID" })
   @ApiOperation({ summary: "Review a job risk assessment" })
   @ApiResponse({ status: HttpStatus.OK })
@@ -90,6 +97,7 @@ export class JobRiskController {
 
   @Post(":jobId/risk/recheck")
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @ApiParam({ name: "jobId", description: "Job ID" })
   @ApiOperation({ summary: "Re-run risk engine on a job" })
   @ApiResponse({ status: HttpStatus.OK })

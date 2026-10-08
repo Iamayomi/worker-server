@@ -70,7 +70,6 @@ export class BoostJobUseCase {
         );
       }
 
-
       const boostedUntil = new Date(
         Date.now() + BOOST_DURATION_DAYS * 24 * 60 * 60 * 1000,
       );

@@ -190,6 +190,25 @@ export interface GoogleConfig {
   token_encryption_key: string;
 }
 
+export interface MicrosoftConfig {
+  client_id: string;
+  client_secret: string;
+  tenant_id: string;
+  outlook_callback_url: string;
+  outlook_scopes: string[];
+  outlook_token_encryption_key: string;
+}
+
+export interface InterviewProvidersConfig {
+  microsoft_client_id: string;
+  microsoft_client_secret: string;
+  microsoft_callback_url: string;
+  zoom_client_id: string;
+  zoom_client_secret: string;
+  zoom_callback_url: string;
+  encryption_key: string;
+}
+
 /**
  * Firebase Cloud Messaging Configuration
  */
@@ -257,6 +276,8 @@ export interface EnvironmentConfig {
   monitoring?: MonitoringConfig;
   seeding: SeedingConfig;
   google: GoogleConfig;
+  microsoft: MicrosoftConfig;
+  interview_providers: InterviewProvidersConfig;
   resend: ResendConfig;
   flutterwave: FlutterwaveConfig;
   turnstile: TurnstileConfig;

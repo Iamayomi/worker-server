@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { GoogleCalendarService } from "@/infrastructure/google/google-calendar.service";
 import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import {

@@ -15,9 +15,7 @@ const SCHEDULER_ID = "weekly-analytics-summary";
 export class WeeklyAnalyticsScheduler implements OnModuleInit {
   private readonly logger = new StructuredLogger(WeeklyAnalyticsScheduler.name);
 
-  constructor(
-    @InjectQueue(QueueName.ANALYTICS) private readonly queue: Queue,
-  ) {
+  constructor(@InjectQueue(QueueName.ANALYTICS) private readonly queue: Queue) {
     this.queue.on("error", error => {
       const err = error instanceof Error ? error : new Error(String(error));
       if (isTransientRedisError(err)) {

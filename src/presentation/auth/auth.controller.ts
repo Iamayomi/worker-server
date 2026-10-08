@@ -23,6 +23,7 @@ import { ResetPasswordUseCase } from "@/domain/auth/use-cases/reset-password.use
 import { ChangePasswordUseCase } from "@/domain/auth/use-cases/change-password.usecase";
 import { VerifyEmailUseCase } from "@/domain/auth/use-cases/verify-email.usecase";
 import { GoogleAuthUseCase } from "@/domain/auth/use-cases/google-auth.usecase";
+import { MicrosoftAuthUseCase } from "@/domain/auth/use-cases/microsoft-auth.usecase";
 import { InviteUserUseCase } from "@/domain/user/use-cases/invite-user.usecase";
 import { AcceptInviteUseCase } from "@/domain/auth/use-cases/accept-invite.usecase";
 import { ResendVerificationUseCase } from "@/domain/auth/use-cases/resend-verification.usecase";
@@ -45,6 +46,7 @@ import {
   ChangePasswordDto,
   VerifyEmailDto,
   GoogleAuthDto,
+  MicrosoftAuthDto,
   InviteUserDto,
   AcceptInviteDto,
   ResendVerificationDto,
@@ -68,6 +70,7 @@ export class AuthController {
     private readonly changePasswordUseCase: ChangePasswordUseCase,
     private readonly verifyEmailUseCase: VerifyEmailUseCase,
     private readonly googleAuthUseCase: GoogleAuthUseCase,
+    private readonly microsoftAuthUseCase: MicrosoftAuthUseCase,
     private readonly inviteUserUseCase: InviteUserUseCase,
     private readonly acceptInviteUseCase: AcceptInviteUseCase,
 
@@ -369,6 +372,47 @@ export class AuthController {
   })
   async googleAuth(@Body() dto: GoogleAuthDto, @Req() req: Request) {
     return this.googleAuthUseCase.execute(dto, {
+      ip_address: req.ip,
+      device_info: req.headers["user-agent"],
+    });
+  }
+
+  @Public()
+  @Post("microsoft")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Login with Microsoft",
+    description: `
+    **Microsoft OAuth Flow**
+
+    Authenticates an existing user via Microsoft OAuth.
+
+    **Process:**
+    1. Frontend authenticates user with Microsoft and gets ID token
+    2. Frontend sends Microsoft ID token to this endpoint
+    3. Backend validates the token and finds the user
+    4. Returns JWT tokens
+
+    **Only for existing accounts:**
+    - Users must register via email/password flow first
+    - Accounts missing the Microsoft-authenticated email return an error
+
+    **Error Handling:**
+    - \`400\`: Validation errors
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiBody({ type: MicrosoftAuthDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Microsoft authentication successful",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid Microsoft token or no account found",
+  })
+  async microsoftAuth(@Body() dto: MicrosoftAuthDto, @Req() req: Request) {
+    return this.microsoftAuthUseCase.execute(dto, {
       ip_address: req.ip,
       device_info: req.headers["user-agent"],
     });

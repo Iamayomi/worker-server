@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { GoogleGmailService } from "@/infrastructure/google-gmail/google-gmail.service";
+import { GoogleGmailService } from "@/infrastructure/google/google-gmail.service";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 

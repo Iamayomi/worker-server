@@ -17,7 +17,11 @@ import {
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { DevicePlatform } from "@/infrastructure/database/device-token/device-token.entity";
-import { NotificationType, NotificationCategory, NotificationStatus } from "@/common";
+import {
+  NotificationType,
+  NotificationCategory,
+  NotificationStatus,
+} from "@/common";
 import { AccountType } from "@/common";
 
 export class ChannelPreferenceDto {

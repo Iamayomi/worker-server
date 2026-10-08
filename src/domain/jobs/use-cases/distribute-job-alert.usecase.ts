@@ -97,7 +97,6 @@ export class DistributeJobAlertUseCase {
         );
       }
 
-
       const targets = await this.talentProfileRepo.findEmailsForJob(job);
       const snapshot = job.snapshot();
 

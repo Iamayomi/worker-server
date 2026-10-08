@@ -20,8 +20,10 @@ import { TalentExperienceModule } from "./talent-experience/talent-experience.mo
 import { TalentEducationModule } from "./talent-education/talent-education.module";
 import { TalentCertModule } from "./talent-cert/talent-cert.module";
 import { InterviewModule } from "./interview/interview.module";
-import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
+import { GoogleModule } from "./google-calendar/google-calendar.module";
+import { MicrosoftCalendarModule } from "./microsoft-calendar/microsoft-calendar.module";
 import { GmailModule } from "./gmail/gmail.module";
+import { OutlookModule } from "./outlook/outlook.module";
 import { BillingModule } from "./billing/billing.module";
 import { SubscriptionModule } from "./subscription/subscription.module";
 import { JobAlertsModule } from "./job-alerts/job-alerts.module";
@@ -53,8 +55,10 @@ import { UserBadgeModule } from "./user-badge/user-badge.module";
     TalentEducationModule,
     TalentCertModule,
     InterviewModule,
-    GoogleCalendarModule,
+    GoogleModule,
+    MicrosoftCalendarModule,
     GmailModule,
+    OutlookModule,
     BillingModule,
     SubscriptionModule,
     JobAlertsModule,
@@ -85,8 +89,10 @@ import { UserBadgeModule } from "./user-badge/user-badge.module";
     TalentEducationModule,
     TalentCertModule,
     InterviewModule,
-    GoogleCalendarModule,
+    GoogleModule,
+    MicrosoftCalendarModule,
     GmailModule,
+    OutlookModule,
     BillingModule,
     SubscriptionModule,
     JobAlertsModule,

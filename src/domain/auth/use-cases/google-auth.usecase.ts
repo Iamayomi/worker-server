@@ -12,7 +12,7 @@ import { ClientProfileRepository } from "@/infrastructure/database/client-profil
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
 import { JwtGenerationService } from "@/infrastructure/auth/jwt/jwt-generation.service";
 import { SessionService } from "@/infrastructure/auth/session/session.service";
-import { GoogleOauthService } from "@/infrastructure/google-oauth/google-oauth.service";
+import { GoogleOauthService } from "@/infrastructure/google/google-oauth.service";
 import {
   ResponseBuilder,
   createBadRequestError,

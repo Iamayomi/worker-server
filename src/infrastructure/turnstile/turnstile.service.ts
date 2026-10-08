@@ -2,7 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 
-const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const SITEVERIFY_URL =
+  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /**
  * TurnstileService
@@ -25,8 +26,14 @@ export class TurnstileService {
     this.enabled =
       this.configService.get<boolean>("turnstile.enabled", false) &&
       !!this.secretKey;
-    this.hostnames = this.configService.get<string[]>("turnstile.hostnames", []);
-    this.expectedAction = this.configService.get<string>("turnstile.action", "");
+    this.hostnames = this.configService.get<string[]>(
+      "turnstile.hostnames",
+      [],
+    );
+    this.expectedAction = this.configService.get<string>(
+      "turnstile.action",
+      "",
+    );
   }
 
   get isEnabled(): boolean {
@@ -40,7 +47,11 @@ export class TurnstileService {
    */
   async verifyToken(token: string, remoteIp?: string): Promise<boolean> {
     if (!this.enabled) return true;
-    if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
+    if (
+      typeof token !== "string" ||
+      token.length === 0 ||
+      token.length > 2048
+    ) {
       this.logger.warn("Turnstile token rejected: invalid length");
       return false;
     }

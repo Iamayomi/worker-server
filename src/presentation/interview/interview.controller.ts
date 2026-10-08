@@ -85,6 +85,7 @@ export class InterviewController {
       candidateIds: body.candidateIds,
       interviewerIds: body.interviewerIds,
       createMeetLink: body.createMeetLink,
+      videoProvider: body.videoProvider,
     });
   }
 
