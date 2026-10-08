@@ -2,7 +2,11 @@ import { StructuredLogger } from "@/common/logging/structured-logger";
 import { Injectable } from "@nestjs/common";
 import { NotificationRepository } from "@/infrastructure/database/notification/notification.repository";
 import { NotificationPreferenceRepository } from "@/infrastructure/database/notification-preference/notification-preference.repository";
-import { NotificationType, NotificationStatus, NotificationCategory } from "@/common";
+import {
+  NotificationType,
+  NotificationStatus,
+  NotificationCategory,
+} from "@/common";
 import {
   resolvePreferences,
   isChannelEnabled,

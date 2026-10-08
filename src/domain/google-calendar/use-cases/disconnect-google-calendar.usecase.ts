@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { GoogleCalendarService } from "@/infrastructure/google/google-calendar.service";
 import { ResponseBuilder } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 

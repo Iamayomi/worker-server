@@ -9,7 +9,10 @@ import {
 } from "@/common/responses";
 import { OtpStatus } from "@/common";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { VerifyOtpReferenceInput, VerifyOtpReferenceData } from "../interface/otp.interface";
+import {
+  VerifyOtpReferenceInput,
+  VerifyOtpReferenceData,
+} from "../interface/otp.interface";
 
 /**
  * VerifyOtpReferenceUseCase

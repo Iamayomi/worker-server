@@ -35,6 +35,7 @@ export enum Collections {
   CERTIFICATIONS = "certifications",
   GOOGLE_CALENDAR_TOKENS = "google_calendar_tokens",
   GOOGLE_GMAIL_TOKENS = "google_gmail_tokens",
+  VIDEO_PROVIDER_TOKENS = "video_provider_tokens",
   JOB_ALERTS = "job_alerts",
   JOB_ALERT_SUBSCRIPTIONS = "job_alert_subscriptions",
   JOB_RISK_ASSESSMENTS = "job_risk_assessments",
@@ -44,4 +45,5 @@ export enum Collections {
   EMAIL_TEMPLATES = "email_templates",
   USER_DOCUMENTS = "user_documents",
   USER_BADGES = "user_badges",
+  OUTLOOK_TOKENS = "outlook_tokens",
 }

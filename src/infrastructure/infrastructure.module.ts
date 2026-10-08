@@ -16,9 +16,8 @@ import { DatabaseModule } from "./database";
 import { ResendModule } from "./resend/resend.module";
 import { QueueModule } from "./queue/queue.module";
 import { SeedModule } from "./seed/seed.module";
-import { GoogleCalendarModule } from "./google-calendar/google-calendar.module";
-import { GoogleGmailModule } from "./google-gmail/google-gmail.module";
-import { GoogleOauthModule } from "./google-oauth/google-oauth.module";
+import { GoogleModule } from "./google/google.module";
+import { MicrosoftModule } from "./microsoft/microsoft.module";
 import { FlutterwaveModule } from "./flutterwave/flutterwave.module";
 import { TurnstileModule } from "./turnstile/turnstile.module";
 
@@ -39,9 +38,8 @@ import { TurnstileModule } from "./turnstile/turnstile.module";
 
     CacheModule,
     CloudinaryModule,
-    GoogleOauthModule,
-    GoogleCalendarModule,
-    GoogleGmailModule,
+    GoogleModule,
+    MicrosoftModule,
     FlutterwaveModule,
     ResendModule,
     QueueModule,
@@ -68,9 +66,8 @@ import { TurnstileModule } from "./turnstile/turnstile.module";
     JwtModule,
     CacheModule,
     CloudinaryModule,
-    GoogleOauthModule,
-    GoogleCalendarModule,
-    GoogleGmailModule,
+    GoogleModule,
+    MicrosoftModule,
     FlutterwaveModule,
     ResendModule,
     QueueModule,

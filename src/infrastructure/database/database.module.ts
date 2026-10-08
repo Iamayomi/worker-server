@@ -41,6 +41,7 @@ import { InterviewEvent } from "./interview/interview-event.entity";
 import { InterviewParticipant } from "./interview/interview-participant.entity";
 import { GoogleCalendarToken } from "./google-calendar/google-calendar-token.entity";
 import { GoogleGmailToken } from "./google-gmail/google-gmail-token.entity";
+import { OutlookToken } from "./outlook/outlook-token.entity";
 import { Subscription } from "./billing/subscription.entity";
 import { Invoice } from "./billing/invoice.entity";
 import { WebhookReceipt } from "./billing/webhook-receipt.entity";
@@ -83,6 +84,7 @@ import { FollowRepository } from "./follows/follow.repository";
 import { InterviewRepository } from "./interview/interview.repository";
 import { GoogleCalendarTokenRepository } from "./google-calendar/google-calendar-token.repository";
 import { GoogleGmailTokenRepository } from "./google-gmail/google-gmail-token.repository";
+import { OutlookTokenRepository } from "./outlook/outlook-token.repository";
 import { SubscriptionRepository } from "./billing/subscription.repository";
 import { InvoiceRepository } from "./billing/invoice.repository";
 import { WebhookReceiptRepository } from "./billing/webhook-receipt.repository";
@@ -92,6 +94,8 @@ import { JobRiskAssessmentRepository } from "./job-risk-assessment/job-risk-asse
 import { EmailTemplateRepository } from "./email-template/email-template.repository";
 import { UserDocumentRepository } from "./user-document/user-document.repository";
 import { UserBadgeRepository } from "./user-badge/user-badge.repository";
+import { VideoProviderToken } from "./video-provider/video-provider-token.entity";
+import { VideoProviderTokenRepository } from "./video-provider/video-provider-token.repository";
 import { ReferralUtil } from "@/common/utils/referral.util";
 import { EncryptionUtil } from "@/common/utils/encryption.utils";
 
@@ -158,6 +162,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       InterviewParticipant,
       GoogleCalendarToken,
       GoogleGmailToken,
+      OutlookToken,
       Subscription,
       Invoice,
       WebhookReceipt,
@@ -167,6 +172,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
       EmailTemplate,
       UserDocument,
       UserBadge,
+      VideoProviderToken,
     ]),
   ],
   providers: [
@@ -203,6 +209,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     InterviewRepository,
     GoogleCalendarTokenRepository,
     GoogleGmailTokenRepository,
+    OutlookTokenRepository,
     SubscriptionRepository,
     InvoiceRepository,
     WebhookReceiptRepository,
@@ -212,6 +219,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     EmailTemplateRepository,
     UserDocumentRepository,
     UserBadgeRepository,
+    VideoProviderTokenRepository,
 
     ReferralUtil,
     EncryptionUtil,
@@ -254,6 +262,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     InterviewRepository,
     GoogleCalendarTokenRepository,
     GoogleGmailTokenRepository,
+    OutlookTokenRepository,
     SubscriptionRepository,
     InvoiceRepository,
     WebhookReceiptRepository,
@@ -263,6 +272,7 @@ export class DatabaseConnectionLogger implements OnModuleInit {
     EmailTemplateRepository,
     UserDocumentRepository,
     UserBadgeRepository,
+    VideoProviderTokenRepository,
 
     ReferralUtil,
     EncryptionUtil,

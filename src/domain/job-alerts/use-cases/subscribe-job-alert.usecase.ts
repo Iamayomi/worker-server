@@ -14,9 +14,7 @@ import {
  */
 @Injectable()
 export class SubscribeJobAlertUseCase {
-  private readonly logger = new StructuredLogger(
-    SubscribeJobAlertUseCase.name,
-  );
+  private readonly logger = new StructuredLogger(SubscribeJobAlertUseCase.name);
 
   constructor(
     private readonly subscriptionRepo: JobAlertSubscriptionRepository,

@@ -36,6 +36,8 @@ export * from "./interview-party.enum";
 export * from "./interview-rsvp-status.enum";
 export * from "./interview-recommendation.enum";
 export * from "./plan-type.enum";
+export * from "./feature-type.enum";
+export * from "./video-provider.enum";
 export * from "./subscription-status.enum";
 export * from "./billing.enum";
 export * from "./conversation-status.enum";

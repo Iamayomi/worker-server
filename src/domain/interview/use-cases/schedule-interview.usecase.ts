@@ -23,13 +23,14 @@ import { TalentProfileRepository } from "@/infrastructure/database/talent-profil
 import { TalentProfile } from "@/infrastructure/database/talent-profile/talent-profile.entity";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
-import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { GoogleCalendarService } from "@/infrastructure/google/google-calendar.service";
 import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
-import { PlanType } from "@/common";
+import { PlanType, FeatureType, VideoProvider } from "@/common";
 import { Interview } from "../entities/interview.entity";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
 import { NotificationCategory } from "@/common";
 import { QueueService } from "@/infrastructure/queue/queue.service";
+import { MicrosoftCalendarService } from "@/infrastructure/microsoft/microsoft-calendar.service";
 
 /**
  * ScheduleInterviewUseCase
@@ -55,6 +56,7 @@ export class ScheduleInterviewUseCase {
     private readonly viewService: InterviewViewService,
     private readonly notificationHandler: NotificationHandler,
     private readonly queueService: QueueService,
+    private readonly videoProviderService: MicrosoftCalendarService,
   ) {}
 
   async execute(
@@ -89,32 +91,72 @@ export class ScheduleInterviewUseCase {
       );
 
       let meetingLink = data.meetingLink;
-      let videoProvider: string | undefined;
+      let videoProvider: VideoProvider | undefined;
       let googleEventId: string | undefined;
+      const selectedProvider =
+        data.videoProvider ??
+        (data.createMeetLink ? VideoProvider.GOOGLE_MEET : undefined);
 
-      if (data.createMeetLink) {
-        const gateMessage = await this.planGuardService.requirePlan(
+      if (selectedProvider) {
+        const featureMap: Record<VideoProvider, FeatureType> = {
+          [VideoProvider.GOOGLE_MEET]: FeatureType.ALLOWS_GOOGLE_MEET,
+          [VideoProvider.MICROSOFT_TEAMS]: FeatureType.ALLOWS_MICROSOFT_TEAMS,
+          [VideoProvider.ZOOM]: FeatureType.ALLOWS_ZOOM,
+        };
+        const feature = featureMap[selectedProvider];
+        if (!feature) {
+          return ResponseBuilder.error(
+            `Unknown video provider: ${selectedProvider}`,
+          );
+        }
+        const gateMessage = await this.planGuardService.requireFeature(
           data.userId,
-          PlanType.PRO,
-          "Google Meet video interviews",
+          feature,
+          `${selectedProvider} video interviews`,
         );
         if (gateMessage) {
           return ResponseBuilder.error(gateMessage);
         }
         try {
-          const result = await this.createMeetEvent(
-            data,
-            job.title,
-            talentIds,
-            interviewerIds,
-          );
-          meetingLink = result.hangoutLink;
-          videoProvider = "google_meet";
-          googleEventId = result.eventId;
+          if (selectedProvider === VideoProvider.GOOGLE_MEET) {
+            const result = await this.createMeetEvent(
+              data,
+              job.title,
+              talentIds,
+              interviewerIds,
+            );
+            meetingLink = result.hangoutLink;
+            googleEventId = result.eventId;
+          } else {
+            const attendees = await this.resolveAttendees(
+              talentIds,
+              interviewerIds,
+            );
+            const result = await this.videoProviderService.createEvent(
+              selectedProvider,
+              {
+                userId: data.userId,
+                summary: `${job.title} - Interview`,
+                description: data.note,
+                startTime: data.scheduledAt,
+                endTime: new Date(
+                  data.scheduledAt.getTime() + data.durationMinutes * 60000,
+                ),
+                timezone: data.timezone,
+                attendees,
+              },
+            );
+            meetingLink = result.meetingLink;
+            googleEventId = result.eventId;
+          }
+          videoProvider = selectedProvider;
         } catch (error) {
-          this.logger.error("Meet link generation failed", error);
+          this.logger.error(
+            `${selectedProvider} meeting generation failed`,
+            error,
+          );
           return ResponseBuilder.error(
-            "Could not create a Google Meet link. Connect your Google Calendar in Settings and try again.",
+            `Could not create a ${selectedProvider} meeting. Connect that provider in Settings and try again.`,
           );
         }
       }

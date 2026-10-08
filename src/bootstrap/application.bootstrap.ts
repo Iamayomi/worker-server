@@ -68,9 +68,7 @@ export class ApplicationBootstrap
         await this.seedService.seed();
       }
 
-      this.logger.log(
-        "Wokka Server API initialization completed successfully",
-      );
+      this.logger.log("Wokka Server API initialization completed successfully");
     } catch (error) {
       this.logger.error("Wokka Server API initialization failed:", error);
       const message =

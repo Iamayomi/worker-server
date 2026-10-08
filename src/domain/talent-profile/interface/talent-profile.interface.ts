@@ -1,4 +1,9 @@
-import { EmploymentType, WorkPreference, ProfileVisibility, BadgeTier } from "@/common";
+import {
+  EmploymentType,
+  WorkPreference,
+  ProfileVisibility,
+  BadgeTier,
+} from "@/common";
 
 export interface TalentProfileProps {
   id?: string;

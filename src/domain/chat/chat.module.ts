@@ -16,7 +16,12 @@ import { GetUnreadCountUseCase } from "./use-cases/get-unread-count.usecase";
 import { SearchPeopleUseCase } from "./use-cases/search-people.usecase";
 
 @Module({
-  imports: [InfrastructureModule, SubscriptionModule, ChatGatewayModule, SafetyModule],
+  imports: [
+    InfrastructureModule,
+    SubscriptionModule,
+    ChatGatewayModule,
+    SafetyModule,
+  ],
   providers: [
     ChatPolicy,
     CreateConversationUseCase,

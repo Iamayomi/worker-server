@@ -18,6 +18,8 @@ import { TrialDowngradeProcessor } from "./processors/trial-downgrade.processor"
 import { TrialDowngradeScheduler } from "./schedulers/trial-downgrade.scheduler";
 import { OtpCleanupScheduler } from "./schedulers/otp-cleanup.scheduler";
 import { OtpCleanupProcessor } from "./processors/otp-cleanup.processor";
+import { JobFetcherProcessor } from "./processors/job-fetcher.processor";
+import { JobFetcherScheduler } from "./schedulers/job-fetcher.scheduler";
 
 @Module({
   imports: [
@@ -85,6 +87,13 @@ import { OtpCleanupProcessor } from "./processors/otp-cleanup.processor";
       },
     }),
     BullModule.registerQueue({ name: QueueName.SUBSCRIPTION_REMINDERS }),
+    BullModule.registerQueue({
+      name: QueueName.JOB_FETCHER,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+      },
+    }),
     CloudinaryModule,
     SecurityModule,
     EventsModule,
@@ -102,6 +111,8 @@ import { OtpCleanupProcessor } from "./processors/otp-cleanup.processor";
     TrialDowngradeScheduler,
     OtpCleanupProcessor,
     OtpCleanupScheduler,
+    JobFetcherProcessor,
+    JobFetcherScheduler,
   ],
   exports: [QueueService],
 })

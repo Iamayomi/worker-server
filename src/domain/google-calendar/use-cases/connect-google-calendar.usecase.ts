@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { GoogleCalendarService } from "@/infrastructure/google/google-calendar.service";
 import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
-import { PlanType } from "@/common";
+import { PlanType, FeatureType } from "@/common";
 import {
   ResponseBuilder,
   createPaymentRequiredError,
@@ -20,9 +20,9 @@ export class ConnectGoogleCalendarUseCase {
     userId: string,
   ): Promise<IApiResponse<GoogleCalendarAuthUrlData>> {
     try {
-      const gateMessage = await this.planGuardService.requirePlan(
+      const gateMessage = await this.planGuardService.requireFeature(
         userId,
-        PlanType.PRO,
+        FeatureType.ALLOWS_GOOGLE_CALENDAR,
         "Google Calendar sync",
       );
       if (gateMessage) {

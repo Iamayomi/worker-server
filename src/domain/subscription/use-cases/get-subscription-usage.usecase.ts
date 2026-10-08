@@ -17,9 +17,7 @@ export class GetSubscriptionUsageUseCase {
     private readonly userRepo: UserRepository,
   ) {}
 
-  async execute(
-    userId: string,
-  ): Promise<IApiResponse<SubscriptionUsageData>> {
+  async execute(userId: string): Promise<IApiResponse<SubscriptionUsageData>> {
     try {
       const entitlement = await this.planGuard.getEntitlement(userId);
       const limits = entitlement.limits;

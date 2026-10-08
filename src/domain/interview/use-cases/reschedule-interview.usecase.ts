@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { InterviewStatus, InterviewEventType, InterviewParty } from "@/common";
+import {
+  InterviewStatus,
+  InterviewEventType,
+  InterviewParty,
+  VideoProvider,
+} from "@/common";
 import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
@@ -8,7 +13,8 @@ import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
 import { NotificationCategory } from "@/common";
 import { QueueService } from "@/infrastructure/queue/queue.service";
-import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { GoogleCalendarService } from "@/infrastructure/google/google-calendar.service";
+import { MicrosoftCalendarService } from "@/infrastructure/microsoft/microsoft-calendar.service";
 import { InterviewViewService } from "../policies/interview.policy";
 import {
   ResponseBuilder,
@@ -41,6 +47,7 @@ export class RescheduleInterviewUseCase {
     private readonly queueService: QueueService,
     private readonly viewService: InterviewViewService,
     private readonly googleCalendarService: GoogleCalendarService,
+    private readonly videoProviderService: MicrosoftCalendarService,
   ) {}
 
   async execute(
@@ -73,9 +80,9 @@ export class RescheduleInterviewUseCase {
         reschedule_requested_at: undefined,
       });
 
-      const syncGoogleEvent = interview.google_event_id
-        ? this.googleCalendarService
-            .updateEvent({
+      const syncProviderEvent = interview.google_event_id
+        ? interview.video_provider === VideoProvider.GOOGLE_MEET
+          ? this.googleCalendarService.updateEvent({
               userId: data.userId,
               eventId: interview.google_event_id,
               startTime: data.scheduledAt,
@@ -85,13 +92,21 @@ export class RescheduleInterviewUseCase {
               ),
               timezone: data.timezone ?? interview.timezone,
             })
-            .catch(error => {
-              this.logger.error("Failed to move Google Calendar event", error, {
-                interviewId: interview.id,
-                eventId: interview.google_event_id,
-              });
-            })
+          : this.videoProviderService.updateEvent(
+              interview.video_provider as VideoProvider,
+              data.userId,
+              interview.google_event_id,
+              data.scheduledAt,
+              interview.duration_minutes,
+            )
         : Promise.resolve();
+      const safeProviderSync = syncProviderEvent.catch(error => {
+        this.logger.error("Failed to move interview provider event", error, {
+          interviewId: interview.id,
+          eventId: interview.google_event_id,
+          provider: interview.video_provider,
+        });
+      });
 
       const [saved] = await Promise.all([
         this.interviewRepo.save(updated),
@@ -104,7 +119,7 @@ export class RescheduleInterviewUseCase {
           actorRole: "client",
           note: data.note,
         }),
-        syncGoogleEvent,
+        safeProviderSync,
       ]);
 
       const [events, participants] = await Promise.all([

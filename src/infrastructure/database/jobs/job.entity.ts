@@ -19,15 +19,18 @@ import { ClientProfile } from "../client-profile/client-profile.entity";
 @Index(["created_at"])
 @Index(["is_boosted"])
 export class Job extends BaseEntity {
-  @Column({ type: "uuid" })
-  client_profile_id: string;
+  @Column({ type: "uuid", nullable: true })
+  client_profile_id?: string;
 
   @ManyToOne(() => ClientProfile, { onDelete: "CASCADE" })
   @JoinColumn({ name: "client_profile_id" })
-  clientProfile: ClientProfile;
+  clientProfile?: ClientProfile;
 
   @Column({ type: "varchar", length: 255 })
   title: string;
+
+  @Column({ type: "varchar", length: 255, nullable: true })
+  company_name?: string;
 
   @Column({ type: "text" })
   description: string;
@@ -89,4 +92,13 @@ export class Job extends BaseEntity {
 
   @Column({ name: "boosted_until", type: "timestamptz", nullable: true })
   boosted_until: Date | null;
+
+  @Column({ type: "varchar", length: 50, nullable: true })
+  source?: string;
+
+  @Column({ type: "varchar", length: 255, nullable: true })
+  external_id?: string;
+
+  @Column({ type: "varchar", length: 1000, nullable: true })
+  source_url?: string;
 }

@@ -1,9 +1,10 @@
 import {
   InterviewStatus,
   InterviewType,
-  InterviewEventType,
   InterviewParty,
   InterviewRsvpStatus,
+  InterviewEventType,
+  VideoProvider,
   InterviewRecommendation,
 } from "@/common";
 import type { CalendarLinkResult } from "@/common";
@@ -174,6 +175,7 @@ export interface ScheduleInterviewInput {
   candidateIds?: string[];
   interviewerIds?: string[];
   createMeetLink?: boolean;
+  videoProvider?: VideoProvider;
 }
 
 export interface AddInterviewParticipantsInput {

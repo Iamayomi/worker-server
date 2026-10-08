@@ -702,6 +702,91 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Login with Google
       tags: *ref_1
+  /api/v1/auth/microsoft:
+    post:
+      description: |2-
+
+            **Microsoft OAuth Flow**
+
+            Authenticates an existing user via Microsoft OAuth.
+
+            **Process:**
+            1. Frontend authenticates user with Microsoft and gets ID token
+            2. Frontend sends Microsoft ID token to this endpoint
+            3. Backend validates the token and finds the user
+            4. Returns JWT tokens
+
+            **Only for existing accounts:**
+            - Users must register via email/password flow first
+            - Accounts missing the Microsoft-authenticated email return an error
+
+            **Error Handling:**
+            - `400`: Validation errors
+            - `500`: Internal server error
+            
+      operationId: AuthController_microsoftAuth
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MicrosoftAuthDto'
+      responses:
+        '200':
+          description: Microsoft authentication successful
+        '400':
+          description: Invalid Microsoft token or no account found
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Login with Microsoft
+      tags: *ref_1
   /api/v1/auth/complete/talent-profile:
     post:
       description: |2-
@@ -1106,7 +1191,7 @@ paths:
             - Previous OTPs are invalidated when new one is generated
 
             **Development/Staging:**
-            - OTP is always `123456` for easy testing
+            - OTP_FIXED_CODE may optionally set a fixed six-digit code for local development
             - OTP is included in response for debugging
 
             **Production:**
@@ -16016,6 +16101,564 @@ paths:
         - bearer: []
       summary: Disconnect Google Calendar
       tags: *ref_34
+  /api/v1/microsoft-calendar/status:
+    get:
+      operationId: MicrosoftCalendarController_status
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Microsoft Calendar connection status
+      tags: &ref_35
+        - Microsoft Calendar
+  /api/v1/microsoft-calendar/auth-url:
+    get:
+      operationId: MicrosoftCalendarController_authUrl
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Microsoft Calendar OAuth authorization URL
+      tags: *ref_35
+  /api/v1/microsoft-calendar/callback:
+    get:
+      operationId: MicrosoftCalendarController_callback
+      parameters:
+        - name: code
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: state
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Microsoft Calendar OAuth callback (redirect)
+      tags: *ref_35
+  /api/v1/microsoft-calendar/disconnect:
+    post:
+      operationId: MicrosoftCalendarController_disconnect
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Disconnect Microsoft Calendar
+      tags: *ref_35
+  /api/v1/interview-providers/{provider}/status:
+    get:
+      operationId: InterviewProvidersController_status
+      parameters:
+        - name: provider
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get interview provider connection status
+      tags: &ref_36
+        - Interview providers
+  /api/v1/interview-providers/{provider}/auth-url:
+    get:
+      operationId: InterviewProvidersController_authUrl
+      parameters:
+        - name: provider
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get interview provider OAuth URL
+      tags: *ref_36
+  /api/v1/interview-providers/{provider}/callback:
+    get:
+      operationId: InterviewProvidersController_callback
+      parameters:
+        - name: provider
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: code
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: state
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Interview provider OAuth callback
+      tags: *ref_36
+  /api/v1/interview-providers/{provider}/disconnect:
+    post:
+      operationId: InterviewProvidersController_disconnect
+      parameters:
+        - name: provider
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Disconnect interview provider
+      tags: *ref_36
   /api/v1/google-gmail/status:
     get:
       operationId: GmailController_status
@@ -16080,7 +16723,7 @@ paths:
       security:
         - bearer: []
       summary: Get Gmail connection status
-      tags: &ref_35
+      tags: &ref_37
         - Gmail
   /api/v1/google-gmail/auth-url:
     get:
@@ -16146,7 +16789,7 @@ paths:
       security:
         - bearer: []
       summary: Get Gmail OAuth authorization URL
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/callback:
     get:
       operationId: GmailController_callback
@@ -16219,7 +16862,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Gmail OAuth callback (redirect)
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/disconnect:
     post:
       operationId: GmailController_disconnect
@@ -16284,7 +16927,7 @@ paths:
       security:
         - bearer: []
       summary: Disconnect Gmail
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/messages:
     get:
       operationId: GmailController_listMessages
@@ -16384,7 +17027,7 @@ paths:
       security:
         - bearer: []
       summary: List Gmail messages
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/messages/{id}:
     get:
       operationId: GmailController_getMessage
@@ -16454,7 +17097,7 @@ paths:
       security:
         - bearer: []
       summary: Get a single Gmail message
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/labels:
     get:
       operationId: GmailController_listLabels
@@ -16519,7 +17162,7 @@ paths:
       security:
         - bearer: []
       summary: List Gmail labels
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/threads/{id}:
     get:
       operationId: GmailController_getThread
@@ -16589,7 +17232,7 @@ paths:
       security:
         - bearer: []
       summary: Get a Gmail thread with all its messages
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/messages/send:
     post:
       operationId: GmailController_sendMessage
@@ -16660,7 +17303,7 @@ paths:
       security:
         - bearer: []
       summary: Send a Gmail message or reply
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/messages/{id}/modify:
     post:
       operationId: GmailController_modifyMessage
@@ -16736,7 +17379,7 @@ paths:
       security:
         - bearer: []
       summary: Modify a Gmail message labels (archive, star, read, trash)
-      tags: *ref_35
+      tags: *ref_37
   /api/v1/google-gmail/messages/{id}/attachments/{attachmentId}:
     get:
       operationId: GmailController_getAttachment
@@ -16811,7 +17454,692 @@ paths:
       security:
         - bearer: []
       summary: Download a Gmail attachment
-      tags: *ref_35
+      tags: *ref_37
+  /api/v1/outlook/status:
+    get:
+      operationId: OutlookController_status
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Outlook connection status
+      tags: &ref_38
+        - Outlook
+  /api/v1/outlook/auth-url:
+    get:
+      operationId: OutlookController_authUrl
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get Outlook OAuth authorization URL
+      tags: *ref_38
+  /api/v1/outlook/callback:
+    get:
+      operationId: OutlookController_callback
+      parameters:
+        - name: code
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: state
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Outlook OAuth callback (redirect)
+      tags: *ref_38
+  /api/v1/outlook/disconnect:
+    post:
+      operationId: OutlookController_disconnect
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Disconnect Outlook
+      tags: *ref_38
+  /api/v1/outlook/messages:
+    get:
+      operationId: OutlookController_listMessages
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List Outlook messages
+      tags: *ref_38
+  /api/v1/outlook/messages/{id}:
+    get:
+      operationId: OutlookController_getMessage
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get a single Outlook message
+      tags: *ref_38
+  /api/v1/outlook/folders:
+    get:
+      operationId: OutlookController_listFolders
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: List Outlook folders
+      tags: *ref_38
+  /api/v1/outlook/threads/{id}:
+    get:
+      operationId: OutlookController_getThread
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Get an Outlook thread with all its messages
+      tags: *ref_38
+  /api/v1/outlook/messages/send:
+    post:
+      operationId: OutlookController_sendMessage
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendOutlookMessageDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Send an Outlook message or reply
+      tags: *ref_38
+  /api/v1/outlook/messages/{id}/attachments/{attachmentId}:
+    get:
+      operationId: OutlookController_getAttachment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: attachmentId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearer: []
+      summary: Download an Outlook attachment
+      tags: *ref_38
   /api/v1/billing/plans:
     get:
       operationId: BillingController_listPlans
@@ -16874,7 +18202,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: List available plans with limits and prices
-      tags: &ref_36
+      tags: &ref_39
         - Billing
   /api/v1/billing:
     get:
@@ -16940,7 +18268,7 @@ paths:
       security:
         - bearer: []
       summary: Get current user subscription + plan limits
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/billing/checkout:
     post:
       operationId: BillingController_initCheckout
@@ -17011,7 +18339,7 @@ paths:
       security:
         - bearer: []
       summary: Initialize a Flutterwave plan checkout
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/billing/verify:
     get:
       operationId: BillingController_verifyCheckout
@@ -17076,7 +18404,7 @@ paths:
       security:
         - bearer: []
       summary: Verify a checkout tx_ref after Flutterwave redirect
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/billing/cancel:
     post:
       operationId: BillingController_cancel
@@ -17141,7 +18469,7 @@ paths:
       security:
         - bearer: []
       summary: Cancel subscription at end of period
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/billing/resume:
     post:
       operationId: BillingController_resume
@@ -17206,7 +18534,7 @@ paths:
       security:
         - bearer: []
       summary: Resume a subscription pending cancellation
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/billing/invoices:
     get:
       operationId: BillingController_listInvoices
@@ -17271,7 +18599,7 @@ paths:
       security:
         - bearer: []
       summary: List user subscription invoices
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/billing/usage:
     get:
       operationId: BillingController_getUsage
@@ -17336,7 +18664,7 @@ paths:
       security:
         - bearer: []
       summary: Get current usage against plan quotas
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/billing/webhook:
     post:
       operationId: BillingController_webhook
@@ -17404,7 +18732,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Flutterwave payment webhook
-      tags: *ref_36
+      tags: *ref_39
   /api/v1/admin/billing/summary:
     get:
       description: >-
@@ -17469,10 +18797,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_37
+      security: &ref_40
         - bearer: []
       summary: Billing & revenue summary (admin only)
-      tags: &ref_38
+      tags: &ref_41
         - Admin Billing
   /api/v1/admin/billing/subscriptions:
     get:
@@ -17538,9 +18866,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_40
       summary: List subscriptions (admin only)
-      tags: *ref_38
+      tags: *ref_41
     post:
       description: >-
         Creates a subscription for the given user (email or id) on the canonical
@@ -17610,9 +18938,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_40
       summary: Create a subscription for a user (admin only)
-      tags: *ref_38
+      tags: *ref_41
   /api/v1/admin/billing/invoices:
     get:
       description: >-
@@ -17677,9 +19005,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_40
       summary: List invoices (admin only)
-      tags: *ref_38
+      tags: *ref_41
   /api/v1/admin/billing/subscriptions/{id}/cancel:
     post:
       description: >-
@@ -17744,9 +19072,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_40
       summary: Cancel a subscription (admin only)
-      tags: *ref_38
+      tags: *ref_41
   /api/v1/admin/billing/subscriptions/{id}/resume:
     post:
       description: >-
@@ -17811,9 +19139,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_40
       summary: Resume a subscription (admin only)
-      tags: *ref_38
+      tags: *ref_41
   /api/v1/admin/billing/subscriptions/{id}:
     patch:
       description: >-
@@ -17884,9 +19212,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_40
       summary: Update a subscription (admin only)
-      tags: *ref_38
+      tags: *ref_41
   /api/v1/admin/billing/subscriptions/{id}/plan:
     patch:
       description: >-
@@ -17957,9 +19285,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_37
+      security: *ref_40
       summary: Change a subscription plan (admin only)
-      tags: *ref_38
+      tags: *ref_41
   /api/v1/job-alerts/subscribe:
     post:
       description: >-
@@ -18026,10 +19354,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_39
+      security: &ref_42
         - bearer: []
       summary: Subscribe to job alerts
-      tags: &ref_40
+      tags: &ref_43
         - Job Alerts
   /api/v1/job-alerts/unsubscribe:
     get:
@@ -18101,9 +19429,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_39
+      security: *ref_42
       summary: Unsubscribe from job alerts
-      tags: *ref_40
+      tags: *ref_43
   /api/v1/job-alerts:
     get:
       description: Returns the authenticated user's job alerts (newest first).
@@ -18166,9 +19494,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_39
+      security: *ref_42
       summary: List job alerts
-      tags: *ref_40
+      tags: *ref_43
     post:
       description: >-
         Creates a job alert that notifies the user when a matching job is
@@ -18234,9 +19562,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_39
+      security: *ref_42
       summary: Create a job alert
-      tags: *ref_40
+      tags: *ref_43
   /api/v1/job-alerts/{id}:
     patch:
       description: Partially updates a job alert owned by the authenticated user.
@@ -18308,9 +19636,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_39
+      security: *ref_42
       summary: Update a job alert
-      tags: *ref_40
+      tags: *ref_43
     delete:
       description: Deletes a job alert owned by the authenticated user.
       operationId: JobAlertsController_delete
@@ -18375,9 +19703,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_39
+      security: *ref_42
       summary: Delete a job alert
-      tags: *ref_40
+      tags: *ref_43
   /api/v1/admin/jobs/flagged:
     get:
       operationId: JobRiskController_listFlagged
@@ -18456,10 +19784,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_41
+      security: &ref_44
         - bearer: []
       summary: List flagged jobs
-      tags: &ref_42
+      tags: &ref_45
         - Job Risk
   /api/v1/admin/jobs/risk-stats:
     get:
@@ -18522,9 +19850,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_41
+      security: *ref_44
       summary: Get risk assessment statistics
-      tags: *ref_42
+      tags: *ref_45
   /api/v1/admin/jobs/{jobId}/risk:
     get:
       operationId: JobRiskController_getRisk
@@ -18589,9 +19917,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_41
+      security: *ref_44
       summary: Get risk assessment for a job
-      tags: *ref_42
+      tags: *ref_45
     patch:
       operationId: JobRiskController_reviewRisk
       parameters:
@@ -18661,9 +19989,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_41
+      security: *ref_44
       summary: Review a job risk assessment
-      tags: *ref_42
+      tags: *ref_45
   /api/v1/admin/jobs/{jobId}/risk/recheck:
     post:
       operationId: JobRiskController_recheckRisk
@@ -18728,9 +20056,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_41
+      security: *ref_44
       summary: Re-run risk engine on a job
-      tags: *ref_42
+      tags: *ref_45
   /api/v1/email-templates:
     get:
       operationId: EmailTemplateController_listTemplates
@@ -18818,10 +20146,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: &ref_43
+      security: &ref_46
         - bearer: []
       summary: List all email templates
-      tags: &ref_44
+      tags: &ref_47
         - Email Templates
     post:
       operationId: EmailTemplateController_createTemplate
@@ -18889,9 +20217,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_43
+      security: *ref_46
       summary: Create a new email template
-      tags: *ref_44
+      tags: *ref_47
   /api/v1/email-templates/{id}:
     get:
       operationId: EmailTemplateController_getTemplate
@@ -18958,9 +20286,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_43
+      security: *ref_46
       summary: Get a single email template
-      tags: *ref_44
+      tags: *ref_47
     patch:
       operationId: EmailTemplateController_updateTemplate
       parameters:
@@ -19032,9 +20360,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_43
+      security: *ref_46
       summary: Update an email template
-      tags: *ref_44
+      tags: *ref_47
     delete:
       operationId: EmailTemplateController_deleteTemplate
       parameters:
@@ -19100,9 +20428,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_43
+      security: *ref_46
       summary: Delete an email template
-      tags: *ref_44
+      tags: *ref_47
   /api/v1/email-templates/preview:
     post:
       operationId: EmailTemplateController_previewTemplate
@@ -19170,9 +20498,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_43
+      security: *ref_46
       summary: Preview an email template with sample data
-      tags: *ref_44
+      tags: *ref_47
   /api/v1/email-templates/test-send:
     post:
       operationId: EmailTemplateController_sendTestEmail
@@ -19240,9 +20568,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-      security: *ref_43
+      security: *ref_46
       summary: Send a test email using a template
-      tags: *ref_44
+      tags: *ref_47
   /api/v1/verification:
     get:
       operationId: DocumentVerificationController_mine
@@ -19309,7 +20637,7 @@ paths:
       summary: >-
         Get my document-verification state + badge eligibility (tier, price,
         purchase possible)
-      tags: &ref_45
+      tags: &ref_48
         - Verification
     post:
       operationId: DocumentVerificationController_submit
@@ -19380,7 +20708,7 @@ paths:
       security:
         - bearer: []
       summary: Submit documents for verification (the free gate before badge purchase)
-      tags: *ref_45
+      tags: *ref_48
   /api/v1/verification/upload:
     post:
       operationId: DocumentVerificationController_uploadDocument
@@ -19458,7 +20786,7 @@ paths:
       security:
         - bearer: []
       summary: Upload a verification document and get back a URL for the submit step
-      tags: *ref_45
+      tags: *ref_48
   /api/v1/admin/verifications:
     get:
       operationId: AdminDocumentVerificationController_list
@@ -19523,7 +20851,7 @@ paths:
       security:
         - bearer: []
       summary: List verification queue with per-status counts
-      tags: &ref_46
+      tags: &ref_49
         - Admin Verification
   /api/v1/admin/verifications/{id}/review:
     post:
@@ -19602,7 +20930,7 @@ paths:
       summary: >-
         Approve or reject a document verification. Rejecting revokes any active
         badge.
-      tags: *ref_46
+      tags: *ref_49
   /api/v1/verification/badge/checkout:
     post:
       operationId: UserBadgeController_checkout
@@ -19669,7 +20997,7 @@ paths:
       summary: >-
         Initialize a one-time Flutterwave checkout for the Verified badge
         (verified documents required)
-      tags: &ref_47
+      tags: &ref_50
         - Badge
   /api/v1/verification/badge/verify:
     get:
@@ -19735,7 +21063,7 @@ paths:
       security:
         - bearer: []
       summary: Verify a badge checkout tx_ref after the Flutterwave redirect
-      tags: *ref_47
+      tags: *ref_50
   /api/v1/verification/public/{userId}:
     get:
       operationId: UserBadgeController_publicBadge
@@ -19803,7 +21131,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       summary: Public read of an active Verified badge for profile pages
-      tags: *ref_47
+      tags: *ref_50
 info:
   title: Wokka Server API
   description: |-
@@ -20058,7 +21386,7 @@ components:
           type: number
           example: 5
         skills:
-          example: &ref_48
+          example: &ref_51
             - TypeScript
             - Node.js
             - React
@@ -20076,7 +21404,7 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: &ref_49
+          enum: &ref_52
             - full-time
             - part-time
             - contract
@@ -20087,7 +21415,7 @@ components:
         workPreference:
           type: string
           example: remote
-          enum: &ref_50
+          enum: &ref_53
             - remote
             - on-site
             - hybrid
@@ -20236,6 +21564,15 @@ components:
           example: eyJhbGciOiJSUzI1NiIs...
       required:
         - id_token
+    MicrosoftAuthDto:
+      type: object
+      properties:
+        id_token:
+          type: string
+          description: Microsoft ID token obtained from Microsoft Sign-In client-side flow
+          example: eyJhbGciOiJSUzI1NiIs...
+      required:
+        - id_token
     CompleteTalentRegistrationDto:
       type: object
       properties:
@@ -20247,7 +21584,7 @@ components:
           type: number
           example: 5
         skills:
-          example: *ref_48
+          example: *ref_51
           type: array
           items:
             type: string
@@ -20262,12 +21599,12 @@ components:
         employmentType:
           type: string
           example: full-time
-          enum: *ref_49
+          enum: *ref_52
           maxLength: 50
         workPreference:
           type: string
           example: remote
-          enum: *ref_50
+          enum: *ref_53
           maxLength: 50
         resumeUrl:
           type: string
@@ -22064,6 +23401,12 @@ components:
           description: >-
             Create a Google Meet link automatically (video_call only). Requires
             the client's Google Calendar to be connected.
+        videoProvider:
+          type: string
+          enum:
+            - google_meet
+            - microsoft_teams
+            - zoom
       required:
         - applicationId
         - type
@@ -22224,6 +23567,9 @@ components:
           type: array
           items:
             type: string
+    SendOutlookMessageDto:
+      type: object
+      properties: {}
     InitCheckoutDto:
       type: object
       properties: {}
@@ -22275,10 +23621,10 @@ components:
           maxLength: 10
         skills:
           description: Skills the job should match (any overlap counts)
-          example: &ref_51
+          example: &ref_54
             - Node.js
             - PostgreSQL
-          default: &ref_52 []
+          default: &ref_55 []
           type: array
           items:
             type: string
@@ -22316,8 +23662,8 @@ components:
           maxLength: 10
         skills:
           description: Skills the job should match (any overlap counts)
-          example: *ref_51
-          default: *ref_52
+          example: *ref_54
+          default: *ref_55
           type: array
           items:
             type: string

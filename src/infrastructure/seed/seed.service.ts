@@ -63,7 +63,6 @@ import {
 import { RolesUtil } from "../../common/utils/roles.util";
 
 import {
-  superAdminSeed,
   demoClients,
   demoTalents,
   demoApplications,
@@ -124,9 +123,8 @@ async function mapWithConcurrency<T, R>(
     await next();
   }
 
-  const runners = Array.from(
-    { length: Math.min(limit, items.length) },
-    () => next(),
+  const runners = Array.from({ length: Math.min(limit, items.length) }, () =>
+    next(),
   );
   await Promise.all(runners);
   return results;
@@ -187,45 +185,21 @@ export class SeedService {
   ) {}
 
   async seed(): Promise<void> {
+    if (process.env.NODE_ENV === "production") {
+      this.logger.warn("Seed skipped — seeding is disabled in production");
+      return;
+    }
+
     const passwordHash = await hash(DEFAULT_PASSWORD, 12);
 
     this.logger.log("Starting database seed...");
 
-    await this.seedSuperAdmin();
     await this.seedDemoData(passwordHash);
     await this.seedBulkData(passwordHash);
     await this.seedEmailTemplates();
     await this.seedEnrichment(passwordHash);
 
     this.logger.log("Seed complete");
-  }
-
-  private async seedSuperAdmin(): Promise<void> {
-    const email =
-      this.configService.get<string>("SUPER_ADMIN_EMAIL") ||
-      superAdminSeed.email;
-
-    if (await this.userRepo.existsByEmail(email)) {
-      this.logger.verbose(`Super admin already exists: ${email}`);
-      return;
-    }
-
-    const superAdminPasswordHash = await hash(
-      this.configService.get<string>("SUPER_ADMIN_PASSWORD") ||
-        DEFAULT_PASSWORD,
-      12,
-    );
-
-    await this.userRepo.create({
-      email,
-      password_hash: superAdminPasswordHash,
-      account_type: AccountType.ADMIN,
-      roles: this.rolesUtil.buildDefaultRoles([UserRole.SUPER_ADMIN]),
-      email_verified: true,
-      status: UserStatus.ACTIVE,
-    });
-
-    this.logger.log(`Super admin created: ${email}`);
   }
 
   private async seedDemoData(passwordHash: string): Promise<void> {
@@ -269,30 +243,27 @@ export class SeedService {
     });
 
     let applicationsSeeded = 0;
-    await mapWithConcurrency(
-      demoApplications,
-      async application => {
-        const talentProfileId = talentProfileIds[application.talentEmail];
-        const jobId =
-          jobIds[`${application.companyEmail}::${application.jobTitle}`];
-        if (!talentProfileId || !jobId) {
-          this.logger.warn(
-            `Skipping application for missing talent/job: ${application.talentEmail} -> ${application.jobTitle}`,
-          );
-          return;
-        }
-
-        const created = await this.seedApplication(
-          application,
-          jobId,
-          talentProfileId,
-          talentUserIds[application.talentEmail],
-          clientUserIds[application.companyEmail],
-          talentNames[application.talentEmail],
+    await mapWithConcurrency(demoApplications, async application => {
+      const talentProfileId = talentProfileIds[application.talentEmail];
+      const jobId =
+        jobIds[`${application.companyEmail}::${application.jobTitle}`];
+      if (!talentProfileId || !jobId) {
+        this.logger.warn(
+          `Skipping application for missing talent/job: ${application.talentEmail} -> ${application.jobTitle}`,
         );
-        if (created) applicationsSeeded += 1;
-      },
-    );
+        return;
+      }
+
+      const created = await this.seedApplication(
+        application,
+        jobId,
+        talentProfileId,
+        talentUserIds[application.talentEmail],
+        clientUserIds[application.companyEmail],
+        talentNames[application.talentEmail],
+      );
+      if (created) applicationsSeeded += 1;
+    });
 
     this.logger.log(
       `Demo data seeded: ${demoClients.length} clients, ${demoTalents.length} talents, ${Object.keys(jobIds).length} jobs, ${applicationsSeeded} applications`,
@@ -378,30 +349,27 @@ export class SeedService {
     });
 
     let applicationsSeeded = 0;
-    await mapWithConcurrency(
-      bulkApplications,
-      async application => {
-        const talentProfileId = talentProfileIds[application.talentEmail];
-        const jobId =
-          jobIds[`${application.companyEmail}::${application.jobTitle}`];
-        if (!talentProfileId || !jobId) {
-          this.logger.warn(
-            `Skipping bulk application for missing talent/job: ${application.talentEmail} -> ${application.jobTitle}`,
-          );
-          return;
-        }
-
-        const created = await this.seedApplication(
-          application,
-          jobId,
-          talentProfileId,
-          talentUserIds[application.talentEmail],
-          clientUserIds[application.companyEmail],
-          talentNames[application.talentEmail],
+    await mapWithConcurrency(bulkApplications, async application => {
+      const talentProfileId = talentProfileIds[application.talentEmail];
+      const jobId =
+        jobIds[`${application.companyEmail}::${application.jobTitle}`];
+      if (!talentProfileId || !jobId) {
+        this.logger.warn(
+          `Skipping bulk application for missing talent/job: ${application.talentEmail} -> ${application.jobTitle}`,
         );
-        if (created) applicationsSeeded += 1;
-      },
-    );
+        return;
+      }
+
+      const created = await this.seedApplication(
+        application,
+        jobId,
+        talentProfileId,
+        talentUserIds[application.talentEmail],
+        clientUserIds[application.companyEmail],
+        talentNames[application.talentEmail],
+      );
+      if (created) applicationsSeeded += 1;
+    });
 
     this.logger.log(
       `Bulk data seeded: ${bulkClients.length} clients, ${bulkTalents.length} talents, ${Object.keys(jobIds).length} jobs, ${applicationsSeeded} applications`,
@@ -752,8 +720,7 @@ export class SeedService {
     };
 
     const resolveUserId = (email: string): string => {
-      const id =
-        clientUserIds[email] ?? talentUserIds[email] ?? adminUser?.id;
+      const id = clientUserIds[email] ?? talentUserIds[email] ?? adminUser?.id;
       if (!id) throw new Error(`Seed enrichment: unknown user email ${email}`);
       return id;
     };
@@ -792,7 +759,11 @@ export class SeedService {
       conversationMessageIds,
     );
     await this.seedFollows(followSeeds, resolveUserId);
-    await this.seedSavedJobs(savedJobSeeds, resolveTalentProfileId, resolveJobId);
+    await this.seedSavedJobs(
+      savedJobSeeds,
+      resolveTalentProfileId,
+      resolveJobId,
+    );
     await this.seedProfessionalProfiles(
       talentProfileIds,
       resolveTalentProfileId,
@@ -809,10 +780,18 @@ export class SeedService {
     await this.seedAuditLogs(resolveUserId, adminUser);
     await this.seedAccountLinks(resolveUserId);
     await this.seedFraudSignals(resolveUserId, adminUser);
-    await this.seedAnalyticsEvents(resolveUserId, resolveTalentProfileId, resolveJobId);
+    await this.seedAnalyticsEvents(
+      resolveUserId,
+      resolveTalentProfileId,
+      resolveJobId,
+    );
     await this.seedHireRatings(resolveApplicationId, resolveTalentProfileId);
     await this.seedSafety(resolveUserId);
-    await this.seedContentReports(resolveUserId, adminUser, conversationMessageIds);
+    await this.seedContentReports(
+      resolveUserId,
+      adminUser,
+      conversationMessageIds,
+    );
     await this.seedBadgesAndDocuments(resolveUserId);
 
     this.logger.log("Enrichment data seeded");
@@ -854,23 +833,29 @@ export class SeedService {
       }
 
       const participantData = [
-        { conversation_id: conversation.id, user_id: clientUserId, last_read_at: new Date() },
-        { conversation_id: conversation.id, user_id: talentUserId, last_read_at: null },
+        {
+          conversation_id: conversation.id,
+          user_id: clientUserId,
+          last_read_at: new Date(),
+        },
+        {
+          conversation_id: conversation.id,
+          user_id: talentUserId,
+          last_read_at: null,
+        },
       ];
       for (const participant of participantData) {
-        const existing =
-          await this.conversationParticipantRepo.findOne({
-            conversation_id: conversation.id,
-            user_id: participant.user_id,
-          });
+        const existing = await this.conversationParticipantRepo.findOne({
+          conversation_id: conversation.id,
+          user_id: participant.user_id,
+        });
         if (existing) continue;
         await this.conversationParticipantRepo.create(participant);
       }
 
       const ids: string[] = [];
       for (const msg of conv.messages) {
-        const senderId =
-          msg.from === "client" ? clientUserId : talentUserId;
+        const senderId = msg.from === "client" ? clientUserId : talentUserId;
         const existing = await this.messageRepo.findOne({
           conversation_id: conversation.id,
           sender_id: senderId,
@@ -1111,11 +1096,12 @@ export class SeedService {
           flw_subscription_id: sub.flwSubscriptionId,
           flw_plan_id: sub.flwPlanId,
           tx_ref: sub.txRef,
-          current_period_start: sub.interval === "monthly" ? addDays(now, -20) : addDays(now, -300),
-          current_period_end: sub.interval === "monthly" ? addDays(now, 10) : addDays(now, 65),
+          current_period_start:
+            sub.interval === "monthly" ? addDays(now, -20) : addDays(now, -300),
+          current_period_end:
+            sub.interval === "monthly" ? addDays(now, 10) : addDays(now, 65),
           cancel_at_period_end: sub.cancelAtPeriodEnd,
-          trial_ends_at:
-            sub.status === "trialing" ? addDays(now, 7) : null,
+          trial_ends_at: sub.status === "trialing" ? addDays(now, 7) : null,
           cancelled_at: null,
         });
         subscriptionIds[sub.txRef] = created.id;
@@ -1130,7 +1116,9 @@ export class SeedService {
       const user = await this.userRepo.findByEmail(invoice.userEmail);
       if (!user) continue;
       const subscriptionId = subscriptionIds[invoice.subscriptionTxRef] ?? null;
-      const existing = await this.invoiceRepo.findOne({ tx_ref: invoice.txRef });
+      const existing = await this.invoiceRepo.findOne({
+        tx_ref: invoice.txRef,
+      });
       if (existing) continue;
       await this.invoiceRepo.create({
         user_id: user.id,
@@ -1141,8 +1129,7 @@ export class SeedService {
         amount: invoice.amount,
         currency: invoice.currency,
         status: invoice.status,
-        paid_at:
-          invoice.status === "paid" ? new Date() : null,
+        paid_at: invoice.status === "paid" ? new Date() : null,
       });
       invoicesSeeded += 1;
     }
@@ -1206,7 +1193,9 @@ export class SeedService {
       gmails += 1;
     }
 
-    this.logger.log(`${calendars} calendar tokens, ${gmails} gmail tokens seeded`);
+    this.logger.log(
+      `${calendars} calendar tokens, ${gmails} gmail tokens seeded`,
+    );
   }
 
   private async seedDeviceTokens(
@@ -1221,7 +1210,7 @@ export class SeedService {
       await this.deviceTokenRepo.create({
         user_id: resolveUserId(token.userEmail),
         token: token.token,
-        platform: token.platform as DevicePlatform,
+        platform: token.platform,
         is_active: true,
       });
       seeded += 1;
@@ -1253,9 +1242,9 @@ export class SeedService {
         title: notification.title,
         message: notification.message,
         status: notification.status,
-        sent_at: notification.status === NotificationStatus.PENDING ? null : now,
-        read_at:
-          notification.status === NotificationStatus.READ ? now : null,
+        sent_at:
+          notification.status === NotificationStatus.PENDING ? null : now,
+        read_at: notification.status === NotificationStatus.READ ? now : null,
       });
       notificationsSeeded += 1;
     }
@@ -1300,8 +1289,7 @@ export class SeedService {
         attempts: otp.status === OtpStatus.FAILED ? 3 : 0,
         max_attempts: 3,
         expires_at: addHours(new Date(), 4),
-        verified_at:
-          otp.status === OtpStatus.VERIFIED ? new Date() : undefined,
+        verified_at: otp.status === OtpStatus.VERIFIED ? new Date() : undefined,
       });
       seeded += 1;
     }
@@ -1512,8 +1500,8 @@ export class SeedService {
 
       const targetId =
         event.targetType === "talent_profile"
-          ? resolveTalentProfileId(event.targetEmail as string)
-          : resolveJobId(event.targetJobKey as string);
+          ? resolveTalentProfileId(event.targetEmail)
+          : resolveJobId(event.targetJobKey);
 
       const existing = await this.analyticsEventRepo.findOne({
         event_type: event.eventType,

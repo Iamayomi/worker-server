@@ -259,7 +259,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       .select([
         "job.id AS id",
         'job.client_profile_id AS "clientProfileId"',
-        'cp.company_name AS "companyName"',
+        'COALESCE(cp.company_name, job.company_name) AS "companyName"',
         'u.email AS "clientEmail"',
         "job.title AS title",
         "job.category AS category",
@@ -458,7 +458,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
         .select([
           "job.id AS id",
           'job.client_profile_id AS "clientProfileId"',
-          'cp.company_name AS "companyName"',
+          'COALESCE(cp.company_name, job.company_name) AS "companyName"',
           "job.title AS title",
           "job.description AS description",
           "job.category AS category",
@@ -525,7 +525,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       .select([
         "job.id AS id",
         'job.client_profile_id AS "clientProfileId"',
-        'cp.company_name AS "companyName"',
+        'COALESCE(cp.company_name, job.company_name) AS "companyName"',
         "job.title AS title",
         "job.description AS description",
         "job.category AS category",
@@ -572,7 +572,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       .select([
         "job.id AS id",
         'job.client_profile_id AS "clientProfileId"',
-        'cp.company_name AS "companyName"',
+        'COALESCE(cp.company_name, job.company_name) AS "companyName"',
         "job.title AS title",
         "job.description AS description",
         "job.category AS category",
@@ -611,7 +611,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       .select([
         "job.id AS id",
         'job.client_profile_id AS "clientProfileId"',
-        'cp.company_name AS "companyName"',
+        'COALESCE(cp.company_name, job.company_name) AS "companyName"',
         'u.email AS "clientEmail"',
         "job.title AS title",
         "job.description AS description",
@@ -765,7 +765,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
         .select([
           "job.id AS id",
           'job.client_profile_id AS "clientProfileId"',
-          'cp.company_name AS "companyName"',
+          'COALESCE(cp.company_name, job.company_name) AS "companyName"',
           "job.title AS title",
           "job.description AS description",
           "job.category AS category",
@@ -1016,6 +1016,52 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
     };
   }
 
+  async findBySourceAndExternalId(
+    source: string,
+    externalId: string,
+  ): Promise<Job | null> {
+    return (
+      (await this.repo.findOne({
+        where: { source, external_id: externalId },
+      })) || null
+    );
+  }
+
+  async saveExternalJob(data: {
+    title: string;
+    description: string;
+    company_name?: string;
+    employment_type: EmploymentType;
+    work_preference: WorkPreference;
+    location: string;
+    country?: string;
+    salary_min?: number;
+    salary_max?: number;
+    currency?: string;
+    skills_required: string[];
+    experience_required?: string;
+    status: JobStatus;
+    application_type: ApplicationType;
+    application_external_url?: string;
+    expires_at: Date;
+    source: string;
+    external_id: string;
+    source_url?: string;
+  }): Promise<Job> {
+    const job = this.repo.create(data);
+    return await this.repo.save(job);
+  }
+
+  async deleteExpiredExternal(): Promise<number> {
+    const result = await this.repo
+      .createQueryBuilder()
+      .delete()
+      .where("source IS NOT NULL")
+      .andWhere("expires_at < NOW()")
+      .execute();
+    return result.affected ?? 0;
+  }
+
   async findRecentPublished(limit = 10, days = 7): Promise<JobDigestItem[]> {
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
@@ -1029,7 +1075,7 @@ export class JobRepository extends TypeOrmBaseRepository<Job> {
       .select([
         "job.id AS id",
         "job.title AS title",
-        'cp.company_name AS "companyName"',
+        'COALESCE(cp.company_name, job.company_name) AS "companyName"',
         "job.location AS location",
         "job.country AS country",
         'job.salary_min AS "salaryMin"',

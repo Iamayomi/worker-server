@@ -107,11 +107,26 @@ export interface FollowSeed {
 }
 
 export const followSeeds: FollowSeed[] = [
-  { followerEmail: "talent.amina@example.com", followedEmail: "talent.michael@example.com" },
-  { followerEmail: "talent.david@example.com", followedEmail: "talent.amina@example.com" },
-  { followerEmail: "talent.grace@example.com", followedEmail: "talent.lucas@example.com" },
-  { followerEmail: "client@novatech.com", followedEmail: "talent.lucas@example.com" },
-  { followerEmail: "client@orbitlabs.com", followedEmail: "talent.david@example.com" },
+  {
+    followerEmail: "talent.amina@example.com",
+    followedEmail: "talent.michael@example.com",
+  },
+  {
+    followerEmail: "talent.david@example.com",
+    followedEmail: "talent.amina@example.com",
+  },
+  {
+    followerEmail: "talent.grace@example.com",
+    followedEmail: "talent.lucas@example.com",
+  },
+  {
+    followerEmail: "client@novatech.com",
+    followedEmail: "talent.lucas@example.com",
+  },
+  {
+    followerEmail: "client@orbitlabs.com",
+    followedEmail: "talent.david@example.com",
+  },
 ];
 
 export interface SavedJobSeed {
@@ -120,10 +135,22 @@ export interface SavedJobSeed {
 }
 
 export const savedJobSeeds: SavedJobSeed[] = [
-  { talentEmail: "talent.amina@example.com", jobKey: "client@novatech.com::Product Designer" },
-  { talentEmail: "talent.david@example.com", jobKey: "client@novatech.com::Senior Full-Stack Engineer" },
-  { talentEmail: "talent.lucas@example.com", jobKey: "client@novatech.com::Senior Full-Stack Engineer" },
-  { talentEmail: "talent.grace@example.com", jobKey: "client@orbitlabs.com::Frontend Engineer (React)" },
+  {
+    talentEmail: "talent.amina@example.com",
+    jobKey: "client@novatech.com::Product Designer",
+  },
+  {
+    talentEmail: "talent.david@example.com",
+    jobKey: "client@novatech.com::Senior Full-Stack Engineer",
+  },
+  {
+    talentEmail: "talent.lucas@example.com",
+    jobKey: "client@novatech.com::Senior Full-Stack Engineer",
+  },
+  {
+    talentEmail: "talent.grace@example.com",
+    jobKey: "client@orbitlabs.com::Frontend Engineer (React)",
+  },
 ];
 
 export interface WorkExperienceSeed {
@@ -141,7 +168,8 @@ export const workExperienceSeeds: WorkExperienceSeed[] = [
     talentEmail: "talent.amina@example.com",
     companyName: "Paystack",
     role: "Senior Backend Engineer",
-    description: "Built and scaled fintech payment APIs handling millions of requests per day.",
+    description:
+      "Built and scaled fintech payment APIs handling millions of requests per day.",
     startDate: new Date("2020-02-01"),
     endDate: null,
     isCurrent: true,
@@ -150,7 +178,8 @@ export const workExperienceSeeds: WorkExperienceSeed[] = [
     talentEmail: "talent.amina@example.com",
     companyName: "Andela",
     role: "Full-Stack Engineer",
-    description: "Shipped client-facing dashboards and backend services across multiple teams.",
+    description:
+      "Shipped client-facing dashboards and backend services across multiple teams.",
     startDate: new Date("2017-06-01"),
     endDate: new Date("2020-01-31"),
     isCurrent: false,
@@ -159,7 +188,8 @@ export const workExperienceSeeds: WorkExperienceSeed[] = [
     talentEmail: "talent.david@example.com",
     companyName: "GitLab",
     role: "Site Reliability Engineer",
-    description: "Led GitOps migration and incident response for a large multi-region platform.",
+    description:
+      "Led GitOps migration and incident response for a large multi-region platform.",
     startDate: new Date("2019-04-01"),
     endDate: null,
     isCurrent: true,
@@ -168,7 +198,8 @@ export const workExperienceSeeds: WorkExperienceSeed[] = [
     talentEmail: "talent.lucas@example.com",
     companyName: "Frontend Foundry",
     role: "Frontend Engineer",
-    description: "Built accessible, high-performance React applications for product teams.",
+    description:
+      "Built accessible, high-performance React applications for product teams.",
     startDate: new Date("2021-01-01"),
     endDate: null,
     isCurrent: true,
@@ -177,7 +208,8 @@ export const workExperienceSeeds: WorkExperienceSeed[] = [
     talentEmail: "talent.grace@example.com",
     companyName: "Design Co.",
     role: "Product Designer",
-    description: "Owned design systems and end-to-end product design for fintech apps.",
+    description:
+      "Owned design systems and end-to-end product design for fintech apps.",
     startDate: new Date("2020-05-01"),
     endDate: null,
     isCurrent: true,
@@ -339,7 +371,10 @@ export const interviewSeeds: InterviewSeed[] = [
       { eventType: InterviewEventType.CREATED },
       { eventType: InterviewEventType.PARTICIPANT_ADDED },
       { eventType: InterviewEventType.ACCEPTED, actorRole: "talent" },
-      { eventType: InterviewEventType.COMPLETED, toStatus: InterviewStatus.COMPLETED },
+      {
+        eventType: InterviewEventType.COMPLETED,
+        toStatus: InterviewStatus.COMPLETED,
+      },
       { eventType: InterviewEventType.FEEDBACK_SUBMITTED, actorRole: "client" },
     ],
     participants: [
@@ -500,12 +535,18 @@ export const googleGmailTokenSeeds: GoogleTokenSeed[] = [
   {
     userEmail: "talent.amina@example.com",
     googleEmail: "amina.sync@gmail.com",
-    scopes: ["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/gmail.readonly"],
+    scopes: [
+      "https://www.googleapis.com/auth/gmail.send",
+      "https://www.googleapis.com/auth/gmail.readonly",
+    ],
   },
   {
     userEmail: "client@novatech.com",
     googleEmail: "sarah.nova@gmail.com",
-    scopes: ["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/gmail.readonly"],
+    scopes: [
+      "https://www.googleapis.com/auth/gmail.send",
+      "https://www.googleapis.com/auth/gmail.readonly",
+    ],
   },
 ];
 
@@ -559,7 +600,8 @@ export const notificationSeeds: NotificationSeed[] = [
     type: NotificationType.EMAIL,
     category: NotificationCategory.OFFER,
     title: "Offer extended",
-    message: "Orbit Labs has extended you an offer for Frontend Engineer (React).",
+    message:
+      "Orbit Labs has extended you an offer for Frontend Engineer (React).",
     status: NotificationStatus.SENT,
   },
   {
@@ -710,7 +752,8 @@ export const pageSeeds: PageSeed[] = [
     slug: "about",
     title: "About Wokka",
     heroTitle: "Connecting Africa's best talent",
-    heroSubtitle: "We help vetted talent find meaningful work with ambitious companies.",
+    heroSubtitle:
+      "We help vetted talent find meaningful work with ambitious companies.",
     sections: [
       {
         heading: "Our mission",
@@ -781,7 +824,11 @@ export interface JobRiskSeed {
   riskScore: number;
   riskLevel: JobRiskLevel;
   status: JobRiskStatus;
-  signals: Array<{ type: JobRiskSignalType; severity: JobRiskSeverity; description: string }>;
+  signals: Array<{
+    type: JobRiskSignalType;
+    severity: JobRiskSeverity;
+    description: string;
+  }>;
   adminNote: string | null;
 }
 
@@ -960,7 +1007,8 @@ export const hireRatingSeeds: HireRatingSeed[] = [
     applicationKey:
       "talent.lucas@example.com::client@orbitlabs.com::Frontend Engineer (React)",
     rating: 5,
-    review: "Excellent demonstration of frontend fundamentals and product sense.",
+    review:
+      "Excellent demonstration of frontend fundamentals and product sense.",
   },
 ];
 
@@ -980,7 +1028,8 @@ export const userReportSeeds: UserReportSeed[] = [
     reporterEmail: "talent.michael@example.com",
     reportedEmail: "talent.diego@example.com",
     reason: ReportReason.SPAM,
-    description: "Unsolicited repeated messages about an off-platform payment scheme.",
+    description:
+      "Unsolicited repeated messages about an off-platform payment scheme.",
     status: ReportStatus.UNDER_REVIEW,
     actionTaken: ReportAction.NONE,
     adminEmail: null,

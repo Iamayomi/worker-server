@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "../infrastructure/infrastructure.module";
 import { DomainModule } from "@/domain/domain.module";
 import { ChatGatewayModule } from "@/infrastructure/chat/chat-gateway.module";
+import { SubscriptionModule } from "@/domain/subscription/subscription.module";
 import { HealthController } from "./health/health.controller";
 import { AuthController } from "./auth/auth.controller";
 import { UserController } from "./user/user.controller";
@@ -25,7 +26,10 @@ import { TalentEducationController } from "./talent-education/talent-education.c
 import { TalentCertController } from "./talent-cert/talent-cert.controller";
 import { InterviewController } from "./interview/interview.controller";
 import { GoogleCalendarController } from "./google-calendar/google-calendar.controller";
+import { MicrosoftCalendarController } from "./microsoft-calendar/microsoft-calendar.controller";
+import { InterviewProvidersController } from "./interview-providers/interview-providers.controller";
 import { GmailController } from "./gmail/gmail.controller";
+import { OutlookController } from "./outlook/outlook.controller";
 import { BillingController } from "./billing/billing.controller";
 import { AdminBillingController } from "./billing/admin-billing.controller";
 import { JobAlertsController } from "./job-alerts/job-alerts.controller";
@@ -36,7 +40,12 @@ import { AdminDocumentVerificationController } from "./user-document/admin-docum
 import { UserBadgeController } from "./user-badge/user-badge.controller";
 
 @Module({
-  imports: [InfrastructureModule, DomainModule, ChatGatewayModule],
+  imports: [
+    InfrastructureModule,
+    DomainModule,
+    ChatGatewayModule,
+    SubscriptionModule,
+  ],
   controllers: [
     HealthController,
     AuthController,
@@ -61,7 +70,10 @@ import { UserBadgeController } from "./user-badge/user-badge.controller";
     TalentCertController,
     InterviewController,
     GoogleCalendarController,
+    MicrosoftCalendarController,
+    InterviewProvidersController,
     GmailController,
+    OutlookController,
     BillingController,
     AdminBillingController,
     JobAlertsController,

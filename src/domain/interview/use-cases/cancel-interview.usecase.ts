@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { InterviewStatus, InterviewEventType, InterviewParty } from "@/common";
+import {
+  InterviewStatus,
+  InterviewEventType,
+  InterviewParty,
+  VideoProvider,
+} from "@/common";
 import { InterviewRepository } from "@/infrastructure/database/interview/interview.repository";
 import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { TalentProfileRepository } from "@/infrastructure/database/talent-profile/talent-profile.repository";
@@ -8,7 +13,8 @@ import { JobRepository } from "@/infrastructure/database/jobs/job.repository";
 import { NotificationHandler } from "@/infrastructure/events/handlers/notification.handler";
 import { NotificationCategory } from "@/common";
 import { QueueService } from "@/infrastructure/queue/queue.service";
-import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { GoogleCalendarService } from "@/infrastructure/google/google-calendar.service";
+import { MicrosoftCalendarService } from "@/infrastructure/microsoft/microsoft-calendar.service";
 import { InterviewViewService } from "../policies/interview.policy";
 import {
   ResponseBuilder,
@@ -38,6 +44,7 @@ export class CancelInterviewUseCase {
     private readonly queueService: QueueService,
     private readonly viewService: InterviewViewService,
     private readonly googleCalendarService: GoogleCalendarService,
+    private readonly videoProviderService: MicrosoftCalendarService,
   ) {}
 
   async execute(
@@ -68,19 +75,28 @@ export class CancelInterviewUseCase {
 
       const updated = interview.update({ status: InterviewStatus.CANCELLED });
 
-      const syncGoogleEvent = interview.google_event_id
-        ? this.googleCalendarService
-            .deleteEvent(data.userId, interview.google_event_id)
-            .catch(error => {
-              this.logger.error(
-                "Failed to delete Google Calendar event",
-                error,
-                {
-                  interviewId: interview.id,
-                  eventId: interview.google_event_id,
-                },
-              );
-            })
+      const syncProviderEvent = interview.google_event_id
+        ? (interview.video_provider === VideoProvider.GOOGLE_MEET
+            ? this.googleCalendarService.deleteEvent(
+                data.userId,
+                interview.google_event_id,
+              )
+            : this.videoProviderService.deleteEvent(
+                interview.video_provider as VideoProvider,
+                data.userId,
+                interview.google_event_id,
+              )
+          ).catch(error => {
+            this.logger.error(
+              "Failed to delete interview provider event",
+              error,
+              {
+                interviewId: interview.id,
+                eventId: interview.google_event_id,
+                provider: interview.video_provider,
+              },
+            );
+          })
         : Promise.resolve();
 
       const [saved] = await Promise.all([
@@ -94,7 +110,7 @@ export class CancelInterviewUseCase {
           actorRole: "client",
           note: data.note,
         }),
-        syncGoogleEvent,
+        syncProviderEvent,
       ]);
 
       const [events, participants] = await Promise.all([

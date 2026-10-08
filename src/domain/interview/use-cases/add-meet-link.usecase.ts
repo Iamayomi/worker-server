@@ -9,7 +9,7 @@ import { TalentProfileRepository } from "@/infrastructure/database/talent-profil
 import { TalentProfile } from "@/infrastructure/database/talent-profile/talent-profile.entity";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
 import { User as DomainUser } from "@/domain/user/entities/user.entity";
-import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
+import { GoogleCalendarService } from "@/infrastructure/google/google-calendar.service";
 import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { PlanType } from "@/common";
 import { InterviewViewService } from "../policies/interview.policy";

@@ -1,4 +1,9 @@
-import { EmploymentType, WorkPreference, ProfileVisibility, BadgeTier } from "@/common";
+import {
+  EmploymentType,
+  WorkPreference,
+  ProfileVisibility,
+  BadgeTier,
+} from "@/common";
 import {
   TalentProfileProps,
   TalentProfileData,

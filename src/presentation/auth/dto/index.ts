@@ -1,5 +1,6 @@
 export * from "./login.dto";
 export * from "./google-auth.dto";
+export * from "./microsoft-auth.dto";
 export * from "./refresh-token.dto";
 export * from "./forgot-password.dto";
 export * from "./reset-password.dto";

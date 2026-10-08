@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
-import { GoogleGmailService } from "@/infrastructure/google-gmail/google-gmail.service";
+import { GoogleGmailService } from "@/infrastructure/google/google-gmail.service";
 import { ResponseBuilder, createBadRequestError } from "@/common/responses";
 import { IApiResponse } from "@/common/interface/response.interface";
 import {

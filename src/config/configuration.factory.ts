@@ -7,6 +7,8 @@ import {
   EnvironmentConfig,
   FirebaseConfig,
   GoogleConfig,
+  MicrosoftConfig,
+  InterviewProvidersConfig,
   FlutterwaveConfig,
   HealthConfig,
   JwtConfig,
@@ -269,6 +271,47 @@ export const configurationFactory = (): EnvironmentConfig => {
       process.env.GOOGLE_TOKEN_ENCRYPTION_KEY || process.env.JWT_SECRET || "",
   };
 
+  // Microsoft OAuth Configuration
+  const microsoft: MicrosoftConfig = {
+    client_id: process.env.MICROSOFT_CLIENT_ID || "",
+    client_secret: process.env.MICROSOFT_CLIENT_SECRET || "",
+    tenant_id: process.env.MICROSOFT_TENANT_ID || "common",
+    outlook_callback_url:
+      process.env.MICROSOFT_OUTLOOK_CALLBACK_URL ||
+      `http://localhost:${app.port}/api/v1/outlook/callback`,
+    outlook_scopes: parseArray(process.env.MICROSOFT_OUTLOOK_SCOPES, [
+      "https://graph.microsoft.com/.default",
+      "offline_access",
+      "User.Read",
+      "Mail.ReadWrite",
+      "Mail.Send",
+    ]),
+    outlook_token_encryption_key:
+      process.env.MICROSOFT_OUTLOOK_TOKEN_ENCRYPTION_KEY ||
+      process.env.VIDEO_PROVIDER_ENCRYPTION_KEY ||
+      process.env.GOOGLE_TOKEN_ENCRYPTION_KEY ||
+      process.env.JWT_SECRET ||
+      "",
+  };
+
+  const interview_providers: InterviewProvidersConfig = {
+    microsoft_client_id: process.env.MICROSOFT_CLIENT_ID || "",
+    microsoft_client_secret: process.env.MICROSOFT_CLIENT_SECRET || "",
+    microsoft_callback_url:
+      process.env.MICROSOFT_CALENDAR_CALLBACK_URL ||
+      `http://localhost:${app.port}/api/v1/interview-providers/microsoft_teams/callback`,
+    zoom_client_id: process.env.ZOOM_CLIENT_ID || "",
+    zoom_client_secret: process.env.ZOOM_CLIENT_SECRET || "",
+    zoom_callback_url:
+      process.env.ZOOM_CALLBACK_URL ||
+      `http://localhost:${app.port}/api/v1/interview-providers/zoom/callback`,
+    encryption_key:
+      process.env.VIDEO_PROVIDER_ENCRYPTION_KEY ||
+      process.env.GOOGLE_TOKEN_ENCRYPTION_KEY ||
+      process.env.JWT_SECRET ||
+      "",
+  };
+
   // Monitoring Configuration (optional)
   const monitoring: MonitoringConfig | undefined = parseBoolean(
     process.env.METRICS_ENABLED,
@@ -320,7 +363,7 @@ export const configurationFactory = (): EnvironmentConfig => {
       !!process.env.TURNSTILE_SECRET_KEY,
     hostnames: (process.env.TURNSTILE_HOSTNAMES || "")
       .split(",")
-      .map((hostname) => hostname.trim().toLowerCase())
+      .map(hostname => hostname.trim().toLowerCase())
       .filter(Boolean),
     action: (process.env.TURNSTILE_ACTION || "").trim(),
   };
@@ -341,6 +384,8 @@ export const configurationFactory = (): EnvironmentConfig => {
     monitoring,
     seeding,
     google,
+    microsoft,
+    interview_providers,
     resend,
     flutterwave,
     turnstile,

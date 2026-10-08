@@ -232,10 +232,7 @@ export class TalentProfileRepository extends TypeOrmBaseRepository<TalentProfile
     const { entities, raw } = await qb
       .addSelect('ub.tier AS "badgeTier"')
       .addSelect('ub.expires_at AS "badgeExpiresAt"')
-      .orderBy(
-        "CASE WHEN ub.tier IS NOT NULL THEN 0 ELSE 1 END",
-        "ASC",
-      )
+      .orderBy("CASE WHEN ub.tier IS NOT NULL THEN 0 ELSE 1 END", "ASC")
       .addOrderBy("tp.created_at", "DESC")
       .addOrderBy("tp.last_active_at", "DESC")
       .limit(options?.limit ?? 20)

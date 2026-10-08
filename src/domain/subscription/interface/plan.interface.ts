@@ -12,6 +12,9 @@ export interface PlanLimits {
   allowsGoogleMeet: boolean;
   allowsGoogleCalendar: boolean;
   allowsGmailInbox: boolean;
+  allowsOutlook: boolean;
+  allowsMicrosoftTeams: boolean;
+  allowsZoom: boolean;
   maxMonthlyOutreach: number;
   pricePerMonthNgn: number;
 }

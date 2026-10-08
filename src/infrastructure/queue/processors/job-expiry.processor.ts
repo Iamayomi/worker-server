@@ -13,6 +13,9 @@ import { BaseQueueProcessor } from "../base-queue.processor";
  * path — the read filter already excludes expired jobs, so this job only does
  * eventual-consistency cleanup off the hot request path.
  *
+ * Externally fetched jobs (`source IS NOT NULL`) are hard-deleted instead of
+ * being kept as expired rows; Wokka-posted jobs are never deleted.
+ *
  * The job is idempotent: running it multiple times simply finds no further
  * rows to update.
  */
@@ -31,6 +34,14 @@ export class JobExpiryProcessor extends BaseQueueProcessor {
         this.logger.info("Expired overdue jobs", {
           jobId: job.id,
           affected,
+        });
+      }
+
+      const deletedExternal = await this.jobRepo.deleteExpiredExternal();
+      if (deletedExternal > 0) {
+        this.logger.info("Deleted expired external jobs", {
+          jobId: job.id,
+          deleted: deletedExternal,
         });
       }
     } catch (error) {
