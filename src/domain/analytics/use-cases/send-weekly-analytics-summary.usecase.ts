@@ -40,31 +40,27 @@ export class SendWeeklyAnalyticsSummaryUseCase {
       const talentIds = new Set(talentProfiles.map(p => p.user_id));
       const clientIds = new Set(clientProfiles.map(p => p.user_id));
 
-      let sent = 0;
-      let failed = 0;
+      const results = await Promise.all(
+        optedIn.map(async (user) => {
+          try {
+            let profileType: "talent" | "client" | "none";
+            if (talentIds.has(user.id)) profileType = "talent";
+            else if (clientIds.has(user.id)) profileType = "client";
+            else profileType = "none";
 
-      for (const user of optedIn) {
-        try {
-          let profileType: "talent" | "client" | "none";
-          if (talentIds.has(user.id)) profileType = "talent";
-          else if (clientIds.has(user.id)) profileType = "client";
-          else profileType = "none";
+            return await this.sendForUser(user.id, user.email, profileType);
+          } catch (error) {
+            this.logger.error("Weekly analytics summary failed for user", error, {
+              userId: user.id,
+              email: user.email,
+            });
+            return false;
+          }
+        }),
+      );
 
-          const sentEmail = await this.sendForUser(
-            user.id,
-            user.email,
-            profileType,
-          );
-          if (sentEmail) sent += 1;
-          else failed += 1;
-        } catch (error) {
-          failed += 1;
-          this.logger.error("Weekly analytics summary failed for user", error, {
-            userId: user.id,
-            email: user.email,
-          });
-        }
-      }
+      const sent = results.filter(Boolean).length;
+      const failed = results.length - sent;
 
       this.logger.info("Weekly analytics summary run completed", {
         optedIn: optedIn.length,

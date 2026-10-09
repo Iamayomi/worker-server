@@ -82,31 +82,34 @@ export class InterviewReminderProcessor extends BaseQueueProcessor {
           })
         : undefined;
 
-      for (const talent of talents) {
-        if (!talent) continue;
-        await this.notificationHandler.createInAppNotification({
-          userId: talent.user_id,
-          category: NotificationCategory.INTERVIEW,
-          title: "Interview reminder",
-          message: jobTitle
-            ? `Reminder: your interview for ${jobTitle} is coming up soon`
-            : "Reminder: you have an interview coming up soon",
-          metadata: { interviewId },
-        });
+      await Promise.all(
+        talents.map(async (talent) => {
+          if (!talent) return;
 
-        const user = await this.userRepo.findByIdDomain(talent.user_id);
-        if (user) {
-          await this.emailHandler.sendEventReminderEmail(user.email, {
-            eventTitle: jobTitle
-              ? `Interview: ${jobTitle}`
-              : "Upcoming interview",
-            eventDate,
-            eventTime,
-            eventLocation: interview.location,
-            eventUrl: interview.meeting_link,
+          await this.notificationHandler.createInAppNotification({
+            userId: talent.user_id,
+            category: NotificationCategory.INTERVIEW,
+            title: "Interview reminder",
+            message: jobTitle
+              ? `Reminder: your interview for ${jobTitle} is coming up soon`
+              : "Reminder: you have an interview coming up soon",
+            metadata: { interviewId },
           });
-        }
-      }
+
+          const user = await this.userRepo.findByIdDomain(talent.user_id);
+          if (user) {
+            await this.emailHandler.sendEventReminderEmail(user.email, {
+              eventTitle: jobTitle
+                ? `Interview: ${jobTitle}`
+                : "Upcoming interview",
+              eventDate,
+              eventTime,
+              eventLocation: interview.location,
+              eventUrl: interview.meeting_link,
+            });
+          }
+        }),
+      );
 
       this.logger.info("Interview reminder delivered", {
         interviewId,
