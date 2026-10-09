@@ -18,7 +18,7 @@ export class JobFetcherScheduler implements OnApplicationBootstrap {
     try {
       await this.queue.upsertJobScheduler(
         JOB_SCHEDULER_ID,
-        { pattern: "0 */6 * * *" },
+        { pattern: "0 * * * *" },
         {
           name: JobName.FETCH_EXTERNAL_JOBS,
           data: { triggeredBy: "scheduler" },
