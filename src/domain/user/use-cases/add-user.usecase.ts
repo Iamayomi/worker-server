@@ -4,6 +4,7 @@ import { UserRole, AccountType, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
 import { EnvironmentConfig } from "@/config";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { User as DomainUser } from "@/domain/user/entities/user.entity";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { RolesUtil } from "@/common/utils/roles.util";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
@@ -94,53 +95,75 @@ export class AddUserUseCase {
         );
       }
 
-      const referralCode = await this.userRepo.generateUniqueReferralCode();
+      // Retry user creation with new referral code if unique constraint violation occurs
+      const maxRetries = 3;
+      let savedUser: DomainUser | null = null;
+      let tempPassword = "";
+      let referralCode = "";
 
-      const tempPassword = this.passwordUtils.generateSecurePassword(12);
-      const hashed = await this.passwordUtils.hashPassword(tempPassword);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const referralCode = await this.userRepo.generateUniqueReferralCode();
 
-      const userEntity = await this.userRepo.create({
-        email,
-        password_hash: hashed.hash,
-        account_type: accountType,
-        roles: this.rolesUtil.buildDefaultRoles(roles),
-        invited_by: addedBy,
-        status: UserStatus.ACTIVE,
-        email_verified: true,
-        phone_verified: false,
-        temp_password: true,
-        referral_code: referralCode,
-      });
-      const user = this.userRepo.toDomain(userEntity);
+        const tempPassword = this.passwordUtils.generateSecurePassword(12);
+        const hashed = await this.passwordUtils.hashPassword(tempPassword);
 
-      const savedUser = await this.userRepo.save(
-        user.update({ invited_at: new Date() }),
-      );
+        try {
+          const userEntity = await this.userRepo.create({
+            email,
+            password_hash: hashed.hash,
+            account_type: accountType,
+            roles: this.rolesUtil.buildDefaultRoles(roles),
+            invited_by: addedBy,
+            status: UserStatus.ACTIVE,
+            email_verified: true,
+            phone_verified: false,
+            temp_password: true,
+            referral_code: referralCode,
+          });
+          const user = this.userRepo.toDomain(userEntity);
 
-      const frontendUrl =
-        this.configService.get("app", { infer: true })?.frontend_url ||
-        "https://wokka.site";
+          const savedUser = await this.userRepo.save(
+            user.update({ invited_at: new Date() }),
+          );
 
-      await this.emailHandler.sendAccountAddedEmail(email, tempPassword, {
-        roles: roles.map(role => role.replace(/_/g, " ")).join(", "),
-        loginUrl: `${frontendUrl}/login`,
-      });
+          const frontendUrl =
+            this.configService.get("app", { infer: true })?.frontend_url ||
+            "https://wokka.site";
 
-      this.logger.info("User added with temp password", {
-        userId: savedUser.id,
-        email: savedUser.email,
-        addedBy,
-        roles,
-        accountType,
-      });
+          await this.emailHandler.sendAccountAddedEmail(email, tempPassword, {
+            roles: roles.map(role => role.replace(/_/g, " ")).join(", "),
+            loginUrl: `${frontendUrl}/login`,
+          });
 
-      return ResponseBuilder.success(
-        {
-          user: savedUser.toJSON(),
-        },
-        "User added successfully",
-        201,
-      );
+          this.logger.info("User added with temp password", {
+            userId: savedUser.id,
+            email: savedUser.email,
+            addedBy,
+            roles,
+            accountType,
+          });
+
+          return ResponseBuilder.success(
+            {
+              user: savedUser.toJSON(),
+            },
+            "User added successfully",
+            201,
+          );
+        } catch (error) {
+          if (error instanceof Error && error.message.includes("duplicate key value violates unique constraint")) {
+            if (attempt === 2) {
+              this.logger.error("Failed to generate unique referral code after retries", error);
+              throw error;
+            }
+            this.logger.warn("Referral code collision, retrying", { attempt: attempt + 1 });
+            continue;
+          }
+          throw error;
+        }
+      }
+
+      return ResponseBuilder.internalError("Failed to add user after retries");
     } catch (error) {
       this.logger.error("Add user failed", error);
       return ResponseBuilder.internalError("Failed to add user");

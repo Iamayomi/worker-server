@@ -137,7 +137,8 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
         return code;
       }
     }
-    throw new Error("Unable to generate a unique referral code");
+    // If all 5 attempts fail, generate a UUID-based fallback
+    return `ref_${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
   }
 
   /**
