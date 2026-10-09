@@ -39,23 +39,25 @@ export class TrialDowngradeProcessor extends BaseQueueProcessor {
 
       await this.subscriptionRepo.downgradeExpiredTrials(now);
 
-      for (const sub of expired) {
-        const user = await this.userRepo.findByIdDomain(sub.user_id);
-        if (!user) continue;
+      await Promise.all(
+        expired.map(async (sub) => {
+          const user = await this.userRepo.findByIdDomain(sub.user_id);
+          if (!user) return;
 
-        await this.billingPublisher.subscriptionExpired({
-          userId: sub.user_id,
-          email: user.email,
-          plan: sub.plan,
-          expiredDate: sub.trial_ends_at
-            ? sub.trial_ends_at.toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })
-            : undefined,
-        });
-      }
+          await this.billingPublisher.subscriptionExpired({
+            userId: sub.user_id,
+            email: user.email,
+            plan: sub.plan,
+            expiredDate: sub.trial_ends_at
+              ? sub.trial_ends_at.toLocaleDateString(undefined, {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })
+              : undefined,
+          });
+        }),
+      );
 
       this.logger.info("Downgraded expired subscription trials", {
         jobId: job.id,

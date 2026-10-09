@@ -55,35 +55,36 @@ export class SendJobAlertDigestUseCase {
         );
       }
 
-      let sent = 0;
-      let failed = 0;
+      const results = await Promise.all(
+        emails.map(async (email) => {
+          try {
+            const unsubscribeUrl = `${this.frontendUrl}/unsubscribe?email=${encodeURIComponent(
+              email,
+            )}`;
+            const html = this.buildHtml(email, jobs, unsubscribeUrl);
 
-      for (const email of emails) {
-        try {
-          const unsubscribeUrl = `${this.frontendUrl}/unsubscribe?email=${encodeURIComponent(
-            email,
-          )}`;
-          const html = this.buildHtml(email, jobs, unsubscribeUrl);
+            const response = await this.resendService.sendEmail({
+              to: email,
+              subject: `New roles today (${jobs.length} jobs)`,
+              html,
+              headers: {
+                "List-Unsubscribe": `<${unsubscribeUrl}>`,
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+              },
+            });
 
-          const response = await this.resendService.sendEmail({
-            to: email,
-            subject: `New roles today (${jobs.length} jobs)`,
-            html,
-            headers: {
-              "List-Unsubscribe": `<${unsubscribeUrl}>`,
-              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-            },
-          });
+            return response.success;
+          } catch (error) {
+            this.logger.error("Job alert digest failed for subscriber", error, {
+              email,
+            });
+            return false;
+          }
+        }),
+      );
 
-          if (response.success) sent += 1;
-          else failed += 1;
-        } catch (error) {
-          failed += 1;
-          this.logger.error("Job alert digest failed for subscriber", error, {
-            email,
-          });
-        }
-      }
+      const sent = results.filter(Boolean).length;
+      const failed = results.length - sent;
 
       this.logger.info("Daily job alert digest run completed", {
         attempted: emails.length,

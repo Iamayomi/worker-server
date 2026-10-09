@@ -37,18 +37,20 @@ export class SubscriptionReminderProcessor extends BaseQueueProcessor {
 
       if (due.length === 0) return;
 
-      for (const item of due) {
-        await this.billingPublisher.subscriptionRenewalReminder({
-          userId: item.userId,
-          email: item.email,
-          plan: item.plan,
-          renewalDate: item.dueDate.toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
+      await Promise.all(
+        due.map((item) =>
+          this.billingPublisher.subscriptionRenewalReminder({
+            userId: item.userId,
+            email: item.email,
+            plan: item.plan,
+            renewalDate: item.dueDate.toLocaleDateString(undefined, {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
           }),
-        });
-      }
+        ),
+      );
 
       this.logger.info("Dispatched subscription renewal reminders", {
         jobId: job.id,
