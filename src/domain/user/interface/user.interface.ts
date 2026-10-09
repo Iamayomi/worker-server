@@ -149,6 +149,14 @@ export interface InviteUserData {
   otp_reference: string;
 }
 
+export interface InviteTeamMemberData {
+  user: UserData;
+}
+
+export interface AddUserData {
+  user: UserData;
+}
+
 export interface AdminDashboardData {
   total_users: number;
   active_users: number;

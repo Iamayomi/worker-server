@@ -193,6 +193,37 @@ export class ListAllInvitesQueryDto {
   limit?: number;
 }
 
+export class InviteTeamMemberDto {
+  @ApiProperty({ example: "recruiter@company.com", format: "email" })
+  @IsEmail()
+  @IsNotEmpty()
+  email!: string;
+
+  @ApiProperty({ enum: UserRole, example: UserRole.CLIENT_RECRUITER })
+  @IsEnum(UserRole)
+  role!: UserRole;
+}
+
+export class AddUserDto {
+  @ApiProperty({ example: "newuser@example.com", format: "email" })
+  @IsEmail()
+  @IsNotEmpty()
+  email!: string;
+
+  @ApiProperty({ enum: AccountType, example: AccountType.CLIENT })
+  @IsEnum(AccountType)
+  accountType!: AccountType;
+
+  @ApiProperty({
+    enum: UserRole,
+    isArray: true,
+    example: [UserRole.CLIENT_RECRUITER],
+  })
+  @IsArray()
+  @IsEnum(UserRole, { each: true })
+  roles!: UserRole[];
+}
+
 export class ListUsersQueryDto {
   @ApiPropertyOptional({ example: "user@example.com" })
   @IsOptional()

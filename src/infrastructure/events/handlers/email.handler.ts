@@ -102,6 +102,62 @@ export class EmailHandler {
     });
   }
 
+  async sendTeamMemberInviteEmail(
+    email: string,
+    tempPassword: string,
+    opts: {
+      name?: string;
+      inviterEmail?: string;
+      companyName?: string;
+      role?: string;
+      loginUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending team member invite email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "team-member-invite",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        inviterEmail: opts.inviterEmail,
+        companyName: opts.companyName || "their team",
+        email,
+        role: opts.role,
+        tempPassword,
+        loginUrl: opts.loginUrl,
+        appName: "Wokka",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
+  async sendAccountAddedEmail(
+    email: string,
+    tempPassword: string,
+    opts: {
+      name?: string;
+      roles?: string;
+      loginUrl?: string;
+    } = {},
+  ) {
+    this.logger.info("Sending account added email", { email });
+
+    await this.resendService.sendEmail({
+      to: email,
+      template: "account-added",
+      templateData: {
+        name: opts.name || email.split("@")[0],
+        email,
+        roles: opts.roles,
+        tempPassword,
+        loginUrl: opts.loginUrl,
+        appName: "Wokka",
+        year: new Date().getFullYear(),
+      },
+    });
+  }
+
   async sendOfferLetterEmail(
     email: string,
     opts: {

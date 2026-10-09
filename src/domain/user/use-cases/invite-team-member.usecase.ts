@@ -1,13 +1,17 @@
 import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { UserRole, AccountType, UserStatus } from "@/common";
 import { StructuredLogger } from "@/common/logging/structured-logger";
+import { EnvironmentConfig } from "@/config";
 import { UserRepository } from "@/infrastructure/database/user/user.repository";
+import { ClientProfileRepository } from "@/infrastructure/database/client-profile/client-profile.repository";
 import { PlanGuardUseCase } from "@/domain/subscription/use-cases/plan-guard.usecase";
 import { PasswordUtils } from "@/common/utils/password.utils";
 import { RolesUtil } from "@/common/utils/roles.util";
 import { ResponseBuilder, createAlreadyExistsError } from "@/common/responses";
+import { EmailHandler } from "@/infrastructure/events/handlers/email.handler";
 import { IApiResponse } from "@/common/interface/response.interface";
-import { UserData } from "../interface/user.interface";
+import { InviteTeamMemberData } from "../interface/user.interface";
 import { UserPolicy } from "../policies/user.policy";
 
 interface InviteTeamMemberInput {
@@ -23,14 +27,17 @@ export class InviteTeamMemberUseCase {
 
   constructor(
     private readonly userRepo: UserRepository,
+    private readonly clientProfileRepo: ClientProfileRepository,
     private readonly passwordUtils: PasswordUtils,
     private readonly rolesUtil: RolesUtil,
     private readonly planGuard: PlanGuardUseCase,
+    private readonly emailHandler: EmailHandler,
+    private readonly configService: ConfigService<EnvironmentConfig>,
   ) {}
 
   async execute(
     data: InviteTeamMemberInput,
-  ): Promise<IApiResponse<{ user: UserData; tempPassword: string }>> {
+  ): Promise<IApiResponse<InviteTeamMemberData>> {
     try {
       const { email, role, accountType, invitedBy } = data;
 
@@ -135,6 +142,20 @@ export class InviteTeamMemberUseCase {
         user.update({ invited_at: new Date() }),
       );
 
+      const frontendUrl =
+        this.configService.get("app", { infer: true })?.frontend_url ||
+        "https://wokka.site";
+
+      const clientProfile =
+        await this.clientProfileRepo.findByUserId(invitedBy);
+
+      await this.emailHandler.sendTeamMemberInviteEmail(email, tempPassword, {
+        inviterEmail: inviter.email,
+        companyName: clientProfile?.company_name,
+        role,
+        loginUrl: `${frontendUrl}/login`,
+      });
+
       this.logger.info("Team member invited with temp password", {
         userId: user.id,
         email: user.email,
@@ -145,7 +166,6 @@ export class InviteTeamMemberUseCase {
       return ResponseBuilder.success(
         {
           user: updatedUser.toJSON(),
-          tempPassword,
         },
         "Team member invited successfully",
         201,

@@ -15,6 +15,7 @@ import { ListUsersUseCase } from "./use-cases/list-users.usecase";
 import { GetAdminDashboardUseCase } from "./use-cases/get-admin-dashboard.usecase";
 import { InviteTeamMemberUseCase } from "./use-cases/invite-team-member.usecase";
 import { InviteUserUseCase } from "./use-cases/invite-user.usecase";
+import { AddUserUseCase } from "./use-cases/add-user.usecase";
 import { DeleteAccountUseCase } from "./use-cases/delete-account.usecase";
 import { UpdateUserUseCase } from "./use-cases/update-user.usecase";
 import { UserPolicy } from "./policies/user.policy";
@@ -31,6 +32,7 @@ const useCases = [
   GetAdminDashboardUseCase,
   InviteTeamMemberUseCase,
   InviteUserUseCase,
+  AddUserUseCase,
   DeleteAccountUseCase,
   UpdateUserUseCase,
 ];
