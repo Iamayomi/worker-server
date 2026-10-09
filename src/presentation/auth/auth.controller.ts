@@ -889,12 +889,7 @@ export class AuthController {
 
   @Post("invite")
   @UseGuards(BearerTokenGuard, RolesGuard)
-  @Roles(
-    UserRole.CLIENT_OWNER,
-    UserRole.CLIENT_ADMIN,
-    UserRole.SUPER_ADMIN,
-    UserRole.ADMIN,
-  )
+  @Roles(UserRole.CLIENT_OWNER, UserRole.CLIENT_ADMIN, UserRole.ADMIN)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -908,7 +903,9 @@ export class AuthController {
     - CLIENT_OWNER: Can invite CLIENT_ADMIN, CLIENT_RECRUITER
     - CLIENT_ADMIN: Can invite CLIENT_RECRUITER
     - ADMIN: Can invite ADMIN, SUPPORT, MODERATOR
-    - SUPER_ADMIN: Can invite anyone except SUPER_ADMIN
+
+    Note: SUPER_ADMIN cannot invite users; super admins add users directly
+    via \`POST /users/add-user\`.
 
     **Process:**
     1. Validates email format and role

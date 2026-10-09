@@ -27,7 +27,11 @@ class SeedRunnerModule {}
 async function seed() {
   const app = await NestFactory.createApplicationContext(SeedRunnerModule);
   const seedService = app.get(SeedService);
-  await seedService.seed();
+  if (process.argv.includes("--email-templates")) {
+    await seedService.seedEmailTemplatesOnly();
+  } else {
+    await seedService.seed();
+  }
   await app.close();
 }
 

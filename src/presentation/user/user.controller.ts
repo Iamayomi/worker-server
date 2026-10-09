@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Post,
   Patch,
   Delete,
   Param,
@@ -23,10 +24,12 @@ import { DeleteAccountUseCase } from "@/domain/user/use-cases/delete-account.use
 import { SuspendUserUseCase } from "@/domain/user/use-cases/suspend-user.usecase";
 import { ActivateUserUseCase } from "@/domain/user/use-cases/activate-user.usecase";
 import { UpdateUserUseCase } from "@/domain/user/use-cases/update-user.usecase";
+import { InviteTeamMemberUseCase } from "@/domain/user/use-cases/invite-team-member.usecase";
+import { AddUserUseCase } from "@/domain/user/use-cases/add-user.usecase";
 import { BearerTokenGuard } from "@/infrastructure/auth/guards/bearer-token.guard";
 import { RolesGuard } from "@/infrastructure/auth/guards/roles.guard";
 import { Roles } from "@/common/decorators/roles.decorator";
-import { UserRole } from "@/common";
+import { AccountType, UserRole } from "@/common";
 import {
   GetUserDto,
   ListInviteesQueryDto,
@@ -36,6 +39,8 @@ import {
   SuspendUserBodyDto,
   ActivateUserDto,
   UpdateUserAdminDto,
+  InviteTeamMemberDto,
+  AddUserDto,
 } from "./dto/user.dto";
 
 @ApiTags("Users")
@@ -52,6 +57,8 @@ export class UserController {
     private readonly suspendUserUseCase: SuspendUserUseCase,
     private readonly activateUserUseCase: ActivateUserUseCase,
     private readonly updateUserUseCase: UpdateUserUseCase,
+    private readonly inviteTeamMemberUseCase: InviteTeamMemberUseCase,
+    private readonly addUserUseCase: AddUserUseCase,
   ) {}
 
   @Get("me")
@@ -82,6 +89,47 @@ export class UserController {
       userId: req.user.userId,
       page: query.page ?? 1,
       limit: query.limit ?? 10,
+    });
+  }
+
+  @Post("invite-team-member")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.CLIENT_OWNER, UserRole.CLIENT_ADMIN)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: "Invite a client team member",
+    description:
+      "Invites a CLIENT_ADMIN or CLIENT_RECRUITER to the authenticated client's team. A temporary password is generated and emailed to the invitee. Restricted to client owners and admins.",
+  })
+  async inviteTeamMember(
+    @Body() body: InviteTeamMemberDto,
+    @Req() req: Request,
+  ) {
+    return this.inviteTeamMemberUseCase.execute({
+      email: body.email,
+      role: body.role,
+      accountType: AccountType.CLIENT,
+      invitedBy: req.user.userId,
+    });
+  }
+
+  @Post("add-user")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: "Add a user (super admin only)",
+    description:
+      "Directly creates any user account with a generated temporary password that is emailed to them. Restricted to super admins; super admins cannot use the invite flow.",
+  })
+  async addUser(@Body() body: AddUserDto, @Req() req: Request) {
+    return this.addUserUseCase.execute({
+      email: body.email,
+      accountType: body.accountType,
+      roles: body.roles,
+      addedBy: req.user.userId,
     });
   }
 

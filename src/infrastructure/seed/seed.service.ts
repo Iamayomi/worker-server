@@ -184,6 +184,12 @@ export class SeedService {
     private readonly userDocumentRepo: UserDocumentRepository,
   ) {}
 
+  async seedEmailTemplatesOnly(): Promise<void> {
+    this.logger.log("Starting email template seed...");
+    await this.seedEmailTemplates();
+    this.logger.log("Email template seed complete");
+  }
+
   async seed(): Promise<void> {
     if (process.env.NODE_ENV === "production") {
       this.logger.warn("Seed skipped — seeding is disabled in production");
