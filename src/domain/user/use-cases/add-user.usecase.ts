@@ -94,6 +94,8 @@ export class AddUserUseCase {
         );
       }
 
+      const referralCode = await this.userRepo.generateUniqueReferralCode();
+
       const tempPassword = this.passwordUtils.generateSecurePassword(12);
       const hashed = await this.passwordUtils.hashPassword(tempPassword);
 
@@ -107,6 +109,7 @@ export class AddUserUseCase {
         email_verified: true,
         phone_verified: false,
         temp_password: true,
+        referral_code: referralCode,
       });
       const user = this.userRepo.toDomain(userEntity);
 
