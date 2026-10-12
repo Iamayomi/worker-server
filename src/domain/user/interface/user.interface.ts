@@ -74,6 +74,7 @@ export interface UserListItem {
   roles: string[];
   email_verified: boolean;
   verification_status?: VerificationStatus | null;
+  deleted_at?: Date | null;
   created_at: Date;
 }
 

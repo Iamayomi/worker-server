@@ -27,6 +27,7 @@ export class ListUsersUseCase {
           email: data.email,
           status: data.status,
           accountType: data.accountType,
+          includeDeleted: data.includeDeleted,
         },
         safePage,
         safeLimit,

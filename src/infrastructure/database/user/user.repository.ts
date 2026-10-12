@@ -193,6 +193,32 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
   }
 
   /**
+   * Permanently delete a user by ID (hard delete). Related rows are removed
+   * or nulled according to their FK ON DELETE rules.
+   */
+  async hardDeleteDomain(id: string): Promise<void> {
+    await this.userRepository.delete({ id });
+  }
+
+  /**
+   * Restore a soft-deleted user by clearing deleted_at.
+   */
+  async restoreDomain(id: string): Promise<void> {
+    await this.userRepository.restore({ id });
+  }
+
+  /**
+   * Find a user by ID including soft-deleted rows.
+   */
+  async findByIdDomainWithDeleted(id: string): Promise<DomainUser | null> {
+    const entity = await this.userRepository.findOne({
+      where: { id },
+      withDeleted: true,
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
+  /**
    * Check if email exists
    */
   async existsByEmail(email: string): Promise<boolean> {
@@ -325,7 +351,12 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
    * Find users with pagination, returning UserListItem[]
    */
   async findAllPaginated(
-    filters: { email?: string; status?: string; accountType?: string },
+    filters: {
+      email?: string;
+      status?: string;
+      accountType?: string;
+      includeDeleted?: boolean;
+    },
     page: number,
     limit: number,
   ): Promise<{ users: UserListItem[]; total: number }> {
@@ -336,9 +367,14 @@ export class UserRepository extends TypeOrmBaseRepository<User> {
       .addSelect("u.status", "status")
       .addSelect("u.roles", "roles")
       .addSelect("u.email_verified", "email_verified")
+      .addSelect("u.deleted_at", "deleted_at")
       .addSelect("u.created_at", "created_at")
       .leftJoin(Collections.CLIENT_PROFILES, "cp", "cp.user_id = u.id")
       .addSelect("cp.verification_status", "verification_status");
+
+    if (filters.includeDeleted) {
+      qb.withDeleted();
+    }
 
     if (filters.email) {
       qb.andWhere("u.email = :email", { email: filters.email });

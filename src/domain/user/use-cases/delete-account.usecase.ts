@@ -14,11 +14,22 @@ export class DeleteAccountUseCase {
     private readonly deviceTokenRepo: DeviceTokenRepository,
   ) {}
 
-  async execute(data: { userId: string }): Promise<IApiResponse<null>> {
+  async execute(data: {
+    userId: string;
+    permanent?: boolean;
+  }): Promise<IApiResponse<null>> {
     try {
-      const user = await this.userRepo.findByIdDomain(data.userId);
+      const user = await this.userRepo.findByIdDomainWithDeleted(data.userId);
       if (!user) {
         return ResponseBuilder.success(null, "Account deleted successfully");
+      }
+
+      if (data.permanent) {
+        await this.userRepo.hardDeleteDomain(data.userId);
+        this.logger.info("Account permanently deleted", {
+          userId: data.userId,
+        });
+        return ResponseBuilder.success(null, "Account permanently deleted");
       }
 
       await this.userRepo.deleteDomain(data.userId);

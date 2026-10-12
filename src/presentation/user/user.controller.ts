@@ -21,6 +21,7 @@ import { ListAllInvitesUseCase } from "@/domain/user/use-cases/list-all-invites.
 import { ListUsersUseCase } from "@/domain/user/use-cases/list-users.usecase";
 import { GetAdminDashboardUseCase } from "@/domain/user/use-cases/get-admin-dashboard.usecase";
 import { DeleteAccountUseCase } from "@/domain/user/use-cases/delete-account.usecase";
+import { RestoreUserUseCase } from "@/domain/user/use-cases/restore-user.usecase";
 import { SuspendUserUseCase } from "@/domain/user/use-cases/suspend-user.usecase";
 import { ActivateUserUseCase } from "@/domain/user/use-cases/activate-user.usecase";
 import { UpdateUserUseCase } from "@/domain/user/use-cases/update-user.usecase";
@@ -41,6 +42,7 @@ import {
   UpdateUserAdminDto,
   InviteTeamMemberDto,
   AddUserDto,
+  DeleteUserQueryDto,
 } from "./dto/user.dto";
 
 @ApiTags("Users")
@@ -54,6 +56,7 @@ export class UserController {
     private readonly listUsersUseCase: ListUsersUseCase,
     private readonly getAdminDashboardUseCase: GetAdminDashboardUseCase,
     private readonly deleteAccountUseCase: DeleteAccountUseCase,
+    private readonly restoreUserUseCase: RestoreUserUseCase,
     private readonly suspendUserUseCase: SuspendUserUseCase,
     private readonly activateUserUseCase: ActivateUserUseCase,
     private readonly updateUserUseCase: UpdateUserUseCase,
@@ -140,13 +143,14 @@ export class UserController {
   @ApiOperation({
     summary: "List users (admin only)",
     description:
-      "Returns a paginated list of all users, optionally filtered by email, status or account type. Restricted to admin roles.",
+      "Returns a paginated list of all users, optionally filtered by email, status or account type. Pass includeDeleted=true to include soft-deleted users. Restricted to admin roles.",
   })
   async listUsers(@Query() query: ListUsersQueryDto) {
     return this.listUsersUseCase.execute({
       email: query.email,
       status: query.status,
       accountType: query.accountType,
+      includeDeleted: query.includeDeleted,
       page: query.page ?? 1,
       limit: query.limit ?? 10,
     });
@@ -189,16 +193,36 @@ export class UserController {
 
   @Delete(":id")
   @UseGuards(BearerTokenGuard, RolesGuard)
-  @Roles(UserRole.SUPER_ADMIN)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: "Delete a user (super admin only)",
+    summary: "Delete a user (admin only)",
     description:
-      "Soft-deletes the specified user's account and associated data. Restricted to super admins.",
+      "Soft-deletes the specified user by default. Pass ?permanent=true to hard-delete the user permanently. Restricted to admin roles.",
   })
-  async deleteUser(@Param() params: GetUserDto) {
-    return this.deleteAccountUseCase.execute({ userId: params.id });
+  async deleteUser(
+    @Param() params: GetUserDto,
+    @Query() query: DeleteUserQueryDto,
+  ) {
+    return this.deleteAccountUseCase.execute({
+      userId: params.id,
+      permanent: query.permanent,
+    });
+  }
+
+  @Post(":id/restore")
+  @UseGuards(BearerTokenGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Restore a soft-deleted user (admin only)",
+    description:
+      "Restores a previously soft-deleted user account. Restricted to admin roles.",
+  })
+  async restoreUser(@Param() params: GetUserDto) {
+    return this.restoreUserUseCase.execute({ userId: params.id });
   }
 
   @Patch(":id/suspend")

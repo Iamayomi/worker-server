@@ -17,6 +17,7 @@ import { InviteTeamMemberUseCase } from "./use-cases/invite-team-member.usecase"
 import { InviteUserUseCase } from "./use-cases/invite-user.usecase";
 import { AddUserUseCase } from "./use-cases/add-user.usecase";
 import { DeleteAccountUseCase } from "./use-cases/delete-account.usecase";
+import { RestoreUserUseCase } from "./use-cases/restore-user.usecase";
 import { UpdateUserUseCase } from "./use-cases/update-user.usecase";
 import { UserPolicy } from "./policies/user.policy";
 
@@ -34,6 +35,7 @@ const useCases = [
   InviteUserUseCase,
   AddUserUseCase,
   DeleteAccountUseCase,
+  RestoreUserUseCase,
   UpdateUserUseCase,
 ];
 

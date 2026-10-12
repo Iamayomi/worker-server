@@ -14,7 +14,7 @@ import {
   IsDateString,
   MaxLength,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Type, Transform } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { AccountType, UserRole, UserStatus } from "@/common";
 
@@ -254,6 +254,33 @@ export class ListUsersQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+
+  @ApiPropertyOptional({
+    default: false,
+    description: "Include soft-deleted users in the results",
+  })
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => {
+    if (typeof value === "string") return value.toLowerCase() === "true";
+    return Boolean(value);
+  })
+  includeDeleted?: boolean = false;
+}
+
+export class DeleteUserQueryDto {
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      "Permanently remove the user (hard delete). Defaults to a recoverable soft delete.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => {
+    if (typeof value === "string") return value.toLowerCase() === "true";
+    return Boolean(value);
+  })
+  permanent?: boolean = false;
 }
 
 export class AdminDashboardQueryDto {
