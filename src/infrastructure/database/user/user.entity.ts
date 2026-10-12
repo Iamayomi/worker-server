@@ -1,10 +1,9 @@
-import { Entity, Column, Unique, Index, ManyToOne, JoinColumn } from "typeorm";
+import { Entity, Column, Index, ManyToOne, JoinColumn } from "typeorm";
 import { Collections, UserRole, UserStatus, AccountType } from "@/common";
 import { BaseEntity } from "../base";
 
 @Entity(Collections.USERS)
-@Unique(["email"])
-@Index(["email"])
+@Index(["email"], { unique: true, where: "deleted_at IS NULL" })
 export class User extends BaseEntity {
   @Column({ type: "varchar", length: 255 })
   email: string;
